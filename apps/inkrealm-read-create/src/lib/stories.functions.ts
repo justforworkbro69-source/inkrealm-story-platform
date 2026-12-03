@@ -63,6 +63,8 @@ export const listPublishedChapters = publicFn({
   description: 'Lists published chapters for a selected public story',
 }).validator(z.object({ storyId: z.string() }))
 .handler(async ({ data }) => {
+  const story = await zite.stories.findOne({ id: data.storyId });
+  if (!story || story.storyStatus !== 'Published') return [];
   const { records } = await zite.chapters.findAll({
     filters: { storyId: data.storyId, publicationStatus: 'Published' },
     sort: [{ field: 'chapterNumber', direction: 'asc' }],

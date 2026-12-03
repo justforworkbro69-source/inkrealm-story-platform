@@ -12,7 +12,7 @@ function rehypeAllowOnlyMark() {
       if (!node.children) return;
       node.children = node.children.filter((child: any) => {
         if (child.type === 'raw') {
-          return /^<\/?mark(\s[^>]*)?>$/i.test(child.value.trim());
+          return /^<\/?mark>$/i.test(child.value.trim());
         }
         filter(child);
         return true;
