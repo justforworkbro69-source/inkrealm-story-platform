@@ -840,6 +840,33 @@ export type AccountAppealsRecordInput = {
   resolvedAt: string | Date | null;
 };
 
+/** A record in the "Novel Manuscript Submissions" table, as it is read back. */
+export type NovelManuscriptSubmissionsRecordType = {
+  id: string;
+  /** Primary field. "Submission Title" */
+  submissionTitle?: string;
+  storyId?: string;
+  ownerUserId?: string;
+  manuscriptFile?: ZiteAttachment[];
+  submissionStatus?: "Draft" | "Submitted" | "Under Review" | "Approved" | "Rejected" | string;
+  reviewerNotes?: string;
+  reviewedByUserId?: string;
+  /** "Reviewed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  reviewedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Novel Manuscript Submissions" table. */
+export type NovelManuscriptSubmissionsRecordInput = {
+  submissionTitle: string | null;
+  storyId: string | null;
+  ownerUserId: string | null;
+  manuscriptFile: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  submissionStatus: "Draft" | "Submitted" | "Under Review" | "Approved" | "Rejected" | string | null;
+  reviewerNotes: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: string | Date | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -878,6 +905,7 @@ export const zite = {
   platformAnnouncements: createTableClient<PlatformAnnouncementsRecordType, PlatformAnnouncementsRecordInput>('PlatformAnnouncements'), // "Platform Announcements"
   accountEnforcement: createTableClient<AccountEnforcementRecordType, AccountEnforcementRecordInput>('AccountEnforcement'), // "Account Enforcement"
   accountAppeals: createTableClient<AccountAppealsRecordType, AccountAppealsRecordInput>('AccountAppeals'), // "Account Appeals"
+  novelManuscriptSubmissions: createTableClient<NovelManuscriptSubmissionsRecordType, NovelManuscriptSubmissionsRecordInput>('NovelManuscriptSubmissions'), // "Novel Manuscript Submissions"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

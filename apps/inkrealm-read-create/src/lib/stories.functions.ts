@@ -120,7 +120,9 @@ export const listMyStories = signedInFn({
   const seriesIds=[...new Set(records.map(s=>s.seriesId).filter((id):id is string=>Boolean(id)))];
   const seriesRows=seriesIds.length?(await zite.authorSeries.findAll({limit:1000})).records.filter(s=>seriesIds.includes(s.id)&&s.ownerUserId===context.user.id):[];
   const seriesNames=new Map(seriesRows.map(s=>[s.id,s.seriesTitle??'Series']));
-  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'' }));
+  const manuscripts=(await zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})).records;
+  const uploadedStories=new Set(manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded','Submitted','Under Review'].includes(m.submissionStatus??'')).map(m=>m.storyId).filter(Boolean));
+  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id) }));
 });
 
 export const listMyChapters = signedInFn({
@@ -1083,6 +1085,22 @@ export const publishMySeries = signedInFn({method:'POST',description:'Publishes 
  await zite.authorSeries.update({id:series.id,record:{seriesStatus:'Published'}});return {published:true,books:records.length};
 });
 
+export const uploadMyNovelManuscript = signedInFn({
+ method:'POST',description:'Attaches a complete uploaded manuscript to the author-owned draft novel before review'
+}).validator(z.object({storyId:z.string(),url:z.string().url(),filename:z.string().trim().min(1).max(240)}))
+.handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requireAuthorFeature('publishing_bridge');
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned novel found');
+ if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','Upload is available only before the novel enters review');
+ const {records}=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
+ const existing=records.find(r=>['Draft','Uploaded'].includes(r.submissionStatus??''));
+ if(existing)await zite.novelManuscriptSubmissions.update({id:existing.id,record:{manuscriptFile:[...(existing.manuscriptFile??[]),{url:data.url,filename:data.filename}],submissionStatus:'Draft'}});
+ else await zite.novelManuscriptSubmissions.create({record:{submissionTitle:story.storyTitle??data.filename,storyId:story.id,ownerUserId:context.user.id,manuscriptFile:[{url:data.url,filename:data.filename}],submissionStatus:'Draft',reviewerNotes:null,reviewedByUserId:null,reviewedAt:null}});
+ return {uploaded:true,filename:data.filename};
+});
+
 export const submitMyNovelForReview = signedInFn({
  method:'POST',description:'Submits an existing private author novel to moderation for publication'
 }).validator(z.object({storyId:z.string(),rightsConfirmed:z.literal(true)})).handler(async({data,context})=>{
@@ -1091,10 +1109,13 @@ export const submitMyNovelForReview = signedInFn({
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned novel found');
  if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','Only a private draft or rejected novel can be submitted again');
+ const {records:manuscripts}=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
+ if(!manuscripts.some(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))throw new ZiteError('BAD_REQUEST','Upload the complete novel manuscript in Writer Studio before submitting it for approval.');
  const {records:openCases}=await zite.moderationAndAudit.findAll({filters:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open'},limit:10});
  if(openCases.length)throw new ZiteError('CONFLICT','This novel already has a pending review');
  await zite.stories.update({id:story.id,record:{storyStatus:'Submitted'}});
- await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing private novel and confirmed publication rights.',decisionNotes:null,reviewedBy:null}});
+ for(const manuscript of manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))await zite.novelManuscriptSubmissions.update({id:manuscript.id,record:{submissionStatus:'Submitted'}});
+ await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing private novel and confirmed publication rights. Manuscript file attached in Novel Manuscript Submissions.',decisionNotes:null,reviewedBy:null}});
  return {submitted:true};
 });
 

@@ -3425,6 +3425,120 @@
           }
         }
       ]
+    },
+    {
+      "id": "t1iWsQNyQQx",
+      "sdkName": "novelManuscriptSubmissions",
+      "name": "Novel Manuscript Submissions",
+      "primaryFieldId": "fbJnNiG3rtN",
+      "fields": [
+        {
+          "id": "fbJnNiG3rtN",
+          "sdkName": "submissionTitle",
+          "definition": {
+            "name": "Submission Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f99WMBWTr3x",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fibVv2QrVnB",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frLc8oRs3KD",
+          "sdkName": "manuscriptFile",
+          "definition": {
+            "name": "Manuscript File",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnTvczx6JEQ",
+          "sdkName": "submissionStatus",
+          "definition": {
+            "name": "Submission Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "9ku8",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "3Zww",
+                  "label": "Submitted",
+                  "color": "blue"
+                },
+                {
+                  "value": "gSe9",
+                  "label": "Under Review",
+                  "color": "yellow"
+                },
+                {
+                  "value": "jmJ3",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "iDnc",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fm3fhR5mqoD",
+          "sdkName": "reviewerNotes",
+          "definition": {
+            "name": "Reviewer Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbKAwoWWb1A",
+          "sdkName": "reviewedByUserId",
+          "definition": {
+            "name": "Reviewed By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbkUNhQMgz3",
+          "sdkName": "reviewedAt",
+          "definition": {
+            "name": "Reviewed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
     }
   ]
 }
