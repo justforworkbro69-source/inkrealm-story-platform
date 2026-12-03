@@ -820,3 +820,36 @@ export const saveMyCharacterAppearance = signedInFn({
  await zite.characterAppearances.bulkCreate({records:[{appearanceRecord:key,ownerUserId:context.user.id,storyId:story.id,characterEntryId:character.id,characterName:character.entryTitle??'Character',chapterId:chapter.id,chapterTitle:chapter.chapterTitle??'Chapter',appearanceType:data.appearanceType,contextExcerpt:data.excerpt,authorReviewed:true}],matchOn:['appearanceRecord']});
  return {saved:true,reviewed:true};
 });
+
+
+export const listMyKnowledgeHubPages = signedInFn({
+ method:'GET',description:'Lists active private Knowledge Hub pages for the author'
+}).validator(z.object({storyId:z.string().optional()})).handler(async({data,context})=>{
+ const filters:any={ownerUserId:context.user.id,pageStatus:'Active'};
+ if(data.storyId&&data.storyId!=='ALL')filters.storyId=data.storyId;
+ const {records}=await zite.knowledgeHubPages.findAll({filters,sort:[{field:'pageTitle',direction:'asc'}],limit:1000});
+ return records.map(p=>({id:p.id,title:p.pageTitle??'Untitled page',storyId:p.storyId??'GLOBAL',parentId:p.parentPageId??'',content:p.pageContent??'',category:p.pageCategory??'Page',tags:p.pageTags??'',status:p.pageStatus??'Active'}));
+});
+
+export const createMyKnowledgeHubPage = signedInFn({
+ method:'POST',description:'Creates a private nested page or folder in the author Knowledge Hub'
+}).validator(z.object({storyId:z.string(),parentId:z.string().optional(),title:z.string().trim().min(1).max(180),content:z.string().max(50000).default(''),category:z.enum(['Page','Folder','Research','Template']),tags:z.string().max(500).default('')})).handler(async({data,context})=>{
+ if(data.storyId!=='GLOBAL'){const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned work found');}
+ if(data.parentId){const parent=await zite.knowledgeHubPages.findOne({id:data.parentId});if(!parent||parent.ownerUserId!==context.user.id||parent.storyId!==data.storyId||parent.pageStatus==='Archived')throw new ZiteError('FORBIDDEN','Parent page is outside this workspace');}
+ const row=await zite.knowledgeHubPages.create({record:{pageTitle:data.title,ownerUserId:context.user.id,storyId:data.storyId,parentPageId:data.parentId||null,pageContent:data.content,pageCategory:data.category,pageTags:data.tags,pageStatus:'Active'}});
+ return {created:true,id:row.id};
+});
+
+export const updateMyKnowledgeHubPage = signedInFn({
+ method:'POST',description:'Edits, moves or archives a private Knowledge Hub page'
+}).validator(z.object({pageId:z.string(),title:z.string().trim().min(1).max(180),content:z.string().max(50000),category:z.enum(['Page','Folder','Research','Template']),tags:z.string().max(500),parentId:z.string().optional(),status:z.enum(['Active','Archived'])})).handler(async({data,context})=>{
+ const page=await zite.knowledgeHubPages.findOne({id:data.pageId});
+ if(!page||page.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Page not found in your private workspace');
+ if(data.parentId===page.id)throw new ZiteError('BAD_REQUEST','A page cannot be its own parent');
+ if(data.parentId){const parent=await zite.knowledgeHubPages.findOne({id:data.parentId});if(!parent||parent.ownerUserId!==context.user.id||parent.storyId!==page.storyId||parent.pageStatus==='Archived')throw new ZiteError('FORBIDDEN','Parent page is outside this workspace');}
+ let cursor=data.parentId??'';let depth=0;
+ while(cursor&&depth++<100){if(cursor===page.id)throw new ZiteError('CONFLICT','Moving this page would create a folder cycle');const ancestor=await zite.knowledgeHubPages.findOne({id:cursor});cursor=ancestor?.parentPageId??'';}
+ if(depth>=100)throw new ZiteError('CONFLICT','Folder hierarchy exceeds the safe nesting limit');
+ await zite.knowledgeHubPages.update({id:page.id,record:{pageTitle:data.title,pageContent:data.content,pageCategory:data.category,pageTags:data.tags,parentPageId:data.parentId||null,pageStatus:data.status}});
+ return {saved:true};
+});

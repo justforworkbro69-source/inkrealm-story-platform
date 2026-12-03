@@ -540,6 +540,32 @@ export type CharacterAppearancesRecordInput = {
   authorReviewed: string | boolean | null;
 };
 
+/** A record in the "Knowledge Hub Pages" table, as it is read back. */
+export type KnowledgeHubPagesRecordType = {
+  id: string;
+  /** Primary field. "Page Title" */
+  pageTitle?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  parentPageId?: string;
+  pageContent?: string;
+  pageCategory?: "Page" | "Folder" | "Research" | "Template" | string;
+  pageTags?: string;
+  pageStatus?: "Active" | "Archived" | string;
+};
+
+/** What you may write when creating or updating a record in the "Knowledge Hub Pages" table. */
+export type KnowledgeHubPagesRecordInput = {
+  pageTitle: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  parentPageId: string | null;
+  pageContent: string | null;
+  pageCategory: "Page" | "Folder" | "Research" | "Template" | string | null;
+  pageTags: string | null;
+  pageStatus: "Active" | "Archived" | string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -567,6 +593,7 @@ export const zite = {
   authorTasks: createTableClient<AuthorTasksRecordType, AuthorTasksRecordInput>('AuthorTasks'), // "Author Tasks"
   authorWritingGoals: createTableClient<AuthorWritingGoalsRecordType, AuthorWritingGoalsRecordInput>('AuthorWritingGoals'), // "Author Writing Goals"
   characterAppearances: createTableClient<CharacterAppearancesRecordType, CharacterAppearancesRecordInput>('CharacterAppearances'), // "Character Appearances"
+  knowledgeHubPages: createTableClient<KnowledgeHubPagesRecordType, KnowledgeHubPagesRecordInput>('KnowledgeHubPages'), // "Knowledge Hub Pages"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

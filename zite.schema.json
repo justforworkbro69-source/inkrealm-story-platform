@@ -2086,6 +2086,124 @@
           }
         }
       ]
+    },
+    {
+      "id": "taJbjGsBvyV",
+      "sdkName": "knowledgeHubPages",
+      "name": "Knowledge Hub Pages",
+      "primaryFieldId": "fwtGM5z2VfG",
+      "fields": [
+        {
+          "id": "fwtGM5z2VfG",
+          "sdkName": "pageTitle",
+          "definition": {
+            "name": "Page Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkcbUP351JA",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgAgfiwepx4",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnVNsNtUsLp",
+          "sdkName": "parentPageId",
+          "definition": {
+            "name": "Parent Page ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foHcq1NUwj5",
+          "sdkName": "pageContent",
+          "definition": {
+            "name": "Page Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvy5hmyCX2i",
+          "sdkName": "pageCategory",
+          "definition": {
+            "name": "Page Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "3SvC",
+                  "label": "Page",
+                  "color": "blue"
+                },
+                {
+                  "value": "aSkb",
+                  "label": "Folder",
+                  "color": "gray"
+                },
+                {
+                  "value": "j27j",
+                  "label": "Research",
+                  "color": "purple"
+                },
+                {
+                  "value": "3gSG",
+                  "label": "Template",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fiYf3nygzjy",
+          "sdkName": "pageTags",
+          "definition": {
+            "name": "Page Tags",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftGYvy8CRQi",
+          "sdkName": "pageStatus",
+          "definition": {
+            "name": "Page Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "egQi",
+                  "label": "Active",
+                  "color": "green"
+                },
+                {
+                  "value": "gdS6",
+                  "label": "Archived",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
     }
   ]
 }
