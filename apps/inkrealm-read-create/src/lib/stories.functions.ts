@@ -1111,9 +1111,12 @@ export const toggleChapterBookmark = signedInFn({method:'POST',description:'Adds
 
 export const listMyChapterBookmarks = signedInFn({method:'GET',description:'Lists the signed-in reader’s saved published chapter bookmarks'}).handler(async({context})=>{
  const {records:saved}=await zite.libraryAndFollows.findAll({filters:{readerId:context.user.id,targetType:'Chapter',listCategory:'Bookmarks'},sort:[{field:'createdAt',direction:'desc'}],limit:500});
- const result:any[]=[];
- for(const row of saved){const chapter=await zite.chapters.findOne({id:row.targetId??''});if(!chapter||chapter.publicationStatus!=='Published')continue;const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.storyStatus!=='Published')continue;result.push({bookmarkId:row.id,chapterId:chapter.id,chapterTitle:chapter.chapterTitle??'Chapter',chapterNumber:chapter.chapterNumber??0,storyId:story.id,storyTitle:story.storyTitle??'Untitled',author:story.author??'INKREALM Author',savedAt:row.createdAt??''});}
- return result;
+ if(!saved.length)return [];
+ const chapterIds=new Set(saved.map(r=>r.targetId).filter((id):id is string=>Boolean(id)));
+ const [{records:chapters},{records:stories}]=await Promise.all([zite.chapters.findAll({filters:{publicationStatus:'Published'},limit:2000}),zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000})]);
+ const chapterMap=new Map(chapters.filter(c=>chapterIds.has(c.id)).map(c=>[c.id,c]));
+ const storyMap=new Map(stories.map(s=>[s.id,s]));
+ return saved.flatMap(row=>{const chapter=chapterMap.get(row.targetId??'');const story=chapter?storyMap.get(chapter.storyId??''):undefined;if(!chapter||!story)return [];return [{bookmarkId:row.id,chapterId:chapter.id,chapterTitle:chapter.chapterTitle??'Chapter',chapterNumber:chapter.chapterNumber??0,storyId:story.id,storyTitle:story.storyTitle??'Untitled',author:story.author??'INKREALM Author',savedAt:row.createdAt??''}];});
 });
 
 export const listChapterDiscussion = publicFn({method:'GET',description:'Lists visible reader comments for a published chapter'}).validator(z.object({chapterId:z.string()})).handler(async({data})=>{
@@ -1128,4 +1131,22 @@ export const postChapterComment = signedInFn({method:'POST',description:'Posts a
  const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','Published story not found');
  const created=await zite.reviewsAndComments.create({record:{targetStoryOrChapterId:chapter.id,authorUserId:context.user.id,content:data.content,parentCommentId:null,rating:null,moderationStatus:'Visible'}});
  return {posted:true,id:created.id};
+});
+
+export const toggleAuthorFollow = signedInFn({method:'POST',description:'Follows or unfollows a public INKREALM author'}).validator(z.object({authorUserId:z.string()})).handler(async({data,context})=>{
+ if(data.authorUserId===context.user.id)throw new ZiteError('BAD_REQUEST','You cannot follow your own author profile');
+ const {records:publicWorks}=await zite.stories.findAll({filters:{ownerUserId:data.authorUserId,storyStatus:'Published'},limit:2000});
+ if(!publicWorks.length)throw new ZiteError('NOT_FOUND','This author has no public published stories yet');
+ const existing=await zite.libraryAndFollows.findOne({filters:{readerId:context.user.id,targetType:'Author',targetId:data.authorUserId,listCategory:'Following'}});
+ if(existing){await zite.libraryAndFollows.delete({id:existing.id});return {following:false};}
+ await zite.libraryAndFollows.bulkCreate({records:[{readerId:context.user.id,targetType:'Author',targetId:data.authorUserId,listCategory:'Following'}],matchOn:['readerId','targetType','targetId','listCategory']});
+ return {following:true};
+});
+
+export const listMyFollowedAuthors = signedInFn({method:'GET',description:'Lists followed authors and their published INKREALM novels'}).handler(async({context})=>{
+ const {records:follows}=await zite.libraryAndFollows.findAll({filters:{readerId:context.user.id,targetType:'Author',listCategory:'Following'},sort:[{field:'createdAt',direction:'desc'}],limit:500});
+ if(!follows.length)return [];
+ const ids=new Set(follows.map(f=>f.targetId).filter((id):id is string=>Boolean(id)));
+ const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
+ return [...ids].flatMap(id=>{const works=stories.filter(s=>s.ownerUserId===id);if(!works.length)return [];return [{authorId:id!,name:works[0].author??'INKREALM Author',storyCount:works.length,stories:works.map(s=>({id:s.id,title:s.storyTitle??'Untitled',cover:s.coverImage?.[0]?.url??null}))}];});
 });

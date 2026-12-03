@@ -664,6 +664,11 @@
                   "value": "cXA4",
                   "label": "Author",
                   "color": "orange"
+                },
+                {
+                  "value": "2Nfy",
+                  "label": "Chapter",
+                  "color": "blue"
                 }
               ],
               "disableColors": false
@@ -705,6 +710,11 @@
                 {
                   "value": "a2mo",
                   "label": "Completed",
+                  "color": "gray"
+                },
+                {
+                  "value": "pidb",
+                  "label": "Bookmarks",
                   "color": "gray"
                 }
               ],

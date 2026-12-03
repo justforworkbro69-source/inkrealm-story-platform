@@ -218,9 +218,9 @@ export type LibraryAndFollowsRecordType = {
   id: string;
   /** Primary field. "Reader ID" */
   readerId?: string;
-  targetType?: "Story" | "Author" | string;
+  targetType?: "Story" | "Author" | "Chapter" | string;
   targetId?: string;
-  listCategory?: "Following" | "Favorites" | "Reading List" | "Completed" | string;
+  listCategory?: "Following" | "Favorites" | "Reading List" | "Completed" | "Bookmarks" | string;
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
 };
@@ -228,9 +228,9 @@ export type LibraryAndFollowsRecordType = {
 /** What you may write when creating or updating a record in the "Library and Follows" table. */
 export type LibraryAndFollowsRecordInput = {
   readerId: string | null;
-  targetType: "Story" | "Author" | string | null;
+  targetType: "Story" | "Author" | "Chapter" | string | null;
   targetId: string | null;
-  listCategory: "Following" | "Favorites" | "Reading List" | "Completed" | string | null;
+  listCategory: "Following" | "Favorites" | "Reading List" | "Completed" | "Bookmarks" | string | null;
 };
 
 /** A record in the "Reviews and Comments" table, as it is read back. */

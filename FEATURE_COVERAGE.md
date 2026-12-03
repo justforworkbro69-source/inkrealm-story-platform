@@ -26,8 +26,10 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Explicit Sign out action in the account menu.
 - Chapter-level bookmarks stored in the existing Library and Follows table; private bookmark shelf and remove/read actions.
 - Published-chapter conversation using the existing Reviews and Comments table, with server-side published-content checks.
-- Catalogue filters that combine text search, actual genres, story status, and sort order.
-- Homepage shelves for most-read, top-rated, newest published stories and latest published-chapter activity.
+- Reader settings expanded to text size, line spacing, reading width, three reading palettes, full-screen mode and optional adjustable auto-scroll. Settings persist locally on the device; cross-device account sync still needs a reader-preferences entity.
+- Catalogue filters combine text search, actual genres, story status and sort order.
+- Reader can follow an author, add a novel to Following/Favorites/Want to Read, and browse followed authors’ published works.
+- Homepage shelves for most-read, top-rated, newest published stories, latest published-chapter activity and Continue Reading.
 - Book cards expose real synopsis, tags, rating, chapter count and recorded opens.
 - Claims such as “trending this hour” were replaced with accurate “most read” wording because the current data does not contain a real hourly trend window.
 
