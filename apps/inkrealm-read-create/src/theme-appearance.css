@@ -15,7 +15,7 @@ html[data-theme="light"] {
  --sidebar-accent: 263 35% 91%; --sidebar-accent-foreground: 250 28% 28%;
  --sidebar-border: 40 10% 85%; --sidebar-ring: 248 49% 56%;
  --chart-1: 248 68% 60%; --chart-2: 198 72% 48%; --chart-3: 43 85% 53%; --chart-4: 330 62% 58%; --chart-5: 155 52% 42%;
- --inkrealm-crimson: #c83b43; --inkrealm-gold: #d5a84c; --inkrealm-violet: #8976d9; --inkrealm-blue: #4d8ee8; --inkrealm-teal: #39a99c; --inkrealm-rose: #d66c9a;
+ --inkrealm-crimson: #c83b43; --inkrealm-gold: #d5a84c; --inkrealm-violet: #8976d9; --inkrealm-blue: #46a88c; --inkrealm-teal: #39a99c; --inkrealm-rose: #d66c9a; --inkrealm-coral: #ed8063; --inkrealm-amber: #e6a64b; --inkrealm-jade: #56b779;
 }
 html[data-theme="dark"] {
  color-scheme: dark;
@@ -33,7 +33,7 @@ html[data-theme="dark"] {
  --sidebar-accent: 263 33% 25%; --sidebar-accent-foreground: 260 45% 90%;
  --sidebar-border: 235 15% 24%; --sidebar-ring: 249 70% 69%;
  --chart-1: 265 82% 72%; --chart-2: 205 85% 67%; --chart-3: 44 88% 65%; --chart-4: 330 75% 70%; --chart-5: 155 62% 58%;
- --inkrealm-crimson: #e15b62; --inkrealm-gold: #edc46a; --inkrealm-violet: #a18bef; --inkrealm-blue: #72b5ff; --inkrealm-teal: #63d2c1; --inkrealm-rose: #f09ac2;
+ --inkrealm-crimson: #e15b62; --inkrealm-gold: #edc46a; --inkrealm-violet: #a18bef; --inkrealm-blue: #58c6a1; --inkrealm-teal: #63d2c1; --inkrealm-rose: #f09ac2; --inkrealm-coral: #ff9a79; --inkrealm-amber: #f0bb62; --inkrealm-jade: #72d28e;
 }
 html[data-theme="system"]:not(.dark) {
  color-scheme: light;
@@ -51,7 +51,7 @@ html[data-theme="system"]:not(.dark) {
  --sidebar-accent: 354 32% 91%; --sidebar-accent-foreground: 350 38% 30%;
  --sidebar-border: 30 9% 84%; --sidebar-ring: 354 57% 51%;
  --chart-1: 354 64% 55%; --chart-2: 210 65% 52%; --chart-3: 43 80% 52%; --chart-4: 280 55% 60%; --chart-5: 155 48% 43%;
- --inkrealm-crimson: #c83b43; --inkrealm-gold: #c99b42; --inkrealm-violet: #8271c9; --inkrealm-blue: #4c86c9; --inkrealm-teal: #369b8d; --inkrealm-rose: #c76a91;
+ --inkrealm-crimson: #c83b43; --inkrealm-gold: #c99b42; --inkrealm-violet: #8271c9; --inkrealm-blue: #399f83; --inkrealm-teal: #369b8d; --inkrealm-rose: #c76a91; --inkrealm-coral: #d96c53; --inkrealm-amber: #c99b42; --inkrealm-jade: #3e9f63;
 }
 html.dark[data-theme="system"] {
  color-scheme: dark;
@@ -69,16 +69,16 @@ html.dark[data-theme="system"] {
  --sidebar-accent: 350 26% 23%; --sidebar-accent-foreground: 5 60% 91%;
  --sidebar-border: 235 13% 25%; --sidebar-ring: 354 65% 62%;
  --chart-1: 354 70% 65%; --chart-2: 210 80% 67%; --chart-3: 43 85% 66%; --chart-4: 280 70% 73%; --chart-5: 155 62% 59%;
- --inkrealm-crimson: #e15b62; --inkrealm-gold: #edc46a; --inkrealm-violet: #a18bef; --inkrealm-blue: #72b5ff; --inkrealm-teal: #63d2c1; --inkrealm-rose: #f09ac2;
+ --inkrealm-crimson: #e15b62; --inkrealm-gold: #edc46a; --inkrealm-violet: #a18bef; --inkrealm-blue: #58c6a1; --inkrealm-teal: #63d2c1; --inkrealm-rose: #f09ac2; --inkrealm-coral: #ff9a79; --inkrealm-amber: #f0bb62; --inkrealm-jade: #72d28e;
 }
 /* Layered world colour: rich but restrained, without flattening or replacing page-specific artwork. */
 html[data-theme="dark"] body, html[data-theme="system"].dark body {
- background: radial-gradient(ellipse at 12% 0%, rgb(86 58 158 / .18), transparent 38%), radial-gradient(ellipse at 92% 16%, rgb(35 110 192 / .14), transparent 34%), hsl(var(--background)) !important;
+ background: radial-gradient(ellipse at 12% 0%, rgb(129 72 181 / .23), transparent 38%), radial-gradient(ellipse at 92% 16%, rgb(190 77 126 / .14), transparent 34%), radial-gradient(ellipse at 50% 100%, rgb(190 130 48 / .10), transparent 40%), hsl(var(--background)) !important;
  color: hsl(var(--foreground)) !important;
 }
 html[data-theme="light"] body, html[data-theme="system"]:not(.dark) body { background: hsl(var(--background)); color: hsl(var(--foreground)); }
 .inkrealm-app { color: hsl(var(--foreground)); }
-.inkrealm-app [class*="bg-gradient-to-br"] { background-image: linear-gradient(135deg, color-mix(in srgb, var(--inkrealm-violet) 18%, transparent), color-mix(in srgb, var(--inkrealm-blue) 18%, transparent) 52%, color-mix(in srgb, var(--inkrealm-gold) 14%, transparent)); }
+.inkrealm-app [class*="bg-gradient-to-br"] { background-image: linear-gradient(125deg, color-mix(in srgb, var(--inkrealm-violet) 25%, transparent), color-mix(in srgb, var(--inkrealm-rose) 18%, transparent) 34%, color-mix(in srgb, var(--inkrealm-jade) 17%, transparent) 62%, color-mix(in srgb, var(--inkrealm-gold) 20%, transparent)); }
 .inkrealm-app button:focus-visible, .inkrealm-app a:focus-visible, .inkrealm-app input:focus-visible, .inkrealm-app textarea:focus-visible, .inkrealm-app select:focus-visible { outline: 2px solid var(--inkrealm-violet); outline-offset: 2px; }
 .inkrealm-app [data-theme-accent="crimson"], .inkrealm-app .publishing-accent { color: var(--inkrealm-crimson); }
 .inkrealm-app .status-success { color: var(--inkrealm-teal); }
