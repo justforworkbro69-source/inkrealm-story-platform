@@ -714,3 +714,59 @@ export const restoreChapterDraftVersion = signedInFn({
   }});
   return {restored:true,chapterId:chapter.id};
 });
+
+
+// Private author planning: task and goal records are always scoped to the caller.
+export const listMyAuthorTasks = signedInFn({
+ method:'GET',description:'Lists tasks belonging to the signed-in author'
+}).validator(z.object({storyId:z.string().optional()})).handler(async({data,context})=>{
+ const filters:any={ownerUserId:context.user.id};
+ if(data.storyId&&data.storyId!=='ALL')filters.storyId=data.storyId;
+ const {records}=await zite.authorTasks.findAll({filters,sort:[{field:'dueDate',direction:'asc'}],limit:500});
+ return records.map(t=>({id:t.id,title:t.taskTitle??'Untitled task',storyId:t.storyId??'GLOBAL',details:t.taskDetails??'',status:t.taskStatus??'To Do',priority:t.priority??'Normal',dueDate:t.dueDate??'',chapterId:t.relatedChapterId??''}));
+});
+
+export const createMyAuthorTask = signedInFn({
+ method:'POST',description:'Creates a private task in the author workspace'
+}).validator(z.object({title:z.string().trim().min(1).max(180),storyId:z.string(),details:z.string().max(4000).default(''),priority:z.enum(['Low','Normal','High','Urgent']),dueDate:z.string().optional(),chapterId:z.string().optional()})).handler(async({data,context})=>{
+ if(data.storyId!=='GLOBAL'){const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned work found');}
+ if(data.chapterId){const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.authorId!==context.user.id||chapter.storyId!==data.storyId)throw new ZiteError('FORBIDDEN','Related chapter is outside your project');}
+ const task=await zite.authorTasks.create({record:{taskTitle:data.title,ownerUserId:context.user.id,storyId:data.storyId,taskDetails:data.details,taskStatus:'To Do',priority:data.priority,dueDate:data.dueDate||null,relatedChapterId:data.chapterId||null}});
+ return {created:true,id:task.id};
+});
+
+export const updateMyAuthorTask = signedInFn({
+ method:'POST',description:'Updates the status or scheduling of an author-owned task'
+}).validator(z.object({taskId:z.string(),status:z.enum(['To Do','In Progress','Done','Cancelled']),priority:z.enum(['Low','Normal','High','Urgent']).optional(),dueDate:z.string().optional()})).handler(async({data,context})=>{
+ const task=await zite.authorTasks.findOne({id:data.taskId});
+ if(!task||task.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Task not found in your workspace');
+ await zite.authorTasks.update({id:task.id,record:{taskStatus:data.status,...(data.priority?{priority:data.priority}:{}),...(data.dueDate!==undefined?{dueDate:data.dueDate||null}:{})}});
+ return {saved:true};
+});
+
+export const listMyWritingGoals = signedInFn({
+ method:'GET',description:'Lists writing goals owned by the signed-in author'
+}).validator(z.object({storyId:z.string().optional()})).handler(async({data,context})=>{
+ const filters:any={ownerUserId:context.user.id};
+ if(data.storyId&&data.storyId!=='ALL')filters.storyId=data.storyId;
+ const {records}=await zite.authorWritingGoals.findAll({filters,sort:[{field:'goalStartDate',direction:'desc'}],limit:100});
+ return records.map(g=>({id:g.id,name:g.goalName??'Writing goal',storyId:g.storyId??'GLOBAL',period:g.goalPeriod??'Project',target:g.targetWords??0,current:g.currentWords??0,start:g.goalStartDate??'',end:g.goalEndDate??'',status:g.goalStatus??'Active'}));
+});
+
+export const createMyWritingGoal = signedInFn({
+ method:'POST',description:'Creates a private word-count or manuscript writing goal'
+}).validator(z.object({name:z.string().trim().min(1).max(180),storyId:z.string(),period:z.enum(['Daily','Weekly','Monthly','Project']),target:z.number().int().min(1).max(10000000),start:z.string().optional(),end:z.string().optional()})).handler(async({data,context})=>{
+ if(data.storyId!=='GLOBAL'){const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned work found');}
+ const goal=await zite.authorWritingGoals.create({record:{goalName:data.name,ownerUserId:context.user.id,storyId:data.storyId,goalPeriod:data.period,targetWords:data.target,currentWords:0,goalStartDate:data.start||null,goalEndDate:data.end||null,goalStatus:'Active'}});
+ return {created:true,id:goal.id};
+});
+
+export const updateMyWritingGoal = signedInFn({
+ method:'POST',description:'Updates progress or completion for an author writing goal'
+}).validator(z.object({goalId:z.string(),current:z.number().int().min(0).max(10000000),status:z.enum(['Active','Completed','Archived']).optional()})).handler(async({data,context})=>{
+ const goal=await zite.authorWritingGoals.findOne({id:data.goalId});
+ if(!goal||goal.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Writing goal not found in your workspace');
+ const nextStatus=data.status??(data.current>=(goal.targetWords??0)?'Completed':'Active');
+ await zite.authorWritingGoals.update({id:goal.id,record:{currentWords:data.current,goalStatus:nextStatus}});
+ return {saved:true};
+});

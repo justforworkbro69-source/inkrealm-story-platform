@@ -451,6 +451,65 @@ export type ChapterDraftVersionsRecordInput = {
   snapshotCreatedAt: string | Date | null;
 };
 
+/** A record in the "Author Tasks" table, as it is read back. */
+export type AuthorTasksRecordType = {
+  id: string;
+  /** Primary field. "Task Title" */
+  taskTitle?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  taskDetails?: string;
+  taskStatus?: "To Do" | "In Progress" | "Done" | "Cancelled" | string;
+  priority?: "Low" | "Normal" | "High" | "Urgent" | string;
+  /** "Due Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  dueDate?: string;
+  relatedChapterId?: string;
+};
+
+/** What you may write when creating or updating a record in the "Author Tasks" table. */
+export type AuthorTasksRecordInput = {
+  taskTitle: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  taskDetails: string | null;
+  taskStatus: "To Do" | "In Progress" | "Done" | "Cancelled" | string | null;
+  priority: "Low" | "Normal" | "High" | "Urgent" | string | null;
+  dueDate: string | Date | null;
+  relatedChapterId: string | null;
+};
+
+/** A record in the "Author Writing Goals" table, as it is read back. */
+export type AuthorWritingGoalsRecordType = {
+  id: string;
+  /** Primary field. "Goal Name" */
+  goalName?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  goalPeriod?: "Daily" | "Weekly" | "Monthly" | "Project" | string;
+  /** "Target Words". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  targetWords?: number;
+  /** "Current Words". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  currentWords?: number;
+  /** "Goal Start Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  goalStartDate?: string;
+  /** "Goal End Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  goalEndDate?: string;
+  goalStatus?: "Active" | "Completed" | "Archived" | string;
+};
+
+/** What you may write when creating or updating a record in the "Author Writing Goals" table. */
+export type AuthorWritingGoalsRecordInput = {
+  goalName: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  goalPeriod: "Daily" | "Weekly" | "Monthly" | "Project" | string | null;
+  targetWords: string | number | null;
+  currentWords: string | number | null;
+  goalStartDate: string | Date | null;
+  goalEndDate: string | Date | null;
+  goalStatus: "Active" | "Completed" | "Archived" | string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -475,6 +534,8 @@ export const zite = {
   guildHallPosts: createTableClient<GuildHallPostsRecordType, GuildHallPostsRecordInput>('GuildHallPosts'), // "Guild Hall Posts"
   guildHallReplies: createTableClient<GuildHallRepliesRecordType, GuildHallRepliesRecordInput>('GuildHallReplies'), // "Guild Hall Replies"
   chapterDraftVersions: createTableClient<ChapterDraftVersionsRecordType, ChapterDraftVersionsRecordInput>('ChapterDraftVersions'), // "Chapter Draft Versions"
+  authorTasks: createTableClient<AuthorTasksRecordType, AuthorTasksRecordInput>('AuthorTasks'), // "Author Tasks"
+  authorWritingGoals: createTableClient<AuthorWritingGoalsRecordType, AuthorWritingGoalsRecordInput>('AuthorWritingGoals'), // "Author Writing Goals"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

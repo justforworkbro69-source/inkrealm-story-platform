@@ -1687,6 +1687,278 @@
           }
         }
       ]
+    },
+    {
+      "id": "toYLrXnVtwc",
+      "sdkName": "authorTasks",
+      "name": "Author Tasks",
+      "primaryFieldId": "fnimwn41H2e",
+      "fields": [
+        {
+          "id": "fnimwn41H2e",
+          "sdkName": "taskTitle",
+          "definition": {
+            "name": "Task Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftGAsuojqUW",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "feteQydi6kQ",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6gLcj6Zs5c",
+          "sdkName": "taskDetails",
+          "definition": {
+            "name": "Task Details",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcNFJpF9Bfx",
+          "sdkName": "taskStatus",
+          "definition": {
+            "name": "Task Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "t3vd",
+                  "label": "To Do",
+                  "color": "gray"
+                },
+                {
+                  "value": "mbSP",
+                  "label": "In Progress",
+                  "color": "blue"
+                },
+                {
+                  "value": "hvPJ",
+                  "label": "Done",
+                  "color": "green"
+                },
+                {
+                  "value": "98Eu",
+                  "label": "Cancelled",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fbnrWVj8p7a",
+          "sdkName": "priority",
+          "definition": {
+            "name": "Priority",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "nw1D",
+                  "label": "Low",
+                  "color": "gray"
+                },
+                {
+                  "value": "cjva",
+                  "label": "Normal",
+                  "color": "blue"
+                },
+                {
+                  "value": "39aG",
+                  "label": "High",
+                  "color": "orange"
+                },
+                {
+                  "value": "q98V",
+                  "label": "Urgent",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fngKGY5Y8G2",
+          "sdkName": "dueDate",
+          "definition": {
+            "name": "Due Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fvnbjrmMRJp",
+          "sdkName": "relatedChapterId",
+          "definition": {
+            "name": "Related Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tm6d3DJXc8a",
+      "sdkName": "authorWritingGoals",
+      "name": "Author Writing Goals",
+      "primaryFieldId": "f5n4wY2F3Yi",
+      "fields": [
+        {
+          "id": "f5n4wY2F3Yi",
+          "sdkName": "goalName",
+          "definition": {
+            "name": "Goal Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftpLgS8edsJ",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "feyBxgmthmM",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f12NoQrmjXb",
+          "sdkName": "goalPeriod",
+          "definition": {
+            "name": "Goal Period",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "3XsM",
+                  "label": "Daily",
+                  "color": "blue"
+                },
+                {
+                  "value": "fGPR",
+                  "label": "Weekly",
+                  "color": "purple"
+                },
+                {
+                  "value": "8x9G",
+                  "label": "Monthly",
+                  "color": "green"
+                },
+                {
+                  "value": "b3fA",
+                  "label": "Project",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f5mDHtQWdJ7",
+          "sdkName": "targetWords",
+          "definition": {
+            "name": "Target Words",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fanviXHsGiF",
+          "sdkName": "currentWords",
+          "definition": {
+            "name": "Current Words",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fiJw77oxuBo",
+          "sdkName": "goalStartDate",
+          "definition": {
+            "name": "Goal Start Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fc4JDU84DEo",
+          "sdkName": "goalEndDate",
+          "definition": {
+            "name": "Goal End Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fwoF3pAtJP9",
+          "sdkName": "goalStatus",
+          "definition": {
+            "name": "Goal Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "arJh",
+                  "label": "Active",
+                  "color": "green"
+                },
+                {
+                  "value": "ww62",
+                  "label": "Completed",
+                  "color": "blue"
+                },
+                {
+                  "value": "hRYc",
+                  "label": "Archived",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
     }
   ]
 }
