@@ -40,7 +40,7 @@ const primaryLinks = [
 const creatorLinks = [
   { label: 'Creator Mode', icon: PenLine, key: 'creator' },
   { label: 'Writer Studio', icon: BookOpen, key: 'studio' },
-  { label: 'Story Vault', icon: Sparkles, key: 'storyvault' },
+  { label: 'INKREALM Story Vault (Author Studio)', icon: Sparkles, key: 'storyvault' },
   { label: 'Submit a Story', icon: ArrowRight, key: 'submit' },
   { label: 'Author Analytics', icon: TrendingUp, key: 'analytics' },
   { label: 'Tasks & Goals', icon: ListTodo, key: 'tasks' },
