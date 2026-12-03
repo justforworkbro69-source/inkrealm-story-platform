@@ -98,6 +98,7 @@ export const listMyStories = signedInFn({
   method: 'GET',
   description: 'Lists stories owned by the signed-in author',
 }).handler(async ({ context }) => {
+  await requireAuthorFeature('writer_studio');
   const { records } = await zite.stories.findAll({
     filters: { ownerUserId: context.user.id },
     sort: [{ field: 'createdAt', direction: 'desc' }],
@@ -681,6 +682,7 @@ export const listChapterDraftVersions = signedInFn({
   description:'Lists preserved manuscript versions for a chapter owned by the author',
 }).validator(z.object({chapterId:z.string()}))
 .handler(async ({data,context})=>{
+ await requireAuthorFeature('chapter_workshop');
   const chapter=await zite.chapters.findOne({id:data.chapterId});
   if(!chapter||chapter.authorId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned chapter found');
   const {records}=await zite.chapterDraftVersions.findAll({
@@ -696,6 +698,7 @@ export const createChapterDraftVersion = signedInFn({
   description:'Creates a named snapshot of the current private chapter draft',
 }).validator(z.object({chapterId:z.string(),label:z.string().trim().min(1).max(120)}))
 .handler(async ({data,context})=>{
+ await requireAuthorFeature('chapter_workshop');
   const chapter=await zite.chapters.findOne({id:data.chapterId});
   if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus!=='Draft')
     throw new ZiteError('FORBIDDEN','Only your private draft can be snapshotted');
@@ -715,6 +718,7 @@ export const restoreChapterDraftVersion = signedInFn({
   description:'Restores a preserved version into the author-owned private draft',
 }).validator(z.object({versionId:z.string(),confirmation:z.literal(true)}))
 .handler(async ({data,context})=>{
+ await requireAuthorFeature('chapter_workshop');
   const version=await zite.chapterDraftVersions.findOne({id:data.versionId});
   if(!version||version.authorUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Saved version not found');
   const chapter=await zite.chapters.findOne({id:version.chapterId??''});
@@ -741,6 +745,7 @@ export const restoreChapterDraftVersion = signedInFn({
 export const listMyAuthorTasks = signedInFn({
  method:'GET',description:'Lists tasks belonging to the signed-in author'
 }).validator(z.object({storyId:z.string().optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('writer_studio');
  const filters:any={ownerUserId:context.user.id};
  if(data.storyId&&data.storyId!=='ALL')filters.storyId=data.storyId;
  const {records}=await zite.authorTasks.findAll({filters,sort:[{field:'dueDate',direction:'asc'}],limit:500});
@@ -750,6 +755,7 @@ export const listMyAuthorTasks = signedInFn({
 export const createMyAuthorTask = signedInFn({
  method:'POST',description:'Creates a private task in the author workspace'
 }).validator(z.object({title:z.string().trim().min(1).max(180),storyId:z.string(),details:z.string().max(4000).default(''),priority:z.enum(['Low','Normal','High','Urgent']),dueDate:z.string().optional(),chapterId:z.string().optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('writer_studio');
  if(data.storyId!=='GLOBAL'){const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned work found');}
  if(data.chapterId){const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.authorId!==context.user.id||chapter.storyId!==data.storyId)throw new ZiteError('FORBIDDEN','Related chapter is outside your project');}
  const task=await zite.authorTasks.create({record:{taskTitle:data.title,ownerUserId:context.user.id,storyId:data.storyId,taskDetails:data.details,taskStatus:'To Do',priority:data.priority,dueDate:data.dueDate||null,relatedChapterId:data.chapterId||null}});
@@ -759,6 +765,7 @@ export const createMyAuthorTask = signedInFn({
 export const updateMyAuthorTask = signedInFn({
  method:'POST',description:'Updates the status or scheduling of an author-owned task'
 }).validator(z.object({taskId:z.string(),status:z.enum(['To Do','In Progress','Done','Cancelled']),priority:z.enum(['Low','Normal','High','Urgent']).optional(),dueDate:z.string().optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('writer_studio');
  const task=await zite.authorTasks.findOne({id:data.taskId});
  if(!task||task.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Task not found in your workspace');
  await zite.authorTasks.update({id:task.id,record:{taskStatus:data.status,...(data.priority?{priority:data.priority}:{}),...(data.dueDate!==undefined?{dueDate:data.dueDate||null}:{})}});
@@ -768,6 +775,7 @@ export const updateMyAuthorTask = signedInFn({
 export const listMyWritingGoals = signedInFn({
  method:'GET',description:'Lists writing goals owned by the signed-in author'
 }).validator(z.object({storyId:z.string().optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('writer_studio');
  const filters:any={ownerUserId:context.user.id};
  if(data.storyId&&data.storyId!=='ALL')filters.storyId=data.storyId;
  const {records}=await zite.authorWritingGoals.findAll({filters,sort:[{field:'goalStartDate',direction:'desc'}],limit:100});
@@ -777,6 +785,7 @@ export const listMyWritingGoals = signedInFn({
 export const createMyWritingGoal = signedInFn({
  method:'POST',description:'Creates a private word-count or manuscript writing goal'
 }).validator(z.object({name:z.string().trim().min(1).max(180),storyId:z.string(),period:z.enum(['Daily','Weekly','Monthly','Project']),target:z.number().int().min(1).max(10000000),start:z.string().optional(),end:z.string().optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('writer_studio');
  if(data.storyId!=='GLOBAL'){const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned work found');}
  const goal=await zite.authorWritingGoals.create({record:{goalName:data.name,ownerUserId:context.user.id,storyId:data.storyId,goalPeriod:data.period,targetWords:data.target,currentWords:0,goalStartDate:data.start||null,goalEndDate:data.end||null,goalStatus:'Active'}});
  return {created:true,id:goal.id};
@@ -785,6 +794,7 @@ export const createMyWritingGoal = signedInFn({
 export const updateMyWritingGoal = signedInFn({
  method:'POST',description:'Updates progress or completion for an author writing goal'
 }).validator(z.object({goalId:z.string(),current:z.number().int().min(0).max(10000000),status:z.enum(['Active','Completed','Archived']).optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('writer_studio');
  const goal=await zite.authorWritingGoals.findOne({id:data.goalId});
  if(!goal||goal.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Writing goal not found in your workspace');
  const nextStatus=data.status??(data.current>=(goal.targetWords??0)?'Completed':'Active');
@@ -795,6 +805,7 @@ export const updateMyWritingGoal = signedInFn({
 export const scanMyCharacterAppearances = signedInFn({
  method:'GET',description:'Scans an author manuscript for character name mentions without assuming a mention is an appearance'
 }).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
  const [{records:chapters},{records:characters},{records:reviewed}]=await Promise.all([
@@ -834,6 +845,7 @@ export const scanMyCharacterAppearances = signedInFn({
 export const saveMyCharacterAppearance = signedInFn({
  method:'POST',description:'Saves an author-reviewed character appearance classification'
 }).validator(z.object({storyId:z.string(),characterEntryId:z.string(),chapterId:z.string(),appearanceType:z.enum(['Direct appearance','Mention only','Flashback','Historical reference','Planned appearance']),excerpt:z.string().max(1200)})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const [story,character,chapter]=await Promise.all([zite.stories.findOne({id:data.storyId}),zite.storyKnowledge.findOne({id:data.characterEntryId}),zite.chapters.findOne({id:data.chapterId})]);
  if(!story||story.ownerUserId!==context.user.id||!character||character.ownerUserId!==context.user.id||character.storyId!==story.id||character.entryType!=='Character'||!chapter||chapter.authorId!==context.user.id||chapter.storyId!==story.id)
   throw new ZiteError('FORBIDDEN','The character or chapter is outside your private project');
@@ -846,6 +858,7 @@ export const saveMyCharacterAppearance = signedInFn({
 export const listMyKnowledgeHubPages = signedInFn({
  method:'GET',description:'Lists active private Knowledge Hub pages for the author'
 }).validator(z.object({storyId:z.string().optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const filters:any={ownerUserId:context.user.id,pageStatus:'Active'};
  if(data.storyId&&data.storyId!=='ALL')filters.storyId=data.storyId;
  const {records}=await zite.knowledgeHubPages.findAll({filters,sort:[{field:'pageTitle',direction:'asc'}],limit:1000});
@@ -855,6 +868,7 @@ export const listMyKnowledgeHubPages = signedInFn({
 export const createMyKnowledgeHubPage = signedInFn({
  method:'POST',description:'Creates a private nested page or folder in the author Knowledge Hub'
 }).validator(z.object({storyId:z.string(),parentId:z.string().optional(),title:z.string().trim().min(1).max(180),content:z.string().max(50000).default(''),category:z.enum(['Page','Folder','Research','Template']),tags:z.string().max(500).default('')})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  if(data.storyId!=='GLOBAL'){const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned work found');}
  if(data.parentId){const parent=await zite.knowledgeHubPages.findOne({id:data.parentId});if(!parent||parent.ownerUserId!==context.user.id||parent.storyId!==data.storyId||parent.pageStatus==='Archived')throw new ZiteError('FORBIDDEN','Parent page is outside this workspace');}
  const row=await zite.knowledgeHubPages.create({record:{pageTitle:data.title,ownerUserId:context.user.id,storyId:data.storyId,parentPageId:data.parentId||null,pageContent:data.content,pageCategory:data.category,pageTags:data.tags,pageStatus:'Active'}});
@@ -864,6 +878,7 @@ export const createMyKnowledgeHubPage = signedInFn({
 export const updateMyKnowledgeHubPage = signedInFn({
  method:'POST',description:'Edits, moves or archives a private Knowledge Hub page'
 }).validator(z.object({pageId:z.string(),title:z.string().trim().min(1).max(180),content:z.string().max(50000),category:z.enum(['Page','Folder','Research','Template']),tags:z.string().max(500),parentId:z.string().optional(),status:z.enum(['Active','Archived'])})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const page=await zite.knowledgeHubPages.findOne({id:data.pageId});
  if(!page||page.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Page not found in your private workspace');
  if(data.parentId===page.id)throw new ZiteError('BAD_REQUEST','A page cannot be its own parent');
@@ -892,6 +907,7 @@ export const createMyPrivateNovel = signedInFn({
 });
 
 export const listMySeries = signedInFn({method:'GET',description:'Lists series created by the signed-in author'}).handler(async({context})=>{
+ await requireAuthorFeature('series_management');
  const {records}=await zite.authorSeries.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:200});
  const novels=(await zite.stories.findAll({filters:{ownerUserId:context.user.id},limit:2000})).records;
  return records.map(s=>({id:s.id,title:s.seriesTitle??'Untitled Series',synopsis:s.seriesSynopsis??'',status:s.seriesStatus??'Draft',novels:novels.filter(n=>n.seriesId===s.id).length,publishedNovels:novels.filter(n=>n.seriesId===s.id&&n.storyStatus==='Published').length}));
@@ -936,6 +952,7 @@ export const submitMyNovelForReview = signedInFn({
 export const listMyStoryAtlas = signedInFn({
  method:'GET',description:'Lists private character relationships, knowledge, timeline and plot threads for an author project'
 }).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
  const filters={storyId:story.id,ownerUserId:context.user.id};
@@ -956,6 +973,7 @@ export const listMyStoryAtlas = signedInFn({
 export const createMyCharacterRelationship = signedInFn({
  method:'POST',description:'Records a relationship between two canon characters in an author project'
 }).validator(z.object({storyId:z.string(),sourceId:z.string(),targetId:z.string(),type:z.enum(['Family','Ally','Rival','Romantic','Mentor','Enemy','Other']),details:z.string().max(5000).default(''),status:z.enum(['Current','Former','Secret']).default('Current')})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  if(data.sourceId===data.targetId)throw new ZiteError('BAD_REQUEST','Choose two different characters');
  const story=await zite.stories.findOne({id:data.storyId});const [a,b]=await Promise.all([zite.storyKnowledge.findOne({id:data.sourceId}),zite.storyKnowledge.findOne({id:data.targetId})]);
  if(!story||story.ownerUserId!==context.user.id||!a||!b||a.ownerUserId!==context.user.id||b.ownerUserId!==context.user.id||a.storyId!==story.id||b.storyId!==story.id||a.entryType!=='Character'||b.entryType!=='Character')throw new ZiteError('FORBIDDEN','Both characters must belong to your selected Story Bible');
@@ -966,6 +984,7 @@ export const createMyCharacterRelationship = signedInFn({
 export const createMyCharacterKnowledge = signedInFn({
  method:'POST',description:'Records what a character knows and where they learned it'
 }).validator(z.object({storyId:z.string(),characterId:z.string(),detail:z.string().trim().min(1).max(10000),chapterId:z.string().optional(),number:z.number().int().min(0).max(100000).default(0),state:z.enum(['Known','Secret','False belief','Unknown'])})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const story=await zite.stories.findOne({id:data.storyId});const character=await zite.storyKnowledge.findOne({id:data.characterId});
  if(!story||story.ownerUserId!==context.user.id||!character||character.ownerUserId!==context.user.id||character.storyId!==story.id||character.entryType!=='Character')throw new ZiteError('FORBIDDEN','Character is outside your selected Story Bible');
  let chapterTitle='';if(data.chapterId){const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.authorId!==context.user.id||chapter.storyId!==story.id)throw new ZiteError('FORBIDDEN','Source chapter is outside this project');chapterTitle=chapter.chapterTitle??'';}
@@ -976,6 +995,7 @@ export const createMyCharacterKnowledge = signedInFn({
 export const createMyTimelineEvent = signedInFn({
  method:'POST',description:'Adds a private chronological or story-order timeline event'
 }).validator(z.object({storyId:z.string(),title:z.string().trim().min(1).max(180),chronology:z.number().int().min(0).max(1000000),storyOrder:z.number().int().min(0).max(1000000),description:z.string().max(10000).default(''),chapterId:z.string().optional(),status:z.enum(['Planned','Drafted','Canon','Retconned'])})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
  if(data.chapterId){const ch=await zite.chapters.findOne({id:data.chapterId});if(!ch||ch.authorId!==context.user.id||ch.storyId!==story.id)throw new ZiteError('FORBIDDEN','Linked chapter is outside this project');}
  await zite.storyTimelineEvents.create({record:{timelineEventTitle:data.title,ownerUserId:context.user.id,storyId:story.id,chronologyOrder:data.chronology,storyOrder:data.storyOrder,eventDescription:data.description,linkedChapterId:data.chapterId||null,timelineStatus:data.status}});
@@ -985,6 +1005,7 @@ export const createMyTimelineEvent = signedInFn({
 export const createMyPlotThread = signedInFn({
  method:'POST',description:'Creates and tracks a private story arc, mystery, clue or payoff'
 }).validator(z.object({storyId:z.string(),title:z.string().trim().min(1).max(180),type:z.enum(['Main Arc','Subplot','Mystery','Foreshadowing','Clue','Payoff']),status:z.enum(['Open','Resolved','Abandoned']),openingId:z.string().optional(),resolutionId:z.string().optional(),notes:z.string().max(10000).default('')})).handler(async({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
  for(const id of [data.openingId,data.resolutionId].filter(Boolean)){const ch=await zite.chapters.findOne({id:id!});if(!ch||ch.authorId!==context.user.id||ch.storyId!==story.id)throw new ZiteError('FORBIDDEN','Thread chapter link is outside this project');}
  await zite.storyPlotThreads.create({record:{plotThreadTitle:data.title,ownerUserId:context.user.id,storyId:story.id,threadType:data.type,threadStatus:data.status,openingChapterId:data.openingId||null,resolutionChapterId:data.resolutionId||null,threadNotes:data.notes}});
