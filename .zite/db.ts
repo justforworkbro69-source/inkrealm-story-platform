@@ -510,6 +510,36 @@ export type AuthorWritingGoalsRecordInput = {
   goalStatus: "Active" | "Completed" | "Archived" | string | null;
 };
 
+/** A record in the "Character Appearances" table, as it is read back. */
+export type CharacterAppearancesRecordType = {
+  id: string;
+  /** Primary field. "Appearance Record" */
+  appearanceRecord?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  characterEntryId?: string;
+  characterName?: string;
+  chapterId?: string;
+  chapterTitle?: string;
+  appearanceType?: "Direct appearance" | "Mention only" | "Flashback" | "Historical reference" | "Planned appearance" | string;
+  contextExcerpt?: string;
+  authorReviewed?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Character Appearances" table. */
+export type CharacterAppearancesRecordInput = {
+  appearanceRecord: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  characterEntryId: string | null;
+  characterName: string | null;
+  chapterId: string | null;
+  chapterTitle: string | null;
+  appearanceType: "Direct appearance" | "Mention only" | "Flashback" | "Historical reference" | "Planned appearance" | string | null;
+  contextExcerpt: string | null;
+  authorReviewed: string | boolean | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -536,6 +566,7 @@ export const zite = {
   chapterDraftVersions: createTableClient<ChapterDraftVersionsRecordType, ChapterDraftVersionsRecordInput>('ChapterDraftVersions'), // "Chapter Draft Versions"
   authorTasks: createTableClient<AuthorTasksRecordType, AuthorTasksRecordInput>('AuthorTasks'), // "Author Tasks"
   authorWritingGoals: createTableClient<AuthorWritingGoalsRecordType, AuthorWritingGoalsRecordInput>('AuthorWritingGoals'), // "Author Writing Goals"
+  characterAppearances: createTableClient<CharacterAppearancesRecordType, CharacterAppearancesRecordInput>('CharacterAppearances'), // "Character Appearances"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

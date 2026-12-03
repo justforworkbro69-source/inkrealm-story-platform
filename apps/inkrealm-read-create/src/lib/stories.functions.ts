@@ -770,3 +770,53 @@ export const updateMyWritingGoal = signedInFn({
  await zite.authorWritingGoals.update({id:goal.id,record:{currentWords:data.current,goalStatus:nextStatus}});
  return {saved:true};
 });
+
+export const scanMyCharacterAppearances = signedInFn({
+ method:'GET',description:'Scans an author manuscript for character name mentions without assuming a mention is an appearance'
+}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
+ const [{records:chapters},{records:characters},{records:reviewed}]=await Promise.all([
+  zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},sort:[{field:'chapterNumber',direction:'asc'}],limit:500}),
+  zite.storyKnowledge.findAll({filters:{storyId:story.id,ownerUserId:context.user.id,entryType:'Character'},limit:300}),
+  zite.characterAppearances.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:2000}),
+ ]);
+ const saved=new Map(reviewed.map(r=>[(r.characterEntryId??'')+'|'+(r.chapterId??''),r]));
+ const output:any[]=[];
+ for(const ch of chapters){
+  const manuscript=ch.chapterBody??'';
+  if(!manuscript.trim())continue;
+  for(const character of characters){
+   const primary=(character.entryTitle??'').trim();
+   if(!primary)continue;
+   const lines=(character.entryContent??'').split('\n');
+   const aliasLine=lines.find(line=>/aliases|also known as|other names/i.test(line))??'';
+   const aliasText=aliasLine.slice(aliasLine.indexOf(':')+1);
+   const names=[primary,...aliasText.split(/[,;|]/).map(s=>s.trim()).filter(Boolean)].filter(n=>n.length>=2);
+   let matched='';let count=0;let index=-1;
+   for(const name of names){
+    const escaped=name.split('').map(ch=>'\\.^$|?*+()[]{}'.includes(ch)?'\\'+ch:ch).join('');
+    const re=new RegExp('\\b'+escaped+'\\b','gi');const found=manuscript.match(re);
+    if(found&&found.length){count+=found.length;if(index<0)index=manuscript.search(re);if(!matched)matched=name;}
+   }
+   if(count){
+    const savedRow=saved.get(character.id+'|'+ch.id);
+    const start=Math.max(0,index-100);
+    const excerpt=manuscript.slice(start,Math.min(manuscript.length,index+matched.length+150)).replace(/\s+/g,' ').trim();
+    output.push({characterEntryId:character.id,characterName:primary,chapterId:ch.id,chapterTitle:ch.chapterTitle??'Chapter '+(ch.chapterNumber??''),chapterNumber:ch.chapterNumber??0,occurrences:count,excerpt,appearanceType:savedRow?.appearanceType??'Mention only',reviewed:Boolean(savedRow?.authorReviewed),savedId:savedRow?.id??''});
+   }
+  }
+ }
+ return output.sort((a,b)=>a.chapterNumber-b.chapterNumber||a.characterName.localeCompare(b.characterName)).slice(0,500);
+});
+
+export const saveMyCharacterAppearance = signedInFn({
+ method:'POST',description:'Saves an author-reviewed character appearance classification'
+}).validator(z.object({storyId:z.string(),characterEntryId:z.string(),chapterId:z.string(),appearanceType:z.enum(['Direct appearance','Mention only','Flashback','Historical reference','Planned appearance']),excerpt:z.string().max(1200)})).handler(async({data,context})=>{
+ const [story,character,chapter]=await Promise.all([zite.stories.findOne({id:data.storyId}),zite.storyKnowledge.findOne({id:data.characterEntryId}),zite.chapters.findOne({id:data.chapterId})]);
+ if(!story||story.ownerUserId!==context.user.id||!character||character.ownerUserId!==context.user.id||character.storyId!==story.id||character.entryType!=='Character'||!chapter||chapter.authorId!==context.user.id||chapter.storyId!==story.id)
+  throw new ZiteError('FORBIDDEN','The character or chapter is outside your private project');
+ const key=story.id+':'+chapter.id+':'+character.id;
+ await zite.characterAppearances.bulkCreate({records:[{appearanceRecord:key,ownerUserId:context.user.id,storyId:story.id,characterEntryId:character.id,characterName:character.entryTitle??'Character',chapterId:chapter.id,chapterTitle:chapter.chapterTitle??'Chapter',appearanceType:data.appearanceType,contextExcerpt:data.excerpt,authorReviewed:true}],matchOn:['appearanceRecord']});
+ return {saved:true,reviewed:true};
+});

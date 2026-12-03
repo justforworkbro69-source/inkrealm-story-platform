@@ -1959,6 +1959,133 @@
           }
         }
       ]
+    },
+    {
+      "id": "twpLW1xyGvV",
+      "sdkName": "characterAppearances",
+      "name": "Character Appearances",
+      "primaryFieldId": "ffrxeVDwDD1",
+      "fields": [
+        {
+          "id": "ffrxeVDwDD1",
+          "sdkName": "appearanceRecord",
+          "definition": {
+            "name": "Appearance Record",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fafTz753Nd6",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkDcEirgdzy",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7oRVxiruFA",
+          "sdkName": "characterEntryId",
+          "definition": {
+            "name": "Character Entry ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqf9qRXUm6X",
+          "sdkName": "characterName",
+          "definition": {
+            "name": "Character Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsEUTMuB7bM",
+          "sdkName": "chapterId",
+          "definition": {
+            "name": "Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiVTyouSPms",
+          "sdkName": "chapterTitle",
+          "definition": {
+            "name": "Chapter Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2RJLUg6h7p",
+          "sdkName": "appearanceType",
+          "definition": {
+            "name": "Appearance Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "ufer",
+                  "label": "Direct appearance",
+                  "color": "green"
+                },
+                {
+                  "value": "2GnS",
+                  "label": "Mention only",
+                  "color": "gray"
+                },
+                {
+                  "value": "3Hzg",
+                  "label": "Flashback",
+                  "color": "purple"
+                },
+                {
+                  "value": "gRt3",
+                  "label": "Historical reference",
+                  "color": "blue"
+                },
+                {
+                  "value": "5UDQ",
+                  "label": "Planned appearance",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fkQ4adDeAT2",
+          "sdkName": "contextExcerpt",
+          "definition": {
+            "name": "Context Excerpt",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsx49ktcVPb",
+          "sdkName": "authorReviewed",
+          "definition": {
+            "name": "Author Reviewed",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }
