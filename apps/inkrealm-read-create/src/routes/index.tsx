@@ -1,0 +1,180 @@
+import { createFileRoute, useRouteContext } from '@tanstack/react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { loginWithRedirect } from 'zitejs/auth';
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Crown, Flame, Search, Sparkles, Star, UserRound, X, Library, PenLine, Users, ShieldCheck, Coins, Bell, Compass, TrendingUp, CircleHelp, Home, ChevronRight } from 'lucide-react';
+import { listPublishedChapters, listPublishedStories } from '../lib/stories.functions';
+
+export const Route = createFileRoute('/')({
+  loader: () => listPublishedStories(),
+  component: InkRealmHome,
+});
+
+type Story = Awaited<ReturnType<typeof listPublishedStories>>[number];
+type Chapter = Awaited<ReturnType<typeof listPublishedChapters>>[number];
+
+const primaryLinks = [
+  { label: 'Home / The Forge', icon: Home, key: 'home' },
+  { label: 'Discover Stories', icon: Compass, key: 'discover' },
+  { label: 'Trending Now', icon: Flame, key: 'trending' },
+  { label: 'Top Rated', icon: Star, key: 'rated' },
+  { label: 'Fantasy Zone', icon: Sparkles, key: 'fantasy' },
+  { label: 'Genres & Tags', icon: BookOpen, key: 'genres' },
+  { label: 'My Library', icon: Library, key: 'library' },
+  { label: 'Continue Reading', icon: ArrowRight, key: 'continue' },
+  { label: 'Guild Hall', icon: Users, key: 'guild' },
+  { label: 'Rankings', icon: TrendingUp, key: 'rankings' },
+];
+const creatorLinks = [
+  { label: 'Creator Mode', icon: PenLine, key: 'creator' },
+  { label: 'Writer Studio', icon: BookOpen, key: 'studio' },
+  { label: 'StoryVault', icon: Sparkles, key: 'storyvault' },
+  { label: 'Submit a Story', icon: ArrowRight, key: 'submit' },
+  { label: 'Author Analytics', icon: TrendingUp, key: 'analytics' },
+];
+const accountLinks = [
+  { label: 'My Profile', icon: UserRound, key: 'profile' },
+  { label: 'Ink Drops', icon: Coins, key: 'drops' },
+  { label: 'Crowns', icon: Crown, key: 'crowns' },
+  { label: 'Notifications', icon: Bell, key: 'notifications' },
+  { label: 'Help & Support', icon: CircleHelp, key: 'help' },
+  { label: 'Admin & Moderation', icon: ShieldCheck, key: 'admin' },
+];
+
+function InkRealmHome() {
+  const stories = Route.useLoaderData();
+  const user = useRouteContext({ from: '__root__' }).user;
+  const [page, setPage] = useState('home');
+  const [query, setQuery] = useState('');
+  const [selectedStory, setSelectedStory] = useState<Story | null>(null);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [selectedChapter, setSelectedChapter] = useState<Chapter | null>(null);
+  const [dialog, setDialog] = useState<string | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [loadingChapters, setLoadingChapters] = useState(false);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = [...stories];
+    if (page === 'rated') list = list.filter(s => s.rating >= 4.5).sort((a,b) => b.rating-a.rating);
+    if (page === 'trending' || page === 'rankings') list.sort((a,b) => b.opens-a.opens);
+    if (page === 'fantasy') list = list.filter(s => s.genres.some(g => /fantasy|lord|cultivation|system/i.test(g)));
+    if (!q) return list;
+    return list.filter(s => [s.title,s.author,s.synopsis,...s.genres,...s.tags].join(' ').toLowerCase().includes(q));
+  }, [stories, query, page]);
+
+  const pageTitle = [...primaryLinks,...creatorLinks,...accountLinks].find(x => x.key === page)?.label
+    ?? (page === 'story' ? selectedStory?.title : page === 'reader' ? selectedChapter?.title : 'INKREALM');
+  const back = () => {
+    if (dialog) { setDialog(null); return; }
+    if (profileOpen) { setProfileOpen(false); return; }
+    if (selectedChapter) { setSelectedChapter(null); setPage('story'); return; }
+    if (selectedStory) { setSelectedStory(null); setChapters([]); setPage('home'); return; }
+    if (page !== 'home') { setPage('home'); return; }
+    if (typeof window !== 'undefined' && window.history.length > 1) window.history.back();
+  };
+  const openStory = async (story: Story) => {
+    setSelectedStory(story); setPage('story'); setLoadingChapters(true);
+    try { setChapters(await listPublishedChapters({ data: { storyId: story.id } })); }
+    catch { setChapters([]); }
+    finally { setLoadingChapters(false); }
+  };
+
+  const allLinks = [...primaryLinks,...creatorLinks,...accountLinks];
+  const sectionMessage: Record<string,string> = {
+    library:'Your personal shelves, followed novels, saved stories and reading history will live here.',
+    continue:'Pick up from your last saved chapter. Reading progress is part of the platform foundation.',
+    guild:'Join reader clubs, author Q&A, story discussions and community events.',
+    creator:'Switch into the creator experience. Your reader account and author tools share one profile.',
+    studio:'Create stories, manage drafts, chapters, series, releases and readers.',
+    storyvault:'Your private Story Bible, Character Atlas, worldbuilding, timeline, Author Rules and writing goals.',
+    submit:'Submit a story for review. Stories are checked before public publication.',
+    analytics:'Author dashboard for real reads, chapter retention, followers and engagement.',
+    profile:'Manage your display name, profile picture, bio and account preferences.',
+    drops:'Ink Drops economy and rewards are being prepared. Purchases are not active in this core release.',
+    crowns:'Crowns are planned as reader-to-author support. Crown earning and spending rules are awaiting final confirmation.',
+    notifications:'Your chapter updates, replies, announcements and account alerts.',
+    help:'Find platform guidance, report a problem or contact support.',
+    admin:'Protected tools for moderation, submissions, reports, user safety and platform operations.',
+    genres:'Browse genres, themes and detailed story tags.',
+  };
+
+  return <div className="min-h-screen bg-[#F5F1E8] text-[#292533]">
+    <header className="sticky top-0 z-40 border-b border-[#e4dccd] bg-[#fffdf8]/95 backdrop-blur">
+      <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 lg:px-7">
+        <button onClick={back} className="flex min-h-11 items-center gap-2 rounded-xl border border-[#ded4c4] bg-white px-3 font-bold text-sm hover:bg-[#f2ebdf]" aria-label="Go back to previous page">
+          <ArrowLeft size={18}/> <span className="hidden sm:inline">Back</span>
+        </button>
+        <a href="/" className="flex min-w-0 items-center gap-2.5">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#5D3FD3] text-white shadow-md"><BookOpen size={24}/></div>
+          <div className="leading-tight"><div className="text-xl font-black tracking-tight text-[#4c30b6]">INKREALM</div><div className="hidden text-[10px] font-bold uppercase tracking-[.2em] text-[#8a785f] sm:block">Where Stories Come Alive</div></div>
+        </a>
+        <div className="relative ml-auto hidden max-w-md flex-1 md:block">
+          <Search className="absolute left-3 top-3.5 text-[#8c8196]" size={18}/>
+          <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search stories, authors, genres…" className="h-11 w-full rounded-xl border border-[#ded4c4] bg-white pl-10 pr-4 outline-none focus:border-[#5D3FD3] focus:ring-2 focus:ring-[#5D3FD3]/15"/>
+        </div>
+        <button onClick={()=>setDialog('notifications')} className="relative grid h-11 w-11 place-items-center rounded-xl border border-[#ded4c4] bg-white hover:border-[#5D3FD3]" aria-label="Notifications"><Bell size={19}/><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#D4AF37]"/></button>
+        <div className="relative">
+          <button onClick={()=>setProfileOpen(v=>!v)} className="flex min-h-11 items-center gap-2 rounded-xl border border-[#ded4c4] bg-white p-1.5 pr-3 hover:border-[#5D3FD3]" aria-label="Open profile">
+            {user?.image ? <img src={user.image} alt="Profile" className="h-8 w-8 rounded-full object-cover"/> : <span className="grid h-8 w-8 place-items-center rounded-full bg-[#e9e1f8] text-[#5D3FD3]"><UserRound size={18}/></span>}
+            <span className="hidden max-w-24 truncate text-sm font-bold sm:block">{user?.name ?? 'My Profile'}</span>
+          </button>
+          {profileOpen && <div className="absolute right-0 top-14 z-50 w-64 rounded-2xl border border-[#e3d9ca] bg-white p-3 shadow-xl">
+            <div className="mb-2 flex items-center justify-between"><span className="font-extrabold">Your Account</span><button onClick={()=>setProfileOpen(false)} className="rounded-lg p-1 hover:bg-stone-100" aria-label="Close profile menu"><X size={18}/></button></div>
+            <button onClick={()=>{setPage('profile');setProfileOpen(false)}} className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-[#f5f1e8]"><UserRound size={18}/> Profile & picture</button>
+            {!user && <button onClick={()=>loginWithRedirect()} className="mt-1 w-full rounded-xl bg-[#5D3FD3] p-3 font-bold text-white">Sign in / Join INKREALM</button>}
+          </div>}
+        </div>
+      </div>
+      <div className="mx-auto max-w-[1440px] px-4 pb-3 md:hidden"><div className="relative"><Search className="absolute left-3 top-3 text-[#8c8196]" size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search stories, authors, genres…" className="h-10 w-full rounded-xl border border-[#ded4c4] bg-white pl-10 pr-3"/></div></div>
+    </header>
+
+    <div className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:px-7">
+      <aside className="space-y-4">
+        <section className="rounded-2xl border border-[#e4dacb] bg-white p-3 shadow-sm">
+          <div className="mb-2 px-2 text-xs font-black uppercase tracking-widest text-[#8b7c69]">Explore INKREALM</div>
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">{primaryLinks.map(item=><NavButton key={item.key} item={item} active={page===item.key} onClick={()=>{setPage(item.key);setSelectedStory(null);setSelectedChapter(null)}}/>)}</div>
+        </section>
+        <section className="rounded-2xl border border-[#e4dacb] bg-white p-3 shadow-sm">
+          <div className="mb-2 px-2 text-xs font-black uppercase tracking-widest text-[#8b7c69]">For Authors</div>
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">{creatorLinks.map(item=><NavButton key={item.key} item={item} active={page===item.key} onClick={()=>setPage(item.key)}/>)}</div>
+        </section>
+        <section className="rounded-2xl border border-[#e4dacb] bg-white p-3 shadow-sm">
+          <div className="mb-2 px-2 text-xs font-black uppercase tracking-widest text-[#8b7c69]">Your Realm</div>
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">{accountLinks.map(item=><NavButton key={item.key} item={item} active={page===item.key} onClick={()=>setPage(item.key)}/>)}</div>
+        </section>
+      </aside>
+
+      <main className="min-w-0 space-y-5">
+        {page==='home' && !selectedStory && !selectedChapter ? <>
+          <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#34206f] via-[#5D3FD3] to-[#8e6ce7] p-6 text-white shadow-lg md:p-9">
+            <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10"/><div className="absolute right-16 top-20 h-24 w-24 rounded-full bg-[#D4AF37]/20 blur-xl"/>
+            <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider"><Sparkles size={14}/> Your next world awaits</span><h1 className="mt-4 text-4xl font-black leading-tight md:text-5xl">Step into a story.<br/><span className="text-[#f5d986]">Stay for the realm.</span></h1><p className="mt-3 max-w-xl text-base text-white/85 md:text-lg">Discover unforgettable novels, follow your favorite authors, and build worlds of your own.</p>
+              <div className="mt-6 flex flex-wrap gap-3"><button onClick={()=>setPage('discover')} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#D4AF37] px-5 font-extrabold text-[#342515] hover:bg-[#e7c95d]">Explore Stories <ArrowRight size={18}/></button><button onClick={()=>setPage('studio')} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 font-bold hover:bg-white/20"><PenLine size={18}/> Become an Author</button></div>
+            </div>
+          </section>
+          <div className="grid gap-3 sm:grid-cols-3"><QuickCard icon={Flame} title="Trending" subtitle="Stories readers love" onClick={()=>setPage('trending')}/><QuickCard icon={Star} title="Top Rated" subtitle="4.5 stars and above" onClick={()=>setPage('rated')}/><QuickCard icon={Crown} title="Support Authors" subtitle="Crowns are in the roadmap" onClick={()=>setPage('crowns')}/></div>
+          <StoryShelf title="Trending this hour" subtitle="Discover stories finding their readers" list={[...stories].sort((a,b)=>b.opens-a.opens).slice(0,6)} onOpen={openStory}/>
+          <StoryShelf title="Top rated" subtitle="Community favorites" list={[...stories].filter(s=>s.rating>=4.5).sort((a,b)=>b.rating-a.rating).slice(0,6)} onOpen={openStory}/>
+          <StoryShelf title="Fresh from the Forge" subtitle="Recently published in INKREALM" list={stories.slice(0,6)} onOpen={openStory}/>
+          <section className="rounded-2xl border border-[#e4dacb] bg-white p-5"><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-black">Daily Reading Missions</h2><p className="text-sm text-[#7c7185]">Read, discover and keep your streak alive.</p></div><button onClick={()=>setPage('drops')} className="rounded-xl bg-[#f4e7bd] px-4 py-2 font-bold text-[#705414]">Rewards</button></div><div className="mt-4 rounded-xl bg-[#f8f5ee] p-4 text-sm">Mission cards and reward tracking will activate with the reader rewards phase. No rewards are simulated in this core release.</div></section>
+        </> : selectedChapter ? <section className="rounded-2xl border border-[#e4dacb] bg-white p-5 md:p-8"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><button onClick={()=>setSelectedChapter(null)} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 font-bold"><ArrowLeft size={17}/> Chapter list</button><button onClick={()=>setDialog('reader-settings')} className="rounded-xl border px-3 py-2 font-bold">Reader Settings</button></div><p className="text-sm font-bold uppercase tracking-widest text-[#8a785f]">{selectedStory?.title}</p><h1 className="mt-2 text-3xl font-black">{selectedChapter.title}</h1><div className="reader-copy mx-auto mt-8 max-w-3xl whitespace-pre-wrap text-lg leading-[1.95]">{selectedChapter.body || 'This chapter is currently empty. The chapter editor and publication workflow will be implemented in the next build phase.'}</div><div className="mt-10 flex justify-between border-t pt-5"><button onClick={()=>{const i=chapters.findIndex(c=>c.id===selectedChapter.id);if(i>0)setSelectedChapter(chapters[i-1])}} className="rounded-xl border px-4 py-3 font-bold">← Previous</button><button onClick={()=>{const i=chapters.findIndex(c=>c.id===selectedChapter.id);if(i<chapters.length-1)setSelectedChapter(chapters[i+1])}} className="rounded-xl bg-[#5D3FD3] px-4 py-3 font-bold text-white">Next Chapter →</button></div></section> : selectedStory ? <section className="rounded-2xl border border-[#e4dacb] bg-white p-5 md:p-8"><button onClick={()=>{setSelectedStory(null);setPage('home')}} className="mb-5 inline-flex items-center gap-2 rounded-xl border px-3 py-2 font-bold"><ArrowLeft size={17}/> All Stories</button><div className="grid gap-5 md:grid-cols-[190px_1fr]"><div className="grid min-h-[230px] place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#5D3FD3] to-[#d5b96b] text-white">{selectedStory.cover?<img src={selectedStory.cover} alt={selectedStory.title+' cover'} className="h-full w-full object-cover"/>:<BookOpen size={60}/>}</div><div><div className="flex flex-wrap gap-2">{selectedStory.genres.map(g=><span key={g} className="rounded-full bg-[#f0e9fb] px-3 py-1 text-xs font-bold text-[#5D3FD3]">{g}</span>)}</div><h1 className="mt-3 text-3xl font-black">{selectedStory.title}</h1><p className="mt-1 text-[#796d83]">By {selectedStory.author}</p><div className="mt-3 flex flex-wrap gap-4 text-sm font-bold"><span>★ {selectedStory.rating.toFixed(1)}</span><span>{selectedStory.chapterCount} chapters</span><span>{selectedStory.opens.toLocaleString()} chapter opens</span></div><p className="mt-4 leading-7">{selectedStory.synopsis||'A new story waiting to be explored.'}</p><div className="mt-5 flex flex-wrap gap-3"><button onClick={()=>chapters[0]&&setSelectedChapter(chapters[0])} disabled={!chapters.length} className="rounded-xl bg-[#5D3FD3] px-5 py-3 font-extrabold text-white disabled:opacity-50">Start Reading <ArrowRight size={17} className="inline"/></button><button onClick={()=>setDialog('sign-in-to-follow')} className="rounded-xl border px-5 py-3 font-bold"><Bookmark size={17} className="inline"/> Follow / Save</button></div></div></div><div className="mt-8 border-t pt-5"><h2 className="text-xl font-black">Chapter List</h2>{loadingChapters?<p className="py-5">Loading chapters…</p>:chapters.length?<div className="mt-3 space-y-2">{chapters.map(ch=><button key={ch.id} onClick={()=>setSelectedChapter(ch)} className="flex w-full items-center justify-between rounded-xl border border-[#e7dfd2] p-4 text-left hover:border-[#5D3FD3] hover:bg-[#faf7ff]"><span className="font-bold">Chapter {ch.number}: {ch.title}</span><ChevronRight size={18}/></button>)}</div>:<p className="mt-3 rounded-xl bg-[#f8f5ee] p-4 text-sm">No approved public chapters yet. Chapters appear here after their author submits them and moderation approves publication.</p>}</div></section> : <section className="rounded-2xl border border-[#e4dacb] bg-white p-5 md:p-8"><div className="mb-5 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#eee7fb] text-[#5D3FD3]"><Sparkles size={24}/></div><div><p className="text-xs font-black uppercase tracking-widest text-[#8a785f]">INKREALM Workspace</p><h1 className="text-2xl font-black">{pageTitle}</h1></div></div><p className="max-w-2xl leading-7 text-[#665b70]">{sectionMessage[page]||'This platform section is part of the INKREALM feature plan.'}</p><div className="mt-5 rounded-2xl border border-[#e6dccd] bg-[#faf7f1] p-5"><h2 className="font-extrabold">This feature is visible in the platform outline</h2><p className="mt-2 text-sm leading-6 text-[#786d80]">The core shell is live first. This area will become fully functional as the implementation phases are published. We will not display fake activity, fake balances, or pretend integrations.</p><button onClick={()=>setDialog('feature-roadmap')} className="mt-4 rounded-xl bg-[#5D3FD3] px-4 py-3 font-bold text-white">View Build Roadmap</button></div></section>}
+
+        {page!=='home'&&!selectedStory&&!selectedChapter&&['discover','trending','rated','fantasy','rankings','genres'].includes(page)&&<StoryShelf title={pageTitle ?? "Browse Stories"} subtitle="Stories are loaded from the published INKREALM catalogue" list={filtered} onOpen={openStory}/>}
+        {page==='home'&&!selectedStory&&!selectedChapter&&stories.length===0&&<div className="rounded-2xl border border-dashed border-[#cfc2b0] bg-white p-8 text-center"><BookOpen className="mx-auto text-[#5D3FD3]" size={38}/><h3 className="mt-3 text-xl font-black">The first stories are on their way</h3><p className="mt-2 text-sm text-[#796d83]">Once approved stories are published, they will appear here automatically.</p></div>}
+      </main>
+    </div>
+    {dialog && <div className="fixed inset-0 z-[60] grid place-items-center bg-[#211a32]/55 p-4" role="dialog" aria-modal="true"><div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-widest text-[#8a785f]">INKREALM</p><h2 className="mt-1 text-xl font-black">{dialog==='reader-settings'?'Reader Settings':dialog==='feature-roadmap'?'Build Roadmap':dialog==='notifications'?'Notifications':'Sign in required'}</h2></div><button onClick={()=>setDialog(null)} aria-label="Close dialog" className="rounded-xl border p-2 hover:bg-stone-100"><X size={19}/></button></div><p className="mt-4 text-sm leading-6 text-[#6d6278]">{dialog==='reader-settings'?'Reader typography, theme, and comfort controls are scheduled for the reading experience phase.':dialog==='feature-roadmap'?'Core shell and shared data engine → reader/publishing → moderation → StoryVault → AI intelligence → community and analytics.':'Sign in to use your personal library, follow stories, profile settings, and account features.'}</p><button onClick={()=>{setDialog(null);if(!user)loginWithRedirect()}} className="mt-5 w-full rounded-xl bg-[#5D3FD3] px-4 py-3 font-extrabold text-white">Okay, got it</button></div></div>}
+    <footer className="border-t border-[#e4dacb] bg-white/70 px-4 py-6 text-center text-xs text-[#81758a]"><div className="font-black tracking-widest text-[#5D3FD3]">INKREALM</div><p className="mt-1">Join the Story · Where Stories Come Alive</p><p className="mt-2">A reader-first home for stories and the creators who craft them.</p></footer>
+  </div>;
+}
+
+function NavButton({item,active,onClick}:{item:{label:string;icon:any;key:string};active:boolean;onClick:()=>void}) {
+  const Icon=item.icon;
+  return <button onClick={onClick} className={`flex min-h-[46px] items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-extrabold transition ${active?'bg-[#5D3FD3] text-white shadow':'bg-[#faf8f3] text-[#554966] hover:bg-[#eee7fb] hover:text-[#4c30b6]'}`}><Icon size={17} className="shrink-0"/><span>{item.label}</span></button>;
+}
+function QuickCard({icon:Icon,title,subtitle,onClick}:{icon:any;title:string;subtitle:string;onClick:()=>void}) {
+ return <button onClick={onClick} className="flex min-h-[88px] items-center gap-3 rounded-2xl border border-[#e4dacb] bg-white p-4 text-left shadow-sm hover:-translate-y-0.5 hover:border-[#5D3FD3]"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#f0e9fb] text-[#5D3FD3]"><Icon size={21}/></span><span><span className="block font-black">{title}</span><span className="mt-1 block text-xs text-[#81758a]">{subtitle}</span></span></button>;
+}
+function StoryShelf({title,subtitle,list,onOpen}:{title:string;subtitle:string;list:Story[];onOpen:(story:Story)=>void}) {
+ return <section className="rounded-2xl border border-[#e4dacb] bg-white p-4 md:p-5"><div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-xl font-black">{title}</h2><p className="mt-1 text-xs text-[#81758a]">{subtitle}</p></div><span className="rounded-full bg-[#f0e9fb] px-3 py-1 text-xs font-bold text-[#5D3FD3]">{list.length} stories</span></div>{list.length?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{list.map(story=><button key={story.id} onClick={()=>onOpen(story)} className="group overflow-hidden rounded-xl border border-[#e8dfd2] text-left hover:border-[#5D3FD3] hover:shadow-md"><div className="relative grid aspect-[3/4] place-items-center overflow-hidden bg-gradient-to-br from-[#4a2d9c] via-[#8060d8] to-[#d6b85c] text-white">{story.cover?<img src={story.cover} alt={story.title+' cover'} className="h-full w-full object-cover transition group-hover:scale-105"/>:<BookOpen size={32}/>}<span className="absolute bottom-2 left-2 rounded-lg bg-black/55 px-2 py-1 text-[10px] font-bold text-white">{story.status}</span></div><div className="p-3"><div className="line-clamp-2 min-h-10 text-sm font-black leading-5">{story.title}</div><div className="mt-1 truncate text-xs text-[#81758a]">{story.author}</div><div className="mt-2 flex items-center justify-between text-[11px] font-bold"><span className="text-[#a17b13]">★ {story.rating.toFixed(1)}</span><span>{story.chapterCount} ch.</span></div></div></button>)}</div>:<div className="rounded-xl bg-[#faf7f1] p-7 text-center"><BookOpen className="mx-auto text-[#9d8ab8]" size={30}/><p className="mt-2 font-bold">No published stories in this section yet</p><p className="mt-1 text-xs text-[#81758a]">Approved stories will appear here. Search the catalogue or return when authors publish.</p></div>}</section>;
+}

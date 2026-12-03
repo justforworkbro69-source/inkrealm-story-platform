@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800;900&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  :root {
+    --background: 42 33% 94%; --foreground: 260 15% 16%; --muted: 42 25% 90%; --muted-foreground: 260 10% 42%;
+    --popover: 0 0% 100%; --popover-foreground: 260 15% 16%; --border: 40 24% 83%; --input: 40 24% 83%;
+    --card: 0 0% 100%; --card-foreground: 260 15% 16%; --primary: 253 62% 54%; --primary-foreground: 0 0% 100%;
+    --secondary: 42 25% 90%; --secondary-foreground: 260 15% 16%; --accent: 42 25% 90%; --accent-foreground: 260 15% 16%;
+    --destructive: 0 74% 46%; --destructive-foreground: 0 0% 100%; --ring: 253 62% 54%; --radius: 0.8rem;
+    --sidebar-background: 42 33% 94%; --sidebar-foreground: 260 15% 16%; --sidebar-primary: 253 62% 54%; --sidebar-primary-foreground: 0 0% 100%; --sidebar-accent: 42 25% 90%; --sidebar-accent-foreground: 260 15% 16%; --sidebar-border: 40 24% 83%; --sidebar-ring: 253 62% 54%;
+    --chart-1: 253 62% 54%; --chart-2: 43 74% 48%; --chart-3: 173 58% 39%; --chart-4: 197 37% 24%; --chart-5: 27 87% 67%;
+    --font-sans: 'Inter', 'Helvetica Neue', sans-serif; --font-mono: 'Courier New', monospace;
+    --shadow-x: 0px; --shadow-y: 1px; --shadow-blur: 2px; --shadow-spread: 0px; --shadow-opacity: 0.05; --shadow-color: #000000; --shadow-rgb: 0 0 0;
+    --shadow-2xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 0.5));
+    --shadow-xs: var(--shadow-2xs); --shadow-sm: 0 1px 3px rgb(0 0 0 / .08); --shadow: 0 2px 8px rgb(0 0 0 / .08); --shadow-md: 0 4px 16px rgb(0 0 0 / .1); --shadow-lg: 0 8px 24px rgb(0 0 0 / .12); --shadow-xl: 0 12px 36px rgb(0 0 0 / .14); --shadow-2xl: 0 18px 50px rgb(0 0 0 / .2);
+  }
+  .dark { --background: 260 18% 8%; --foreground: 42 33% 94%; --muted: 260 15% 15%; --muted-foreground: 260 10% 68%; --popover: 260 18% 8%; --popover-foreground: 42 33% 94%; --border: 260 15% 20%; --input: 260 15% 20%; --card: 260 18% 10%; --card-foreground: 42 33% 94%; --primary: 253 70% 68%; --primary-foreground: 260 18% 8%; --secondary: 260 15% 15%; --secondary-foreground: 42 33% 94%; --accent: 260 15% 15%; --accent-foreground: 42 33% 94%; --ring: 253 70% 68%; --sidebar-background: 260 18% 10%; --sidebar-foreground: 42 33% 94%; --sidebar-primary: 253 70% 68%; --sidebar-primary-foreground: 260 18% 8%; --sidebar-accent: 260 15% 15%; --sidebar-accent-foreground: 42 33% 94%; --sidebar-border: 260 15% 20%; --sidebar-ring: 253 70% 68%; }
+  * { @apply border-border outline-ring/50; }
+  body { @apply font-sans antialiased bg-background text-foreground; }
+  h1,h2,h3 { font-family: 'Cinzel', Georgia, serif; }
+}
+.reader-copy { font-family: Georgia, 'Times New Roman', serif; }
