@@ -8,7 +8,7 @@ import GuildHallPanel from '../components/GuildHallPanel';
 import HelpSupportPanel from '../components/HelpSupportPanel';
 import SupportQueuePanel from '../components/SupportQueuePanel';
 import { listMyReadingHistory, recordPublishedChapterOpen } from '../lib/stories.functions';
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Crown, Flame, Search, Sparkles, Star, UserRound, X, Library, PenLine, Users, ShieldCheck, Coins, Bell, Compass, TrendingUp, CircleHelp, Home, ChevronRight, ListTodo, Target, ScanSearch } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Crown, Flame, Search, Sparkles, Star, UserRound, X, Library, PenLine, Users, ShieldCheck, Coins, Bell, Compass, TrendingUp, CircleHelp, Home, ChevronRight, ListTodo, Target, ScanSearch, Sun, Moon, Monitor } from 'lucide-react';
 import { listPublishedChapters, listPublishedStories, listPublishedSeries, createStorySubmission, createMyPrivateNovel, submitMyNovelForReview, listMyStories, listMySeries, createMySeries, setMyNovelSeries, publishMySeries, listMyChapters, saveChapterDraft, submitChapterForReview, addStoryToLibrary, listMyLibrary, saveReaderProgress, saveMyProfile, getMyPlatformRole, claimPlatformOwner, listModerationQueue, reviewSubmission, publishApprovedStory, publishApprovedChapter, listMyStoryKnowledge, createStoryKnowledge, updateStoryKnowledge, listChapterDraftVersions, createChapterDraftVersion, restoreChapterDraftVersion, listMyAuthorTasks, createMyAuthorTask, updateMyAuthorTask, listMyWritingGoals, createMyWritingGoal, updateMyWritingGoal, scanMyCharacterAppearances, saveMyCharacterAppearance, listMyKnowledgeHubPages, createMyKnowledgeHubPage, updateMyKnowledgeHubPage, listMyStoryAtlas, createMyCharacterRelationship, createMyCharacterKnowledge, createMyTimelineEvent, createMyPlotThread, listPublicStoryReviews, submitStoryReview, createPlatformInvite, listMyPlatformInvites, revokePlatformInvite, acceptPlatformInvite, listAuthorFeatureFlags, updateAuthorFeatureFlag, getOwnerDashboardOverview, getHeroBanner, updateHeroBanner, generateAuthorWritingAssist } from '../lib/stories.functions';
 
 export const Route = createFileRoute('/')({
@@ -67,6 +67,21 @@ function InkRealmHome() {
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [readerFontSize,setReaderFontSize]=useState(18);
   const [readerTheme,setReaderTheme]=useState<'parchment'|'white'|'night'>('parchment');
+  const [appearance,setAppearance]=useState<'light'|'dark'|'system'>('light');
+  const [appearanceMenu,setAppearanceMenu]=useState(false);
+
+  useEffect(()=>{
+    try { const saved=localStorage.getItem('inkrealm-appearance'); if(saved==='light'||saved==='dark'||saved==='system')setAppearance(saved); } catch {}
+  },[]);
+  useEffect(()=>{
+    const root=document.documentElement;
+    const apply=()=>{const effective=appearance==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'system'):appearance;root.dataset.theme=appearance;root.classList.toggle('dark',effective==='dark');};
+    apply();
+    let media:MediaQueryList|undefined;
+    if(appearance==='system'){media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener('change',apply);}
+    try{localStorage.setItem('inkrealm-appearance',appearance);}catch{}
+    return()=>media?.removeEventListener('change',apply);
+  },[appearance]);
 
   useEffect(()=>{
     if(!selectedChapter||!user)return;
@@ -125,7 +140,7 @@ function InkRealmHome() {
     genres:'Browse genres, themes and detailed story tags.',
   };
 
-  return <div className="min-h-screen bg-[#F5F1E8] text-[#292533]">
+  return <div className="inkrealm-app min-h-screen bg-[#F5F1E8] text-[#292533]">
     <header className="sticky top-0 z-40 border-b border-[#e4dccd] bg-[#fffdf8]/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 lg:px-7">
         <button onClick={back} className="flex min-h-11 items-center gap-2 rounded-xl border border-[#ded4c4] bg-white px-3 font-bold text-sm hover:bg-[#f2ebdf]" aria-label="Go back to previous page">
@@ -138,6 +153,15 @@ function InkRealmHome() {
         <div className="relative ml-auto hidden max-w-md flex-1 md:block">
           <Search className="absolute left-3 top-3.5 text-[#8c8196]" size={18}/>
           <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search stories, authors, genres…" className="h-11 w-full rounded-xl border border-[#ded4c4] bg-white pl-10 pr-4 outline-none focus:border-[#5D3FD3] focus:ring-2 focus:ring-[#5D3FD3]/15"/>
+        </div>
+        <div className="relative">
+          <button onClick={()=>setAppearanceMenu(v=>!v)} className="grid h-11 w-11 place-items-center rounded-xl border border-[#ded4c4] bg-white hover:border-[#5D3FD3]" aria-label="Appearance settings" title={`Appearance: ${appearance}`}>
+            {appearance==='light'?<Sun size={19}/>:appearance==='dark'?<Moon size={19}/>:<Monitor size={19}/>}
+          </button>
+          {appearanceMenu&&<div className="absolute right-0 top-14 z-50 w-44 rounded-2xl border border-[#e3d9ca] bg-white p-2 shadow-xl">
+            <p className="px-3 py-2 text-xs font-black uppercase tracking-wider text-[#8a785f]">Appearance</p>
+            {([{key:'light',label:'Light',Icon:Sun},{key:'dark',label:'Dark',Icon:Moon},{key:'system',label:'System',Icon:Monitor}] as const).map(option=><button key={option.key} onClick={()=>{setAppearance(option.key);setAppearanceMenu(false)}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold ${appearance===option.key?'bg-[#eee7fb] text-[#4c30b6]':'hover:bg-stone-100'}`}><option.Icon size={17}/>{option.label}{appearance===option.key&&<span className="ml-auto">✓</span>}</button>)}
+          </div>}
         </div>
         <button onClick={()=>setPage('notifications')} className="relative grid h-11 w-11 place-items-center rounded-xl border border-[#ded4c4] bg-white hover:border-[#5D3FD3]" aria-label="Notifications"><Bell size={19}/><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#D4AF37]"/></button>
         <div className="relative">
