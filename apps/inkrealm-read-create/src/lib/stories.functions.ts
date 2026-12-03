@@ -1014,6 +1014,38 @@ export const createMyPlotThread = signedInFn({
  return {created:true};
 });
 
+export const getOwnerDashboardOverview = signedInFn({method:'GET',description:'Returns verified live database totals for the owner dashboard'}).handler(async({context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin']);
+ const [users,stories,chapters,profiles,progress,audit,queue] = await Promise.all([
+  zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),
+  zite.stories.findAll({limit:2000}),
+  zite.chapters.findAll({limit:2000}),
+  zite.readerProfiles.findAll({limit:2000}),
+  zite.readingProgress.findAll({limit:2000}),
+  zite.moderationAndAudit.findAll({limit:2000}),
+  zite.moderationAndAudit.findAll({filters:{caseStatus:'Open'},limit:2000}),
+ ]);
+ const publishedStories=stories.records.filter(r=>r.storyStatus==='Published').length;
+ const publishedChapters=chapters.records.filter(r=>r.publicationStatus==='Published').length;
+ const pendingStories=stories.records.filter(r=>['Submitted','Under Review'].includes(r.storyStatus??'')).length;
+ const pendingChapters=chapters.records.filter(r=>['Submitted','Under Review'].includes(r.publicationStatus??'')).length;
+ const roleRows=await zite.platformRoles.findAll({filters:{active:true},limit:2000});
+ const authors=new Set(roleRows.records.filter(r=>['Author','Verified Author'].includes(r.role??'')).map(r=>r.userId));
+ const trackedOpens=stories.records.reduce((sum,r)=>sum+(Number(r.totalChapterOpens)||0),0)+chapters.records.reduce((sum,r)=>sum+(Number(r.chapterOpens)||0),0);
+ return {
+  registeredAccounts:users.records.length,
+  activeAccounts:profiles.records.length,
+  authors:authors.size,
+  publishedStories,publishedChapters,pendingStories,pendingChapters,
+  reportedItems:queue.records.filter(r=>/report|abuse/i.test(r.caseType??'')).length,
+  totalTrackedOpens:trackedOpens,
+  readingSessions:progress.records.length,
+  auditEvents:audit.records.length,
+  hasMore:!!(users.hasMore||stories.hasMore||chapters.hasMore||profiles.hasMore||progress.hasMore||audit.hasMore),
+  trackingSourceAvailable:false,
+ };
+});
+
 export const listAuthorFeatureFlags = signedInFn({method:'GET',description:'Lists author feature switches for platform administrators'}).handler(async({context})=>{
  await requirePlatformRole(context.user.id,['Owner','Admin']);
  const {records}=await zite.authorFeatureFlags.findAll({sort:[{field:'featureKey',direction:'asc'}],limit:200});
