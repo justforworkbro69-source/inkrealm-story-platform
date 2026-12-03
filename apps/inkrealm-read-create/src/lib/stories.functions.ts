@@ -611,3 +611,34 @@ export const createGuildHallReply=signedInFn({
  const created=await guildReplies.create({record:{replyContent:data.content,replyPostId:data.postId,replyAuthorUserId:context.user.id,replyAuthorName:context.user.name||context.user.email,replyStatus:'Visible'}});
  return {created:true,id:created.id};
 });
+
+
+export const submitSupportRequest=signedInFn({
+ method:'POST',description:'Creates a private INKREALM support request for the signed-in account',
+}).validator(z.object({category:z.enum(['Account','Reading','Authoring','Safety','Other']),message:z.string().trim().min(10).max(4000)}))
+.handler(async({data,context})=>{
+ const ticket=await zite.moderationAndAudit.create({record:{targetType:'Support',targetId:context.user.id,caseType:'Community Report',caseStatus:'Open',reasonAndEvidence:'Support category: '+data.category+'\nFrom: '+context.user.email+'\n\n'+data.message,decisionNotes:null,reviewedBy:null}});
+ const {records:staff}=await zite.platformRoles.findAll({filters:{active:true},limit:500});
+ const recipients=[...new Set(staff.filter(r=>['Owner','Admin','Moderator'].includes(r.role??'')).map(r=>r.userId).filter((id):id is string=>Boolean(id)))];
+ for(const recipientUserId of recipients)await platformNotifications.create({record:{notificationTitle:'New support request',notificationMessage:'A member submitted a support request in the '+data.category+' category.',recipientUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
+ return {submitted:true,ticketId:ticket.id};
+});
+
+export const listSupportQueue=signedInFn({
+ method:'GET',description:'Lists private support requests for authorized INKREALM staff',
+}).handler(async({context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);
+ const {records}=await zite.moderationAndAudit.findAll({filters:{caseType:'Community Report',caseStatus:'Open',targetType:'Support'},sort:[{field:'createdAt',direction:'asc'}],limit:100});
+ return records.map(r=>({id:r.id,details:r.reasonAndEvidence??'',createdAt:r.createdAt??''}));
+});
+
+export const closeSupportRequest=signedInFn({
+ method:'POST',description:'Closes a support request after staff review',
+}).validator(z.object({ticketId:z.string(),notes:z.string().trim().min(3).max(1000)}))
+.handler(async({data,context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);
+ const item=await zite.moderationAndAudit.findOne({id:data.ticketId});
+ if(!item||item.targetType!=='Support'||item.caseStatus!=='Open')throw new ZiteError('NOT_FOUND','Open support ticket not found');
+ await zite.moderationAndAudit.update({id:item.id,record:{caseStatus:'Closed',decisionNotes:data.notes,reviewedBy:context.user.id}});
+ return {closed:true};
+});
