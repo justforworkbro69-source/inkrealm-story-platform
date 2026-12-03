@@ -157,17 +157,23 @@ export const listCopyrightComplaints = signedInFn({ method: 'GET', description: 
   const role = await staffRole(context.user.id);
   if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaints require Administrator or Owner access');
   const { records } = await copyrightComplaints.findAll({ sort: [{ field: 'createdAt', direction: 'desc' }], limit: 500 });
-  return records.map(c => ({ id: c.id, reference: c.complaintReference ?? '', name: c.complainantFullName ?? '', email: c.contactEmail ?? '', address: c.mailingAddress ?? '', authority: c.authority ?? '', originalWork: c.originalWorkDescription ?? '', evidence: c.ownershipEvidence ?? '', url: c.infringingUrl ?? '', explanation: c.explanation ?? '', status: c.status ?? 'Received', notes: c.reviewNotes ?? '', affectedUserId: c.affectedUserId ?? '', submittedAt: c.submittedAt ?? '' }));
+  return records.map(c => ({ id: c.id, reference: c.complaintReference ?? '', name: c.complainantFullName ?? '', email: c.contactEmail ?? '', address: c.mailingAddress ?? '', authority: c.authority ?? '', originalWork: c.originalWorkDescription ?? '', evidence: c.ownershipEvidence ?? '', url: c.infringingUrl ?? '', explanation: c.explanation ?? '', status: c.status ?? 'Received', notes: c.reviewNotes ?? '', affectedUserId: c.affectedUserId ?? '', confirmedInfringement: Boolean(c.confirmedInfringement), submittedAt: c.submittedAt ?? '' }));
 });
 
 export const updateCopyrightComplaint = signedInFn({ method: 'POST', description: 'Updates the status of a confidential copyright complaint after human review' })
-.validator(z.object({ complaintId: z.string(), status: z.enum(['Received', 'Awaiting Information', 'Under Review', 'Access Restricted', 'Author Notified', 'Counter-Notice Received', 'Legal Review', 'Restored', 'Removed', 'Closed']), notes: z.string().trim().min(3).max(6000), affectedUserId: z.string().max(200).optional() }))
+.validator(z.object({ complaintId: z.string(), status: z.enum(['Received', 'Awaiting Information', 'Under Review', 'Access Restricted', 'Author Notified', 'Counter-Notice Received', 'Legal Review', 'Restored', 'Removed', 'Closed']), notes: z.string().trim().min(3).max(6000), affectedUserId: z.string().max(200).optional(), confirmedInfringement: z.boolean().default(false) }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
   if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaint decisions require Administrator or Owner access');
   const complaint = await copyrightComplaints.findOne({ id: data.complaintId });
   if (!complaint) throw new ZiteError('NOT_FOUND', 'Copyright complaint not found');
-  await copyrightComplaints.update({ id: complaint.id, record: { status: data.status, reviewNotes: data.notes, ...(data.affectedUserId !== undefined ? { affectedUserId: data.affectedUserId } : {}) } });
+  const affectedUserId = data.affectedUserId ?? complaint.affectedUserId;
+  if (data.confirmedInfringement && (data.status !== 'Removed' || !affectedUserId)) throw new ZiteError('CONFLICT', 'A confirmed infringement record requires a completed removal decision and a verified affected account.');
+  await copyrightComplaints.update({ id: complaint.id, record: { status: data.status, reviewNotes: data.notes, confirmedInfringement: data.confirmedInfringement, ...(data.affectedUserId !== undefined ? { affectedUserId: data.affectedUserId } : {}) } });
+  if (data.confirmedInfringement) {
+    const existing = await repeatInfringerRecords.findAll({ filters: { userId: affectedUserId, confirmedComplaintReference: complaint.complaintReference }, limit: 1 });
+    if (!existing.records.length) await repeatInfringerRecords.create({ record: { recordReference: 'IR-REPEAT-' + crypto.randomUUID().slice(0,8).toUpperCase(), userId: affectedUserId, confirmedComplaintReference: complaint.complaintReference, confirmedIncident: data.notes, evidenceReference: complaint.infringingUrl ?? '', enforcementOutcome: 'Confirmed copyright infringement; any account enforcement is a separate proportionate staff decision.', confirmedByUserId: context.user.id, status: 'Active', reviewNotes: data.notes, createdAt: new Date().toISOString() } });
+  }
   if (data.affectedUserId && data.affectedUserId !== complaint.affectedUserId) await notifications.create({ record: { notificationTitle: 'Copyright case update', notificationMessage: 'A copyright case may affect content associated with your account. Case reference: ' + (complaint.complaintReference ?? complaint.id) + '. Review the notice and use the Help Centre counter-notice route if you are the affected publisher.', recipientUserId: data.affectedUserId, notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + '/', read: false } });
   await zite.moderationAndAudit.create({ record: { targetType: 'Copyright Complaint', targetId: complaint.id, caseType: 'Security', caseStatus: 'Actioned', reasonAndEvidence: complaint.infringingUrl ?? '', decisionNotes: data.status + ': ' + data.notes, reviewedBy: context.user.id } });
   return { updated: true };
@@ -315,4 +321,88 @@ export const removeMyUserSafetyControl = signedInFn({method:'POST',description:'
  if(!item||item.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Safety control not found');
  await userSafetyControls.delete({id:item.id});
  return {removed:true};
+});
+
+
+const plagiarismInvestigations = createTableClient<any, any>('PlagiarismInvestigations');
+const repeatInfringerRecords = createTableClient<any, any>('RepeatInfringerRecords');
+
+const makeFiveWordShingles = (body:string) => {
+ const words=body.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>2);
+ const set=new Set<string>();
+ for(let i=0;i<=words.length-5;i++)set.add(words.slice(i,i+5).join(' '));
+ return set;
+};
+
+export const scanStoryForInternalSimilarity = signedInFn({method:'POST',description:'Compares submitted story chapters against the published INKREALM catalogue and records human-review signals only'})
+.validator(z.object({storyId:z.string()}))
+.handler(async({data,context})=>{
+ const role=await staffRole(context.user.id);
+ if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Internal similarity investigations require Administrator or Owner access');
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||!['Submitted','Published','In Review'].includes(story.storyStatus??''))throw new ZiteError('NOT_FOUND','A submitted or published story is required for this scan');
+ const [targetChapters,publishedStories,sourceChapters]=await Promise.all([
+  zite.chapters.findAll({filters:{storyId:story.id},limit:100}),
+  zite.stories.findAll({filters:{storyStatus:'Published'},limit:1000}),
+  zite.chapters.findAll({filters:{publicationStatus:'Published'},limit:3000})
+ ]);
+ const publishedIds=new Set(publishedStories.records.map(s=>s.id));
+ const sources=sourceChapters.records.filter(ch=>ch.storyId!==story.id&&publishedIds.has(ch.storyId??'')&&String(ch.chapterBody??'').length>250);
+ const index=new Map<string,number[]>();
+ const sourceSets=sources.map((ch,i)=>makeFiveWordShingles(ch.chapterBody??''));
+ sourceSets.forEach((set,i)=>{for(const phrase of set){const arr=index.get(phrase)??[];arr.push(i);index.set(phrase,arr);}});
+ const results:any[]=[];
+ for(const target of targetChapters.records.filter(ch=>['Submitted','Published','Approved'].includes(ch.publicationStatus??'')&&String(ch.chapterBody??'').length>250)){
+  const targetSet=makeFiveWordShingles(target.chapterBody??'');
+  if(targetSet.size<20)continue;
+  const counts=new Map<number,number>();
+  for(const phrase of targetSet)for(const i of index.get(phrase)??[])counts.set(i,(counts.get(i)??0)+1);
+  const ranked=[...counts.entries()].filter(([,count])=>count>=15).map(([i,count])=>({i,count,percent:Math.round(count/targetSet.size*100)})).filter(x=>x.percent>=25).sort((a,b)=>b.percent-a.percent).slice(0,5);
+  for(const match of ranked){
+   const source=sources[match.i];
+   const common=[...targetSet].find(phrase=>sourceSets[match.i].has(phrase))??'';
+   const row=await plagiarismInvestigations.create({record:{scanReference:'IR-PLAG-'+crypto.randomUUID().slice(0,8).toUpperCase(),targetStoryId:story.id,targetChapterId:target.id,sourceStoryId:source.storyId??'',sourceChapterId:source.id,similarityPercent:match.percent,matchedPassage:common,status:'Flagged',reviewedByUserId:null,reviewerNotes:'Automated internal-catalogue similarity signal only. Human review required; this is not a plagiarism finding.',createdAt:new Date().toISOString()}});
+   results.push({id:row.id,targetChapterId:target.id,sourceStoryId:source.storyId??'',sourceChapterId:source.id,similarityPercent:match.percent,matchedPassage:common,status:'Flagged'});
+  }
+ }
+ await zite.moderationAndAudit.create({record:{targetType:'Plagiarism Investigation',targetId:story.id,caseType:'Community Report',caseStatus:'Actioned',reasonAndEvidence:'Internal INKREALM published-catalogue similarity scan; no external internet scan was performed.',decisionNotes:'Created '+results.length+' human-review signal(s). Automated similarity is not proof of plagiarism.',reviewedBy:context.user.id}});
+ return {scanned:true,sourceChapterCount:sources.length,targetChapterCount:targetChapters.records.length,signals:results.length,results};
+});
+
+export const listPlagiarismInvestigations = signedInFn({method:'GET',description:'Lists internal similarity signals for authorized copyright and moderation staff'}).handler(async({context})=>{
+ const role=await staffRole(context.user.id);
+ if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Plagiarism investigation access requires Administrator or Owner access');
+ const {records}=await plagiarismInvestigations.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:1000});
+ return records.map(r=>({id:r.id,reference:r.scanReference??'',targetStoryId:r.targetStoryId??'',targetChapterId:r.targetChapterId??'',sourceStoryId:r.sourceStoryId??'',sourceChapterId:r.sourceChapterId??'',similarityPercent:r.similarityPercent??0,matchedPassage:r.matchedPassage??'',status:r.status??'Flagged',reviewedBy:r.reviewedByUserId??'',notes:r.reviewerNotes??'',createdAt:r.createdAt??''}));
+});
+
+export const updatePlagiarismInvestigation = signedInFn({method:'POST',description:'Records a human review outcome for an internal similarity signal; never deletes content automatically'})
+.validator(z.object({investigationId:z.string(),status:z.enum(['Under Review','No Violation','Substantiated','Escalated']),notes:z.string().trim().min(10).max(6000)}))
+.handler(async({data,context})=>{
+ const role=await staffRole(context.user.id);
+ if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Plagiarism review decisions require Administrator or Owner access');
+ const row=await plagiarismInvestigations.findOne({id:data.investigationId});
+ if(!row)throw new ZiteError('NOT_FOUND','Investigation not found');
+ await plagiarismInvestigations.update({id:row.id,record:{status:data.status,reviewedByUserId:context.user.id,reviewerNotes:data.notes}});
+ await zite.moderationAndAudit.create({record:{targetType:'Plagiarism Review',targetId:row.id,caseType:'Community Report',caseStatus:'Actioned',reasonAndEvidence:row.matchedPassage??'',decisionNotes:data.status+': '+data.notes,reviewedBy:context.user.id}});
+ return {updated:true};
+});
+
+export const listRepeatInfringerRecords = signedInFn({method:'GET',description:'Lists confirmed infringement history for authorized administrators'}).handler(async({context})=>{
+ const role=await staffRole(context.user.id);
+ if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Repeat-infringer records require Administrator or Owner access');
+ const {records}=await repeatInfringerRecords.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:1000});
+ return records.map(r=>({id:r.id,reference:r.recordReference??'',userId:r.userId??'',complaintReference:r.confirmedComplaintReference??'',incident:r.confirmedIncident??'',evidence:r.evidenceReference??'',outcome:r.enforcementOutcome??'',confirmedBy:r.confirmedByUserId??'',status:r.status??'Active',notes:r.reviewNotes??'',createdAt:r.createdAt??''}));
+});
+
+export const updateRepeatInfringerRecord = signedInFn({method:'POST',description:'Updates a confirmed infringement record after appeal or review'})
+.validator(z.object({recordId:z.string(),status:z.enum(['Active','Appealed','Reversed','Closed']),notes:z.string().trim().min(5).max(4000)}))
+.handler(async({data,context})=>{
+ const role=await staffRole(context.user.id);
+ if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Repeat-infringer records require Administrator or Owner access');
+ const row=await repeatInfringerRecords.findOne({id:data.recordId});
+ if(!row)throw new ZiteError('NOT_FOUND','Repeat-infringer record not found');
+ await repeatInfringerRecords.update({id:row.id,record:{status:data.status,reviewNotes:data.notes}});
+ await zite.moderationAndAudit.create({record:{targetType:'Repeat Infringer Record',targetId:row.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:row.confirmedComplaintReference??'',decisionNotes:data.status+': '+data.notes,reviewedBy:context.user.id}});
+ return {updated:true};
 });

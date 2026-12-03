@@ -4588,6 +4588,15 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fj5LK3oXDG8",
+          "sdkName": "confirmedInfringement",
+          "definition": {
+            "name": "Confirmed Infringement",
+            "type": "checkbox",
+            "template": {}
+          }
         }
       ]
     },
@@ -5145,6 +5154,277 @@
               "timeFormat": "12h",
               "displayTimeZone": false
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tazbsvxKKFn",
+      "sdkName": "plagiarismInvestigations",
+      "name": "Plagiarism Investigations",
+      "primaryFieldId": "fuUAThWNdKS",
+      "fields": [
+        {
+          "id": "fuUAThWNdKS",
+          "sdkName": "scanReference",
+          "definition": {
+            "name": "Scan Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuozRSDM3Vx",
+          "sdkName": "targetStoryId",
+          "definition": {
+            "name": "Target Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwZoXuc91M9",
+          "sdkName": "targetChapterId",
+          "definition": {
+            "name": "Target Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffCYEoin6f1",
+          "sdkName": "sourceStoryId",
+          "definition": {
+            "name": "Source Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvt6AD4paWQ",
+          "sdkName": "sourceChapterId",
+          "definition": {
+            "name": "Source Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f461ukSART6",
+          "sdkName": "similarityPercent",
+          "definition": {
+            "name": "Similarity Percent",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "f46uAe9uAq2",
+          "sdkName": "matchedPassage",
+          "definition": {
+            "name": "Matched Passage",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fezesM6T54Z",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "2dt1",
+                  "label": "Flagged",
+                  "color": "purple"
+                },
+                {
+                  "value": "c3Bg",
+                  "label": "Under Review",
+                  "color": "orange"
+                },
+                {
+                  "value": "3Ddy",
+                  "label": "No Violation",
+                  "color": "blue"
+                },
+                {
+                  "value": "hNru",
+                  "label": "Substantiated",
+                  "color": "gray"
+                },
+                {
+                  "value": "a5PH",
+                  "label": "Escalated",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fec9xUxEAD9",
+          "sdkName": "reviewedByUserId",
+          "definition": {
+            "name": "Reviewed By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fr8vEti6N8i",
+          "sdkName": "reviewerNotes",
+          "definition": {
+            "name": "Reviewer Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frZtdRogsBZ",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "twk9p1LFjpr",
+      "sdkName": "repeatInfringerRecords",
+      "name": "Repeat Infringer Records",
+      "primaryFieldId": "fte171xgkGy",
+      "fields": [
+        {
+          "id": "fte171xgkGy",
+          "sdkName": "recordReference",
+          "definition": {
+            "name": "Record Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuTjRbb513s",
+          "sdkName": "userId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fw7jzEZj1R4",
+          "sdkName": "confirmedComplaintReference",
+          "definition": {
+            "name": "Confirmed Complaint Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fffo24RQ2uC",
+          "sdkName": "confirmedIncident",
+          "definition": {
+            "name": "Confirmed Incident",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fv3BCFASE43",
+          "sdkName": "evidenceReference",
+          "definition": {
+            "name": "Evidence Reference",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhu5WCLjE47",
+          "sdkName": "enforcementOutcome",
+          "definition": {
+            "name": "Enforcement Outcome",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ff4AhekKi7n",
+          "sdkName": "confirmedByUserId",
+          "definition": {
+            "name": "Confirmed By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fv2QpG7c4Fu",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "dBcH",
+                  "label": "Active",
+                  "color": "purple"
+                },
+                {
+                  "value": "uzRc",
+                  "label": "Appealed",
+                  "color": "orange"
+                },
+                {
+                  "value": "kxE1",
+                  "label": "Reversed",
+                  "color": "blue"
+                },
+                {
+                  "value": "o3Lk",
+                  "label": "Closed",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fb7Ag6rCX6f",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f1tyiRXAsGo",
+          "sdkName": "reviewNotes",
+          "definition": {
+            "name": "Review Notes",
+            "type": "long_text",
+            "template": {}
           }
         }
       ]

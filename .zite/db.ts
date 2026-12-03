@@ -994,6 +994,7 @@ export type CopyrightComplaintsRecordType = {
   /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   submittedAt?: string;
   affectedUserId?: string;
+  confirmedInfringement?: boolean;
 };
 
 /** What you may write when creating or updating a record in the "Copyright Complaints" table. */
@@ -1014,6 +1015,7 @@ export type CopyrightComplaintsRecordInput = {
   reviewNotes: string | null;
   submittedAt: string | Date | null;
   affectedUserId: string | null;
+  confirmedInfringement: string | boolean | null;
 };
 
 /** A record in the "Policy Documents" table, as it is read back. */
@@ -1155,6 +1157,71 @@ export type UserSafetyControlsRecordInput = {
   createdAt: string | Date | null;
 };
 
+/** A record in the "Plagiarism Investigations" table, as it is read back. */
+export type PlagiarismInvestigationsRecordType = {
+  id: string;
+  /** Primary field. "Scan Reference" */
+  scanReference?: string;
+  targetStoryId?: string;
+  targetChapterId?: string;
+  sourceStoryId?: string;
+  sourceChapterId?: string;
+  /** "Similarity Percent". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  similarityPercent?: number;
+  matchedPassage?: string;
+  status?: "Flagged" | "Under Review" | "No Violation" | "Substantiated" | "Escalated" | string;
+  reviewedByUserId?: string;
+  reviewerNotes?: string;
+  /** "Created At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Plagiarism Investigations" table. */
+export type PlagiarismInvestigationsRecordInput = {
+  scanReference: string | null;
+  targetStoryId: string | null;
+  targetChapterId: string | null;
+  sourceStoryId: string | null;
+  sourceChapterId: string | null;
+  similarityPercent: string | number | null;
+  matchedPassage: string | null;
+  status: "Flagged" | "Under Review" | "No Violation" | "Substantiated" | "Escalated" | string | null;
+  reviewedByUserId: string | null;
+  reviewerNotes: string | null;
+  createdAt: string | Date | null;
+};
+
+/** A record in the "Repeat Infringer Records" table, as it is read back. */
+export type RepeatInfringerRecordsRecordType = {
+  id: string;
+  /** Primary field. "Record Reference" */
+  recordReference?: string;
+  userId?: string;
+  confirmedComplaintReference?: string;
+  confirmedIncident?: string;
+  evidenceReference?: string;
+  enforcementOutcome?: string;
+  confirmedByUserId?: string;
+  status?: "Active" | "Appealed" | "Reversed" | "Closed" | string;
+  /** "Created At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  createdAt?: string;
+  reviewNotes?: string;
+};
+
+/** What you may write when creating or updating a record in the "Repeat Infringer Records" table. */
+export type RepeatInfringerRecordsRecordInput = {
+  recordReference: string | null;
+  userId: string | null;
+  confirmedComplaintReference: string | null;
+  confirmedIncident: string | null;
+  evidenceReference: string | null;
+  enforcementOutcome: string | null;
+  confirmedByUserId: string | null;
+  status: "Active" | "Appealed" | "Reversed" | "Closed" | string | null;
+  createdAt: string | Date | null;
+  reviewNotes: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1203,6 +1270,8 @@ export const zite = {
   copyrightCounterNotices: createTableClient<CopyrightCounterNoticesRecordType, CopyrightCounterNoticesRecordInput>('CopyrightCounterNotices'), // "Copyright Counter Notices"
   authorRightsDeclarations: createTableClient<AuthorRightsDeclarationsRecordType, AuthorRightsDeclarationsRecordInput>('AuthorRightsDeclarations'), // "Author Rights Declarations"
   userSafetyControls: createTableClient<UserSafetyControlsRecordType, UserSafetyControlsRecordInput>('UserSafetyControls'), // "User Safety Controls"
+  plagiarismInvestigations: createTableClient<PlagiarismInvestigationsRecordType, PlagiarismInvestigationsRecordInput>('PlagiarismInvestigations'), // "Plagiarism Investigations"
+  repeatInfringerRecords: createTableClient<RepeatInfringerRecordsRecordType, RepeatInfringerRecordsRecordInput>('RepeatInfringerRecords'), // "Repeat Infringer Records"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
