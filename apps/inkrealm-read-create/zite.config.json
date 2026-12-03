@@ -1,4 +1,9 @@
 {
   "id": "9rjvb9rssf",
-  "accessMode": "external"
+  "accessMode": "external",
+  "envVars": {
+    "ZITE_INKREALM_OWNER_EMAIL": {
+      "description": "INKREALM owner email for secure admin role verification"
+    }
+  }
 }
