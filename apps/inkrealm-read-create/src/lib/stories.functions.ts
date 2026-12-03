@@ -499,6 +499,17 @@ export const listAccountAppeals = signedInFn({method:'GET',description:'Lists ap
  await requirePlatformRole(context.user.id,['Owner','Admin']);const {records}=await zite.accountAppeals.findAll({filters:{status:{in:['Submitted','Under Review','Awaiting Information']}},sort:[{field:'submittedAt',direction:'asc'}],limit:500});return records.map(a=>({id:a.id,reference:a.appealReference??a.id,userId:a.appealingUserId??'',enforcementId:a.enforcementRecordId??'',explanation:a.appealExplanation??'',evidence:a.evidenceNotes??'',status:a.status??'Submitted',assigned:a.assignedReviewerUserId??''})) ;
 });
 
+export const updateAccountAppealStatus = signedInFn({method:'POST',description:'Updates an appeal review stage and notifies the affected account'}).validator(z.object({appealId:z.string(),status:z.enum(['Under Review','Awaiting Information','Closed']),notes:z.string().trim().min(5).max(2000)})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requirePlatformRole(context.user.id,['Owner','Admin']);
+ const appeal=await zite.accountAppeals.findOne({id:data.appealId});
+ if(!appeal||!['Submitted','Under Review','Awaiting Information'].includes(appeal.status??''))throw new ZiteError('NOT_FOUND','Appeal is not open for workflow updates');
+ await zite.accountAppeals.update({id:appeal.id,record:{status:data.status,assignedReviewerUserId:context.user.id,decisionExplanation:data.notes}});
+ await zite.platformNotifications.create({record:{notificationTitle:'Your INKREALM appeal was updated',notificationMessage:'Appeal '+(appeal.appealReference??appeal.id)+' is now '+data.status+'. Staff note: '+data.notes,recipientUserId:appeal.appealingUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
+ await zite.moderationAndAudit.create({record:{targetType:'Account Appeal',targetId:appeal.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Appeal workflow status updated.',decisionNotes:data.status+': '+data.notes,reviewedBy:context.user.id}});
+ return {updated:true,status:data.status};
+});
+
 export const reviewAccountAppeal = signedInFn({method:'POST',description:'Reviews an appeal, with independent review safeguards and a recorded decision'}).validator(z.object({appealId:z.string(),decision:z.enum(['Approved','Rejected']),notes:z.string().trim().min(10).max(4000)})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  const reviewer=await requirePlatformRole(context.user.id,['Owner','Admin']);const appeal=await zite.accountAppeals.findOne({id:data.appealId});if(!appeal||!['Submitted','Under Review','Awaiting Information'].includes(appeal.status??''))throw new ZiteError('NOT_FOUND','Appeal is not awaiting review');const enforcement=await zite.accountEnforcement.findOne({id:appeal.enforcementRecordId??''});if(!enforcement)throw new ZiteError('NOT_FOUND','The related enforcement record is missing');if(enforcement.issuedByUserId===context.user.id&&reviewer!=='Owner')throw new ZiteError('FORBIDDEN','The original enforcement issuer cannot review their own appeal; an Owner may conduct final escalated review');if(enforcement.enforcementType==='Permanent Ban'&&enforcement.issuedByUserId!==context.user.id&&reviewer!=='Owner'&&enforcement.issuedByUserId)throw new ZiteError('FORBIDDEN','Permanent-ban appeals require Owner review');
@@ -1413,6 +1424,40 @@ export const listMyFollowedAuthors = signedInFn({method:'GET',description:'Lists
  return [...ids].flatMap(id=>{const works=stories.filter(s=>s.ownerUserId===id);if(!works.length)return [];return [{authorId:id!,name:works[0].author??'INKREALM Author',storyCount:works.length,stories:works.map(s=>({id:s.id,title:s.storyTitle??'Untitled',cover:s.coverImage?.[0]?.url??null}))}];});
 });
 
+
+export const getEnforcementDashboardStats = signedInFn({method:'GET',description:'Calculates enforcement and appeal dashboard totals from live database records'}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requirePlatformRole(context.user.id,['Owner','Admin']);
+ const result=await zite.sql({query:`SELECT
+ COUNT(*) FILTER (WHERE "enforcementType" = 'Warning' AND "status" = 'Active') AS "activeWarnings",
+ COUNT(*) FILTER (WHERE "enforcementType" = 'Suspension' AND "status" = 'Active' AND ("expiresAt" IS NULL OR "expiresAt" > NOW())) AS "activeSuspensions",
+ COUNT(*) FILTER (WHERE "enforcementType" = 'Temporary Ban' AND "status" = 'Active' AND ("expiresAt" IS NULL OR "expiresAt" > NOW())) AS "activeTemporaryBans",
+ COUNT(*) FILTER (WHERE "enforcementType" = 'Permanent Ban' AND "status" = 'Active') AS "permanentBans",
+ COUNT(*) FILTER (WHERE "status" = 'Expired') AS "expiredRestrictions"
+ FROM "AccountEnforcement"`});
+ const appealResult=await zite.sql({query:`SELECT
+ COUNT(*) FILTER (WHERE "status" IN ('Submitted','Under Review','Awaiting Information')) AS "pendingAppeals",
+ COUNT(*) FILTER (WHERE "status" = 'Approved') AS "approvedAppeals",
+ COUNT(*) FILTER (WHERE "status" = 'Rejected') AS "rejectedAppeals"
+ FROM "AccountAppeals"`});
+ const n=(v:unknown)=>Number(v??0);
+ return {activeWarnings:n(result.rows[0]?.activeWarnings),activeSuspensions:n(result.rows[0]?.activeSuspensions),activeTemporaryBans:n(result.rows[0]?.activeTemporaryBans),permanentBans:n(result.rows[0]?.permanentBans),expiredRestrictions:n(result.rows[0]?.expiredRestrictions),pendingAppeals:n(appealResult.rows[0]?.pendingAppeals),approvedAppeals:n(appealResult.rows[0]?.approvedAppeals),rejectedAppeals:n(appealResult.rows[0]?.rejectedAppeals)};
+});
+
+export const listOwnerEnforcementHistory = signedInFn({method:'GET',description:'Lists real enforcement records for authorized platform staff'}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requirePlatformRole(context.user.id,['Owner','Admin']);
+ const {records}=await zite.accountEnforcement.findAll({sort:[{field:'startedAt',direction:'desc'}],limit:2000});
+ return records.map(r=>({id:r.id,reference:r.enforcementCase??r.id,userId:r.targetUserId??'',type:r.enforcementType??'',category:r.violationCategory??'',reason:r.reason??'',issuer:r.issuedByUserId??'',startedAt:r.startedAt??'',expiresAt:r.expiresAt??'',status:r.status??'Active',appealStatus:r.appealStatus??'None',durationDays:r.durationDays??null}));
+});
+
+export const listOwnerAuditLog = signedInFn({method:'GET',description:'Lists the protected administrative audit history for the Platform Owner'}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const role=await requirePlatformRole(context.user.id,['Owner']);
+ if(role!=='Owner')throw new ZiteError('FORBIDDEN','Only the Platform Owner may review the complete administrative audit log');
+ const {records}=await zite.moderationAndAudit.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:2000});
+ return records.map(r=>({id:r.id,targetType:r.targetType??'',targetId:r.targetId??'',caseType:r.caseType??'',status:r.caseStatus??'',reason:r.reasonAndEvidence??'',decision:r.decisionNotes??'',actor:r.reviewedBy??'',timestamp:r.createdAt??''}));
+});
 
 export const listMyEnforcementHistory = signedInFn({
  method:'GET',
