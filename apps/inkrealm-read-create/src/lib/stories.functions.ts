@@ -92,7 +92,7 @@ export const listMyStories = signedInFn({
     sort: [{ field: 'createdAt', direction: 'desc' }],
     limit: 100,
   });
-  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0 }));
+  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing' }));
 });
 
 export const listMyChapters = signedInFn({
@@ -852,4 +852,25 @@ export const updateMyKnowledgeHubPage = signedInFn({
  if(depth>=100)throw new ZiteError('CONFLICT','Folder hierarchy exceeds the safe nesting limit');
  await zite.knowledgeHubPages.update({id:page.id,record:{pageTitle:data.title,pageContent:data.content,pageCategory:data.category,pageTags:data.tags,parentPageId:data.parentId||null,pageStatus:data.status}});
  return {saved:true};
+});
+
+
+export const createMyPrivateNovel = signedInFn({
+ method:'POST',description:'Creates a private author-owned novel project without publishing it'
+}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([])})).handler(async({data,context})=>{
+ const created=await zite.stories.create({record:{storyTitle:data.title,author:context.user.name||context.user.email,synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id}});
+ return {created:true,id:created.id};
+});
+
+export const submitMyNovelForReview = signedInFn({
+ method:'POST',description:'Submits an existing private author novel to moderation for publication'
+}).validator(z.object({storyId:z.string(),rightsConfirmed:z.literal(true)})).handler(async({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned novel found');
+ if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','Only a private draft or rejected novel can be submitted again');
+ const {records:openCases}=await zite.moderationAndAudit.findAll({filters:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open'},limit:10});
+ if(openCases.length)throw new ZiteError('CONFLICT','This novel already has a pending review');
+ await zite.stories.update({id:story.id,record:{storyStatus:'Submitted'}});
+ await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing private novel and confirmed publication rights.',decisionNotes:null,reviewedBy:null}});
+ return {submitted:true};
 });
