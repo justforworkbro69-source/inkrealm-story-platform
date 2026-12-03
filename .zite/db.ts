@@ -867,6 +867,230 @@ export type NovelManuscriptSubmissionsRecordInput = {
   reviewedAt: string | Date | null;
 };
 
+/** A record in the "Support Tickets" table, as it is read back. */
+export type SupportTicketsRecordType = {
+  id: string;
+  /** Primary field. "Ticket Reference" */
+  ticketReference?: string;
+  requesterUserId?: string;
+  requesterEmail?: string;
+  category?: "General" | "Reader Support" | "Author Support" | "Safety" | "Technical" | "Payment" | "Account Appeal" | "Legal" | string;
+  subject?: string;
+  description?: string;
+  priority?: "Normal" | "High" | "Urgent" | string;
+  status?: "Open" | "Awaiting Support" | "Awaiting User" | "Under Review" | "Escalated" | "Resolved" | "Closed" | string;
+  assignedAgentUserId?: string;
+  resolutionDetails?: string;
+  /** "Last Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastUpdatedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Support Tickets" table. */
+export type SupportTicketsRecordInput = {
+  ticketReference: string | null;
+  requesterUserId: string | null;
+  requesterEmail: string | null;
+  category: "General" | "Reader Support" | "Author Support" | "Safety" | "Technical" | "Payment" | "Account Appeal" | "Legal" | string | null;
+  subject: string | null;
+  description: string | null;
+  priority: "Normal" | "High" | "Urgent" | string | null;
+  status: "Open" | "Awaiting Support" | "Awaiting User" | "Under Review" | "Escalated" | "Resolved" | "Closed" | string | null;
+  assignedAgentUserId: string | null;
+  resolutionDetails: string | null;
+  lastUpdatedAt: string | Date | null;
+};
+
+/** A record in the "Support Ticket Messages" table, as it is read back. */
+export type SupportTicketMessagesRecordType = {
+  id: string;
+  /** Primary field. "Message Reference" */
+  messageReference?: string;
+  ticketId?: string;
+  senderUserId?: string;
+  senderRole?: "User" | "Support Agent" | "Moderator" | "Administrator" | "Owner" | string;
+  message?: string;
+  internalNote?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Support Ticket Messages" table. */
+export type SupportTicketMessagesRecordInput = {
+  messageReference: string | null;
+  ticketId: string | null;
+  senderUserId: string | null;
+  senderRole: "User" | "Support Agent" | "Moderator" | "Administrator" | "Owner" | string | null;
+  message: string | null;
+  internalNote: string | boolean | null;
+};
+
+/** A record in the "Platform Reports" table, as it is read back. */
+export type PlatformReportsRecordType = {
+  id: string;
+  /** Primary field. "Report Reference" */
+  reportReference?: string;
+  reporterUserId?: string;
+  reportedUserId?: string;
+  targetType?: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | string;
+  targetId?: string;
+  targetUrl?: string;
+  category?: "Copyright infringement" | "Plagiarism" | "Stolen artwork" | "Harassment" | "Bullying" | "Threats" | "Hate or discrimination" | "Impersonation" | "Spam" | "Fake reviews" | "Fraud or scams" | "Privacy violation" | "Inappropriate content" | "Incorrect age rating" | "Unsafe content" | "Technical issue" | "Payment issue" | "Other" | string;
+  description?: string;
+  evidenceUrLs?: string;
+  status?: "New" | "Under Investigation" | "Awaiting Review" | "Escalated" | "Resolved" | "Dismissed" | string;
+  assignedReviewerUserId?: string;
+  decision?: string;
+  /** "Resolved At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  resolvedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Reports" table. */
+export type PlatformReportsRecordInput = {
+  reportReference: string | null;
+  reporterUserId: string | null;
+  reportedUserId: string | null;
+  targetType: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | string | null;
+  targetId: string | null;
+  targetUrl: string | null;
+  category: "Copyright infringement" | "Plagiarism" | "Stolen artwork" | "Harassment" | "Bullying" | "Threats" | "Hate or discrimination" | "Impersonation" | "Spam" | "Fake reviews" | "Fraud or scams" | "Privacy violation" | "Inappropriate content" | "Incorrect age rating" | "Unsafe content" | "Technical issue" | "Payment issue" | "Other" | string | null;
+  description: string | null;
+  evidenceUrLs: string | null;
+  status: "New" | "Under Investigation" | "Awaiting Review" | "Escalated" | "Resolved" | "Dismissed" | string | null;
+  assignedReviewerUserId: string | null;
+  decision: string | null;
+  resolvedAt: string | Date | null;
+};
+
+/** A record in the "Copyright Complaints" table, as it is read back. */
+export type CopyrightComplaintsRecordType = {
+  id: string;
+  /** Primary field. "Complaint Reference" */
+  complaintReference?: string;
+  complainantFullName?: string;
+  contactEmail?: string;
+  mailingAddress?: string;
+  authority?: "Copyright owner" | "Authorized representative" | string;
+  originalWorkDescription?: string;
+  ownershipEvidence?: string;
+  infringingUrl?: string;
+  explanation?: string;
+  goodFaithStatement?: boolean;
+  legalDeclaration?: boolean;
+  electronicSignature?: string;
+  status?: "Received" | "Awaiting Information" | "Under Review" | "Access Restricted" | "Author Notified" | "Counter-Notice Received" | "Legal Review" | "Restored" | "Removed" | "Closed" | string;
+  reviewNotes?: string;
+  /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  submittedAt?: string;
+  affectedUserId?: string;
+};
+
+/** What you may write when creating or updating a record in the "Copyright Complaints" table. */
+export type CopyrightComplaintsRecordInput = {
+  complaintReference: string | null;
+  complainantFullName: string | null;
+  contactEmail: string | null;
+  mailingAddress: string | null;
+  authority: "Copyright owner" | "Authorized representative" | string | null;
+  originalWorkDescription: string | null;
+  ownershipEvidence: string | null;
+  infringingUrl: string | null;
+  explanation: string | null;
+  goodFaithStatement: string | boolean | null;
+  legalDeclaration: string | boolean | null;
+  electronicSignature: string | null;
+  status: "Received" | "Awaiting Information" | "Under Review" | "Access Restricted" | "Author Notified" | "Counter-Notice Received" | "Legal Review" | "Restored" | "Removed" | "Closed" | string | null;
+  reviewNotes: string | null;
+  submittedAt: string | Date | null;
+  affectedUserId: string | null;
+};
+
+/** A record in the "Policy Documents" table, as it is read back. */
+export type PolicyDocumentsRecordType = {
+  id: string;
+  /** Primary field. "Policy Key" */
+  policyKey?: string;
+  title?: string;
+  version?: string;
+  body?: string;
+  status?: "Draft" | "Pending Legal Review" | "Published" | "Archived" | string;
+  /** "Effective At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  effectiveAt?: string;
+  updatedByUserId?: string;
+  legalReviewRequired?: boolean;
+  legalReviewNotes?: string;
+};
+
+/** What you may write when creating or updating a record in the "Policy Documents" table. */
+export type PolicyDocumentsRecordInput = {
+  policyKey: string | null;
+  title: string | null;
+  version: string | null;
+  body: string | null;
+  status: "Draft" | "Pending Legal Review" | "Published" | "Archived" | string | null;
+  effectiveAt: string | Date | null;
+  updatedByUserId: string | null;
+  legalReviewRequired: string | boolean | null;
+  legalReviewNotes: string | null;
+};
+
+/** A record in the "Policy Acceptances" table, as it is read back. */
+export type PolicyAcceptancesRecordType = {
+  id: string;
+  /** Primary field. "Acceptance Reference" */
+  acceptanceReference?: string;
+  userId?: string;
+  policyKey?: string;
+  policyVersion?: string;
+  /** "Accepted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  acceptedAt?: string;
+  acceptanceMethod?: "Registration" | "Author Onboarding" | "First Publication" | "Renewed Acceptance" | "Help Centre Acknowledgement" | string;
+  accountContext?: string;
+};
+
+/** What you may write when creating or updating a record in the "Policy Acceptances" table. */
+export type PolicyAcceptancesRecordInput = {
+  acceptanceReference: string | null;
+  userId: string | null;
+  policyKey: string | null;
+  policyVersion: string | null;
+  acceptedAt: string | Date | null;
+  acceptanceMethod: "Registration" | "Author Onboarding" | "First Publication" | "Renewed Acceptance" | "Help Centre Acknowledgement" | string | null;
+  accountContext: string | null;
+};
+
+/** A record in the "Copyright Counter Notices" table, as it is read back. */
+export type CopyrightCounterNoticesRecordType = {
+  id: string;
+  /** Primary field. "Counter Notice Reference" */
+  counterNoticeReference?: string;
+  originalComplaintReference?: string;
+  submittingUserId?: string;
+  contactEmail?: string;
+  affectedMaterialUrl?: string;
+  explanation?: string;
+  goodFaithStatement?: boolean;
+  legalDeclaration?: boolean;
+  electronicSignature?: string;
+  status?: "Received" | "Under Review" | "Forwarded to Complainant" | "Legal Review" | "Closed" | string;
+  /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  submittedAt?: string;
+  mailingAddress?: string;
+};
+
+/** What you may write when creating or updating a record in the "Copyright Counter Notices" table. */
+export type CopyrightCounterNoticesRecordInput = {
+  counterNoticeReference: string | null;
+  originalComplaintReference: string | null;
+  submittingUserId: string | null;
+  contactEmail: string | null;
+  affectedMaterialUrl: string | null;
+  explanation: string | null;
+  goodFaithStatement: string | boolean | null;
+  legalDeclaration: string | boolean | null;
+  electronicSignature: string | null;
+  status: "Received" | "Under Review" | "Forwarded to Complainant" | "Legal Review" | "Closed" | string | null;
+  submittedAt: string | Date | null;
+  mailingAddress: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -906,6 +1130,13 @@ export const zite = {
   accountEnforcement: createTableClient<AccountEnforcementRecordType, AccountEnforcementRecordInput>('AccountEnforcement'), // "Account Enforcement"
   accountAppeals: createTableClient<AccountAppealsRecordType, AccountAppealsRecordInput>('AccountAppeals'), // "Account Appeals"
   novelManuscriptSubmissions: createTableClient<NovelManuscriptSubmissionsRecordType, NovelManuscriptSubmissionsRecordInput>('NovelManuscriptSubmissions'), // "Novel Manuscript Submissions"
+  supportTickets: createTableClient<SupportTicketsRecordType, SupportTicketsRecordInput>('SupportTickets'), // "Support Tickets"
+  supportTicketMessages: createTableClient<SupportTicketMessagesRecordType, SupportTicketMessagesRecordInput>('SupportTicketMessages'), // "Support Ticket Messages"
+  platformReports: createTableClient<PlatformReportsRecordType, PlatformReportsRecordInput>('PlatformReports'), // "Platform Reports"
+  copyrightComplaints: createTableClient<CopyrightComplaintsRecordType, CopyrightComplaintsRecordInput>('CopyrightComplaints'), // "Copyright Complaints"
+  policyDocuments: createTableClient<PolicyDocumentsRecordType, PolicyDocumentsRecordInput>('PolicyDocuments'), // "Policy Documents"
+  policyAcceptances: createTableClient<PolicyAcceptancesRecordType, PolicyAcceptancesRecordInput>('PolicyAcceptances'), // "Policy Acceptances"
+  copyrightCounterNotices: createTableClient<CopyrightCounterNoticesRecordType, CopyrightCounterNoticesRecordInput>('CopyrightCounterNotices'), // "Copyright Counter Notices"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

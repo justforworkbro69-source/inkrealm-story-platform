@@ -1351,3 +1351,42 @@ export const listMyFollowedAuthors = signedInFn({method:'GET',description:'Lists
  const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
  return [...ids].flatMap(id=>{const works=stories.filter(s=>s.ownerUserId===id);if(!works.length)return [];return [{authorId:id!,name:works[0].author??'INKREALM Author',storyCount:works.length,stories:works.map(s=>({id:s.id,title:s.storyTitle??'Untitled',cover:s.coverImage?.[0]?.url??null}))}];});
 });
+
+
+export const listMyEnforcementHistory = signedInFn({
+ method:'GET',
+ description:'Lists enforcement notices and appeal outcomes belonging only to the signed-in account',
+}).handler(async({context})=>{
+ const {records}=await zite.accountEnforcement.findAll({filters:{targetUserId:context.user.id},sort:[{field:'startedAt',direction:'desc'}],limit:200});
+ return records.map(r=>({id:r.id,reference:r.enforcementCase??r.id,type:r.enforcementType??'Notice',category:r.violationCategory??'',reason:r.reason??'',status:r.status??'Active',issuedAt:r.startedAt??'',expiresAt:r.expiresAt??'',appealStatus:r.appealStatus??'None',durationDays:r.durationDays??null}));
+});
+
+export const transferPlatformOwnership = signedInFn({
+ method:'POST',
+ description:'Transfers the protected Owner role after secret confirmation and explicit ownership confirmation',
+}).validator(z.object({
+ targetUserId:z.string().trim().min(1),
+ confirmationPhrase:z.literal('TRANSFER INKREALM OWNERSHIP'),
+ confirmationSecret:z.string().min(12).max(256),
+}))
+.handler(async({data,context})=>{
+ const actorRoles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:30});
+ if(!actorRoles.records.some(r=>r.role==='Owner'))throw new ZiteError('FORBIDDEN','Only the current Platform Owner can transfer ownership');
+ if(data.targetUserId===context.user.id)throw new ZiteError('BAD_REQUEST','Choose a different account for ownership transfer');
+ const expected=process.env.ZITE_INKREALM_OWNER_TRANSFER_SECRET;
+ if(!expected)throw new ZiteError('CONFLICT','Ownership transfer is locked until the Owner configures ZITE_INKREALM_OWNER_TRANSFER_SECRET in workspace Secrets');
+ let mismatch=expected.length^data.confirmationSecret.length;
+ for(let i=0;i<Math.max(expected.length,data.confirmationSecret.length);i++)mismatch|=(expected.charCodeAt(i)||0)^(data.confirmationSecret.charCodeAt(i)||0);
+ if(mismatch!==0)throw new ZiteError('FORBIDDEN','Ownership transfer confirmation failed');
+ const users=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});
+ if(!users.records.some(u=>u.id===data.targetUserId))throw new ZiteError('NOT_FOUND','The target must be an existing INKREALM account');
+ const targetRoles=await zite.platformRoles.findAll({filters:{userId:data.targetUserId,active:true},limit:30});
+ if(targetRoles.records.some(r=>r.role==='Owner'))throw new ZiteError('CONFLICT','The target account is already an active Owner');
+ const now=new Date().toISOString();
+ await zite.platformRoles.create({record:{userId:data.targetUserId,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Explicit ownership transfer confirmed by the outgoing Owner.'}});
+ for(const row of actorRoles.records.filter(r=>r.role==='Owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Ownership transferred to '+data.targetUserId+' at '+now}});
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Ownership',targetId:data.targetUserId,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Protected platform ownership transferred by the existing Owner.',decisionNotes:'Outgoing Owner '+context.user.id+'; incoming Owner '+data.targetUserId+'; confirmed '+now,reviewedBy:context.user.id}});
+ await platformNotifications.create({record:{notificationTitle:'INKREALM Platform Ownership',notificationMessage:'You have been appointed the new Platform Owner. Review your security settings and administrative responsibilities.',recipientUserId:data.targetUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
+ await platformNotifications.create({record:{notificationTitle:'Ownership transfer completed',notificationMessage:'Platform ownership was transferred to the selected account. Your former Owner privileges have been removed.',recipientUserId:context.user.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
+ return {transferred:true,ownerUserId:data.targetUserId};
+});

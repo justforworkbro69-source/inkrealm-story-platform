@@ -14,6 +14,25 @@ export const Route = createRootRouteWithContext<ZiteRouterContext>()({
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
+  // Apply the saved platform preference at the document shell so /admin and every
+  // route share the same appearance before page-specific components mount.
+  useEffect(() => {
+    const root = document.documentElement;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      let preference: 'light' | 'dark' | 'system' = 'dark';
+      try {
+        const saved = localStorage.getItem('inkrealm-appearance');
+        if (saved === 'light' || saved === 'dark' || saved === 'system') preference = saved;
+      } catch {}
+      root.dataset.theme = preference;
+      root.classList.toggle('dark', preference === 'dark' || (preference === 'system' && media.matches));
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, []);
+
   return (
     <html lang="en">
       <head>

@@ -3539,6 +3539,1211 @@
           }
         }
       ]
+    },
+    {
+      "id": "tkNyzjGSDND",
+      "sdkName": "supportTickets",
+      "name": "Support Tickets",
+      "primaryFieldId": "ftKNHC3xBMy",
+      "fields": [
+        {
+          "id": "ftKNHC3xBMy",
+          "sdkName": "ticketReference",
+          "definition": {
+            "name": "Ticket Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1AMyYgWGyR",
+          "sdkName": "requesterUserId",
+          "definition": {
+            "name": "Requester User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffitbXuYjt1",
+          "sdkName": "requesterEmail",
+          "definition": {
+            "name": "Requester Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjqkg1WcQ1b",
+          "sdkName": "category",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vqmc",
+                  "label": "General",
+                  "color": "purple"
+                },
+                {
+                  "value": "18AB",
+                  "label": "Reader Support",
+                  "color": "orange"
+                },
+                {
+                  "value": "gwdc",
+                  "label": "Author Support",
+                  "color": "blue"
+                },
+                {
+                  "value": "rq5Y",
+                  "label": "Safety",
+                  "color": "gray"
+                },
+                {
+                  "value": "6Nr5",
+                  "label": "Technical",
+                  "color": "red"
+                },
+                {
+                  "value": "vXBT",
+                  "label": "Payment",
+                  "color": "yellow"
+                },
+                {
+                  "value": "jbVS",
+                  "label": "Account Appeal",
+                  "color": "green"
+                },
+                {
+                  "value": "pCfm",
+                  "label": "Legal",
+                  "color": "pink"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fhv1UkwtQdZ",
+          "sdkName": "subject",
+          "definition": {
+            "name": "Subject",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqZxjQ7FGHy",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuyR1guvmvz",
+          "sdkName": "priority",
+          "definition": {
+            "name": "Priority",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6wrp",
+                  "label": "Normal",
+                  "color": "purple"
+                },
+                {
+                  "value": "nbE2",
+                  "label": "High",
+                  "color": "orange"
+                },
+                {
+                  "value": "mmGT",
+                  "label": "Urgent",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fwCx7BCDx4P",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "oMGh",
+                  "label": "Open",
+                  "color": "purple"
+                },
+                {
+                  "value": "bDcP",
+                  "label": "Awaiting Support",
+                  "color": "orange"
+                },
+                {
+                  "value": "wJfV",
+                  "label": "Awaiting User",
+                  "color": "blue"
+                },
+                {
+                  "value": "hG82",
+                  "label": "Under Review",
+                  "color": "gray"
+                },
+                {
+                  "value": "hE32",
+                  "label": "Escalated",
+                  "color": "red"
+                },
+                {
+                  "value": "oEhC",
+                  "label": "Resolved",
+                  "color": "yellow"
+                },
+                {
+                  "value": "984Q",
+                  "label": "Closed",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f2agmbA4vho",
+          "sdkName": "assignedAgentUserId",
+          "definition": {
+            "name": "Assigned Agent User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fe97GtK1xDc",
+          "sdkName": "resolutionDetails",
+          "definition": {
+            "name": "Resolution Details",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fq4uXwBjTND",
+          "sdkName": "lastUpdatedAt",
+          "definition": {
+            "name": "Last Updated At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "trdBK9qbdEX",
+      "sdkName": "supportTicketMessages",
+      "name": "Support Ticket Messages",
+      "primaryFieldId": "f3VZo5CkWc6",
+      "fields": [
+        {
+          "id": "f3VZo5CkWc6",
+          "sdkName": "messageReference",
+          "definition": {
+            "name": "Message Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5RFxUjBgyA",
+          "sdkName": "ticketId",
+          "definition": {
+            "name": "Ticket ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7wmUckGthB",
+          "sdkName": "senderUserId",
+          "definition": {
+            "name": "Sender User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpXt6vZSLH7",
+          "sdkName": "senderRole",
+          "definition": {
+            "name": "Sender Role",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bnEb",
+                  "label": "User",
+                  "color": "purple"
+                },
+                {
+                  "value": "bUkU",
+                  "label": "Support Agent",
+                  "color": "orange"
+                },
+                {
+                  "value": "wBWA",
+                  "label": "Moderator",
+                  "color": "blue"
+                },
+                {
+                  "value": "sMxD",
+                  "label": "Administrator",
+                  "color": "gray"
+                },
+                {
+                  "value": "obg6",
+                  "label": "Owner",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fw5Lanr4qJC",
+          "sdkName": "message",
+          "definition": {
+            "name": "Message",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f89ZTUipGy1",
+          "sdkName": "internalNote",
+          "definition": {
+            "name": "Internal Note",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "t1dXNUrTKZT",
+      "sdkName": "platformReports",
+      "name": "Platform Reports",
+      "primaryFieldId": "fsrdt14U8mV",
+      "fields": [
+        {
+          "id": "fsrdt14U8mV",
+          "sdkName": "reportReference",
+          "definition": {
+            "name": "Report Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fswvYxmNuwH",
+          "sdkName": "reporterUserId",
+          "definition": {
+            "name": "Reporter User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpGebwtBT2Z",
+          "sdkName": "reportedUserId",
+          "definition": {
+            "name": "Reported User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmpkYKXUd61",
+          "sdkName": "targetType",
+          "definition": {
+            "name": "Target Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "m8eU",
+                  "label": "Story",
+                  "color": "purple"
+                },
+                {
+                  "value": "tDta",
+                  "label": "Chapter",
+                  "color": "orange"
+                },
+                {
+                  "value": "753m",
+                  "label": "Comment",
+                  "color": "blue"
+                },
+                {
+                  "value": "iDzf",
+                  "label": "Review",
+                  "color": "gray"
+                },
+                {
+                  "value": "dUb2",
+                  "label": "User",
+                  "color": "red"
+                },
+                {
+                  "value": "c8g6",
+                  "label": "Profile",
+                  "color": "yellow"
+                },
+                {
+                  "value": "w8gb",
+                  "label": "Artwork",
+                  "color": "green"
+                },
+                {
+                  "value": "ttV8",
+                  "label": "Other",
+                  "color": "pink"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f3qfSsRM9FK",
+          "sdkName": "targetId",
+          "definition": {
+            "name": "Target ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fb7oD9UPNup",
+          "sdkName": "targetUrl",
+          "definition": {
+            "name": "Target URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmnuLziELoH",
+          "sdkName": "category",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "sxKv",
+                  "label": "Copyright infringement",
+                  "color": "purple"
+                },
+                {
+                  "value": "fHUx",
+                  "label": "Plagiarism",
+                  "color": "orange"
+                },
+                {
+                  "value": "9ueY",
+                  "label": "Stolen artwork",
+                  "color": "blue"
+                },
+                {
+                  "value": "mAGs",
+                  "label": "Harassment",
+                  "color": "gray"
+                },
+                {
+                  "value": "kbzY",
+                  "label": "Bullying",
+                  "color": "red"
+                },
+                {
+                  "value": "rJq4",
+                  "label": "Threats",
+                  "color": "yellow"
+                },
+                {
+                  "value": "1UxM",
+                  "label": "Hate or discrimination",
+                  "color": "green"
+                },
+                {
+                  "value": "6UKD",
+                  "label": "Impersonation",
+                  "color": "pink"
+                },
+                {
+                  "value": "r3Q9",
+                  "label": "Spam",
+                  "color": "lime"
+                },
+                {
+                  "value": "r47g",
+                  "label": "Fake reviews",
+                  "color": "tangerine"
+                },
+                {
+                  "value": "oT5d",
+                  "label": "Fraud or scams",
+                  "color": "emerald"
+                },
+                {
+                  "value": "fVQZ",
+                  "label": "Privacy violation",
+                  "color": "sky"
+                },
+                {
+                  "value": "mj4y",
+                  "label": "Inappropriate content",
+                  "color": "teal"
+                },
+                {
+                  "value": "t95y",
+                  "label": "Incorrect age rating",
+                  "color": "indigo"
+                },
+                {
+                  "value": "u1VF",
+                  "label": "Unsafe content",
+                  "color": "cyan"
+                },
+                {
+                  "value": "t3jh",
+                  "label": "Technical issue",
+                  "color": "violet"
+                },
+                {
+                  "value": "okr7",
+                  "label": "Payment issue",
+                  "color": "fuchsia"
+                },
+                {
+                  "value": "oCY8",
+                  "label": "Other",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "facMdMfn1X3",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffDctR3PhnB",
+          "sdkName": "evidenceUrLs",
+          "definition": {
+            "name": "Evidence URLs",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frnSwhqU5Tq",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "tEcA",
+                  "label": "New",
+                  "color": "purple"
+                },
+                {
+                  "value": "2Ypv",
+                  "label": "Under Investigation",
+                  "color": "orange"
+                },
+                {
+                  "value": "vN1D",
+                  "label": "Awaiting Review",
+                  "color": "blue"
+                },
+                {
+                  "value": "c9sy",
+                  "label": "Escalated",
+                  "color": "gray"
+                },
+                {
+                  "value": "87qM",
+                  "label": "Resolved",
+                  "color": "red"
+                },
+                {
+                  "value": "rMLb",
+                  "label": "Dismissed",
+                  "color": "yellow"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fcNBZSwsNWQ",
+          "sdkName": "assignedReviewerUserId",
+          "definition": {
+            "name": "Assigned Reviewer User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4rdwQa9J9H",
+          "sdkName": "decision",
+          "definition": {
+            "name": "Decision",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftbNK5kJ8nY",
+          "sdkName": "resolvedAt",
+          "definition": {
+            "name": "Resolved At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tgYZUhRQnxY",
+      "sdkName": "copyrightComplaints",
+      "name": "Copyright Complaints",
+      "primaryFieldId": "fvgQfLCZLLa",
+      "fields": [
+        {
+          "id": "fvgQfLCZLLa",
+          "sdkName": "complaintReference",
+          "definition": {
+            "name": "Complaint Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4p5GK6QxQF",
+          "sdkName": "complainantFullName",
+          "definition": {
+            "name": "Complainant Full Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fb5kTjjZe84",
+          "sdkName": "contactEmail",
+          "definition": {
+            "name": "Contact Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2KiG1i8d6q",
+          "sdkName": "mailingAddress",
+          "definition": {
+            "name": "Mailing Address",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fs1agYeiWPr",
+          "sdkName": "authority",
+          "definition": {
+            "name": "Authority",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "o3cZ",
+                  "label": "Copyright owner",
+                  "color": "purple"
+                },
+                {
+                  "value": "bzN6",
+                  "label": "Authorized representative",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f5DxVeJ1QUM",
+          "sdkName": "originalWorkDescription",
+          "definition": {
+            "name": "Original Work Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8QMAwiFfG1",
+          "sdkName": "ownershipEvidence",
+          "definition": {
+            "name": "Ownership Evidence",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqGJGaSQ8rL",
+          "sdkName": "infringingUrl",
+          "definition": {
+            "name": "Infringing URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgyPZVhGXdk",
+          "sdkName": "explanation",
+          "definition": {
+            "name": "Explanation",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvMMSVXAj5G",
+          "sdkName": "goodFaithStatement",
+          "definition": {
+            "name": "Good Faith Statement",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuznmr4eB7x",
+          "sdkName": "legalDeclaration",
+          "definition": {
+            "name": "Legal Declaration",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhBYSdgpNhy",
+          "sdkName": "electronicSignature",
+          "definition": {
+            "name": "Electronic Signature",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fthSq4YQ4RX",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "ugHQ",
+                  "label": "Received",
+                  "color": "purple"
+                },
+                {
+                  "value": "6iLa",
+                  "label": "Awaiting Information",
+                  "color": "orange"
+                },
+                {
+                  "value": "n6ua",
+                  "label": "Under Review",
+                  "color": "blue"
+                },
+                {
+                  "value": "eFsv",
+                  "label": "Access Restricted",
+                  "color": "gray"
+                },
+                {
+                  "value": "jsQP",
+                  "label": "Author Notified",
+                  "color": "red"
+                },
+                {
+                  "value": "mw2k",
+                  "label": "Counter-Notice Received",
+                  "color": "yellow"
+                },
+                {
+                  "value": "mL1f",
+                  "label": "Legal Review",
+                  "color": "green"
+                },
+                {
+                  "value": "uTTJ",
+                  "label": "Restored",
+                  "color": "pink"
+                },
+                {
+                  "value": "f7TT",
+                  "label": "Removed",
+                  "color": "lime"
+                },
+                {
+                  "value": "c23m",
+                  "label": "Closed",
+                  "color": "tangerine"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fh2bBvduXn2",
+          "sdkName": "reviewNotes",
+          "definition": {
+            "name": "Review Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqr1wK7TUaE",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f6vmV5ffNsG",
+          "sdkName": "affectedUserId",
+          "definition": {
+            "name": "Affected User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "t9SopnjUBwJ",
+      "sdkName": "policyDocuments",
+      "name": "Policy Documents",
+      "primaryFieldId": "fqZXNm9fziR",
+      "fields": [
+        {
+          "id": "fqZXNm9fziR",
+          "sdkName": "policyKey",
+          "definition": {
+            "name": "Policy Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "feP49q5fGZr",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fknCFZmNaJV",
+          "sdkName": "version",
+          "definition": {
+            "name": "Version",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fit7QrnSpKU",
+          "sdkName": "body",
+          "definition": {
+            "name": "Body",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiQrzNFtd6J",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "x24s",
+                  "label": "Draft",
+                  "color": "purple"
+                },
+                {
+                  "value": "5tZd",
+                  "label": "Pending Legal Review",
+                  "color": "orange"
+                },
+                {
+                  "value": "24fo",
+                  "label": "Published",
+                  "color": "blue"
+                },
+                {
+                  "value": "pp6D",
+                  "label": "Archived",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "foueEHXUF5n",
+          "sdkName": "effectiveAt",
+          "definition": {
+            "name": "Effective At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fmyNhRZNH75",
+          "sdkName": "updatedByUserId",
+          "definition": {
+            "name": "Updated By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsd8YaYJDdH",
+          "sdkName": "legalReviewRequired",
+          "definition": {
+            "name": "Legal Review Required",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhsxjzzhwFx",
+          "sdkName": "legalReviewNotes",
+          "definition": {
+            "name": "Legal Review Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "th73wAh4aNB",
+      "sdkName": "policyAcceptances",
+      "name": "Policy Acceptances",
+      "primaryFieldId": "fuPviA9QyaX",
+      "fields": [
+        {
+          "id": "fuPviA9QyaX",
+          "sdkName": "acceptanceReference",
+          "definition": {
+            "name": "Acceptance Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwd43N11zB6",
+          "sdkName": "userId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "finkfQ2JQ8d",
+          "sdkName": "policyKey",
+          "definition": {
+            "name": "Policy Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqZeUtbvmWS",
+          "sdkName": "policyVersion",
+          "definition": {
+            "name": "Policy Version",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuP4HwiqwXJ",
+          "sdkName": "acceptedAt",
+          "definition": {
+            "name": "Accepted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fqgx4vu5a6Q",
+          "sdkName": "acceptanceMethod",
+          "definition": {
+            "name": "Acceptance Method",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "5gaW",
+                  "label": "Registration",
+                  "color": "purple"
+                },
+                {
+                  "value": "eF2F",
+                  "label": "Author Onboarding",
+                  "color": "orange"
+                },
+                {
+                  "value": "7nps",
+                  "label": "First Publication",
+                  "color": "blue"
+                },
+                {
+                  "value": "r9kn",
+                  "label": "Renewed Acceptance",
+                  "color": "gray"
+                },
+                {
+                  "value": "oYr3",
+                  "label": "Help Centre Acknowledgement",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "frg7e4e1Q2F",
+          "sdkName": "accountContext",
+          "definition": {
+            "name": "Account Context",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tuuxWSUEvmr",
+      "sdkName": "copyrightCounterNotices",
+      "name": "Copyright Counter Notices",
+      "primaryFieldId": "f1NhvwXhthu",
+      "fields": [
+        {
+          "id": "f1NhvwXhthu",
+          "sdkName": "counterNoticeReference",
+          "definition": {
+            "name": "Counter Notice Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frrbRnBwEfN",
+          "sdkName": "originalComplaintReference",
+          "definition": {
+            "name": "Original Complaint Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxhsq3VMRtw",
+          "sdkName": "submittingUserId",
+          "definition": {
+            "name": "Submitting User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnLJc87SCWY",
+          "sdkName": "contactEmail",
+          "definition": {
+            "name": "Contact Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnZFf8yq8KC",
+          "sdkName": "affectedMaterialUrl",
+          "definition": {
+            "name": "Affected Material URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftzjdw9w8MW",
+          "sdkName": "explanation",
+          "definition": {
+            "name": "Explanation",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fufysiR7yYP",
+          "sdkName": "goodFaithStatement",
+          "definition": {
+            "name": "Good Faith Statement",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgoW9AeeVW3",
+          "sdkName": "legalDeclaration",
+          "definition": {
+            "name": "Legal Declaration",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqB5gei7gxN",
+          "sdkName": "electronicSignature",
+          "definition": {
+            "name": "Electronic Signature",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiYruedx52c",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vEzR",
+                  "label": "Received",
+                  "color": "purple"
+                },
+                {
+                  "value": "fR5c",
+                  "label": "Under Review",
+                  "color": "orange"
+                },
+                {
+                  "value": "9U3C",
+                  "label": "Forwarded to Complainant",
+                  "color": "blue"
+                },
+                {
+                  "value": "bneZ",
+                  "label": "Legal Review",
+                  "color": "gray"
+                },
+                {
+                  "value": "pVmF",
+                  "label": "Closed",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f954CLrcFyD",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fkcdqcXyHLa",
+          "sdkName": "mailingAddress",
+          "definition": {
+            "name": "Mailing Address",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }
