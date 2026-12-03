@@ -378,3 +378,32 @@ export const updateStoryKnowledge = signedInFn({
  await zite.storyKnowledge.update({id:entry.id,record:{entryTitle:data.title,entryContent:data.content,canonStatus:data.status}});
  return {saved:true};
 });
+
+export const listPublicStoryReviews = publicFn({
+ method:'GET',
+ description:'Lists visible reviews for a published story',
+}).validator(z.object({storyId:z.string()}))
+.handler(async ({data})=>{
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.storyStatus!=='Published')return [];
+ const {records}=await zite.reviewsAndComments.findAll({filters:{targetStoryOrChapterId:data.storyId,moderationStatus:'Visible'},sort:[{field:'createdAt',direction:'desc'}],limit:100});
+ return records.map(r=>({id:r.id,rating:r.rating??0,content:r.content??'',authorId:r.authorUserId??'',createdAt:r.createdAt??''}));
+});
+
+export const submitStoryReview = signedInFn({
+ method:'POST',
+ description:'Creates or updates the signed-in reader’s rating and review',
+}).validator(z.object({storyId:z.string(),rating:z.number().int().min(1).max(5),content:z.string().trim().max(4000).default('')}))
+.handler(async ({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','No published story found');
+ if(story.ownerUserId===context.user.id)throw new ZiteError('FORBIDDEN','Authors cannot rate their own story');
+ const existing=await zite.reviewsAndComments.findOne({filters:{targetStoryOrChapterId:data.storyId,authorUserId:context.user.id}});
+ if(existing)await zite.reviewsAndComments.update({id:existing.id,record:{rating:data.rating,content:data.content,moderationStatus:'Visible'}});
+ else await zite.reviewsAndComments.create({record:{targetStoryOrChapterId:data.storyId,authorUserId:context.user.id,content:data.content,rating:data.rating,parentCommentId:null,moderationStatus:'Visible'}});
+ const {records}=await zite.reviewsAndComments.findAll({filters:{targetStoryOrChapterId:data.storyId,moderationStatus:'Visible'},limit:2000});
+ const rated=records.filter(r=>typeof r.rating==='number'&&r.rating>0);
+ const average=rated.length?Math.round((rated.reduce((sum,r)=>sum+(r.rating??0),0)/rated.length)*100)/100:0;
+ await zite.stories.update({id:story.id,record:{rating:average}});
+ return {saved:true,average,count:rated.length};
+});
