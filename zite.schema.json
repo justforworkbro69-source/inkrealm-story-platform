@@ -1,0 +1,1100 @@
+{
+  "tables": [
+    {
+      "id": "t13KheW5S5A",
+      "sdkName": "stories",
+      "name": "Stories",
+      "primaryFieldId": "fpdUJ6WitbH",
+      "fields": [
+        {
+          "id": "fpdUJ6WitbH",
+          "sdkName": "storyTitle",
+          "definition": {
+            "name": "Story Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fk95qv1mpAL",
+          "sdkName": "author",
+          "definition": {
+            "name": "Author",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foTeBHSjj1f",
+          "sdkName": "synopsis",
+          "definition": {
+            "name": "Synopsis",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1BVmbL9UbR",
+          "sdkName": "coverImage",
+          "definition": {
+            "name": "Cover Image",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "f335yiedccu",
+          "sdkName": "genres",
+          "definition": {
+            "name": "Genres",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "1BF7",
+                  "label": "Fantasy",
+                  "color": "purple"
+                },
+                {
+                  "value": "tc22",
+                  "label": "Lord",
+                  "color": "orange"
+                },
+                {
+                  "value": "anoT",
+                  "label": "System",
+                  "color": "blue"
+                },
+                {
+                  "value": "9Xt9",
+                  "label": "Cultivation",
+                  "color": "gray"
+                },
+                {
+                  "value": "a3zn",
+                  "label": "Romance",
+                  "color": "red"
+                },
+                {
+                  "value": "vt8k",
+                  "label": "Fanfiction",
+                  "color": "yellow"
+                },
+                {
+                  "value": "iMfW",
+                  "label": "Adventure",
+                  "color": "green"
+                },
+                {
+                  "value": "fzGe",
+                  "label": "Mystery",
+                  "color": "pink"
+                },
+                {
+                  "value": "6akM",
+                  "label": "Sci-Fi",
+                  "color": "lime"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fdeg7roeFvF",
+          "sdkName": "tags",
+          "definition": {
+            "name": "Tags",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "pUYk",
+                  "label": "Kingdom Building",
+                  "color": "purple"
+                },
+                {
+                  "value": "dcJu",
+                  "label": "Anti-Hero",
+                  "color": "orange"
+                },
+                {
+                  "value": "aZhF",
+                  "label": "Smart MC",
+                  "color": "blue"
+                },
+                {
+                  "value": "5dLb",
+                  "label": "Harem",
+                  "color": "gray"
+                },
+                {
+                  "value": "3Ysf",
+                  "label": "Slow Pace",
+                  "color": "red"
+                },
+                {
+                  "value": "irMA",
+                  "label": "Fast Pace",
+                  "color": "yellow"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fdb9XnHgpna",
+          "sdkName": "storyStatus",
+          "definition": {
+            "name": "Story Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bKFd",
+                  "label": "Draft",
+                  "color": "purple"
+                },
+                {
+                  "value": "38hT",
+                  "label": "Submitted",
+                  "color": "orange"
+                },
+                {
+                  "value": "rZaf",
+                  "label": "Under Review",
+                  "color": "blue"
+                },
+                {
+                  "value": "pgHv",
+                  "label": "Approved",
+                  "color": "gray"
+                },
+                {
+                  "value": "ja9d",
+                  "label": "Published",
+                  "color": "red"
+                },
+                {
+                  "value": "bhe4",
+                  "label": "Rejected",
+                  "color": "yellow"
+                },
+                {
+                  "value": "7JbQ",
+                  "label": "Archived",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f4gqsT2157J",
+          "sdkName": "publicationType",
+          "definition": {
+            "name": "Publication Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "58u3",
+                  "label": "Ongoing",
+                  "color": "purple"
+                },
+                {
+                  "value": "tQAo",
+                  "label": "Completed",
+                  "color": "orange"
+                },
+                {
+                  "value": "7EJT",
+                  "label": "Hiatus",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fb4KBo3bN5X",
+          "sdkName": "rating",
+          "definition": {
+            "name": "Rating",
+            "type": "rating",
+            "template": {
+              "maxRating": 5
+            }
+          }
+        },
+        {
+          "id": "f53taJVk7G4",
+          "sdkName": "chapterCount",
+          "definition": {
+            "name": "Chapter Count",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fkUS8kZRzQo",
+          "sdkName": "totalChapterOpens",
+          "definition": {
+            "name": "Total Chapter Opens",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fcNmWT6MfjL",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t4FpHwigJQY",
+      "sdkName": "chapters",
+      "name": "Chapters",
+      "primaryFieldId": "fkXLFBp7ikP",
+      "fields": [
+        {
+          "id": "fkXLFBp7ikP",
+          "sdkName": "chapterTitle",
+          "definition": {
+            "name": "Chapter Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fh7bqG7Bzna",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpxDaERGDZ5",
+          "sdkName": "authorId",
+          "definition": {
+            "name": "Author ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fs3AEVMWmeB",
+          "sdkName": "chapterNumber",
+          "definition": {
+            "name": "Chapter Number",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "feeis49LDEK",
+          "sdkName": "chapterBody",
+          "definition": {
+            "name": "Chapter Body",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpev647jdPD",
+          "sdkName": "publicationStatus",
+          "definition": {
+            "name": "Publication Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "uqKS",
+                  "label": "Draft",
+                  "color": "purple"
+                },
+                {
+                  "value": "9ReT",
+                  "label": "Scheduled",
+                  "color": "orange"
+                },
+                {
+                  "value": "nrqJ",
+                  "label": "Submitted",
+                  "color": "blue"
+                },
+                {
+                  "value": "rY6n",
+                  "label": "Approved",
+                  "color": "gray"
+                },
+                {
+                  "value": "mCwo",
+                  "label": "Published",
+                  "color": "red"
+                },
+                {
+                  "value": "87PF",
+                  "label": "Removed",
+                  "color": "yellow"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fitauvVqi5o",
+          "sdkName": "chapterOpens",
+          "definition": {
+            "name": "Chapter Opens",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f7xNaDmLeSm",
+          "sdkName": "publishedAt",
+          "definition": {
+            "name": "Published At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f5f5UDdnhGx",
+          "sdkName": "wordCount",
+          "definition": {
+            "name": "Word Count",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f2jtwJCyzzJ",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tuWo7mwtBkT",
+      "sdkName": "readerProfiles",
+      "name": "Reader Profiles",
+      "primaryFieldId": "fmcXy9NJabx",
+      "fields": [
+        {
+          "id": "fmcXy9NJabx",
+          "sdkName": "displayName",
+          "definition": {
+            "name": "Display Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fn2QWVkYzh1",
+          "sdkName": "accountEmail",
+          "definition": {
+            "name": "Account Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f14R1GeJAuz",
+          "sdkName": "profilePicture",
+          "definition": {
+            "name": "Profile Picture",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhvjPCVvzcR",
+          "sdkName": "bio",
+          "definition": {
+            "name": "Bio",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frj18aGvzyo",
+          "sdkName": "accountRole",
+          "definition": {
+            "name": "Account Role",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "xxfK",
+                  "label": "Reader",
+                  "color": "purple"
+                },
+                {
+                  "value": "61o8",
+                  "label": "Author",
+                  "color": "orange"
+                },
+                {
+                  "value": "khny",
+                  "label": "Moderator",
+                  "color": "blue"
+                },
+                {
+                  "value": "eU6n",
+                  "label": "Admin",
+                  "color": "gray"
+                },
+                {
+                  "value": "i1VS",
+                  "label": "Owner",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fx49jENYWyR",
+          "sdkName": "inkDropsBalance",
+          "definition": {
+            "name": "Ink Drops Balance",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "ffwY7YHrdGL",
+          "sdkName": "crownsBalance",
+          "definition": {
+            "name": "Crowns Balance",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fsnuu5zxPLa",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t2idUKrfNA8",
+      "sdkName": "readingProgress",
+      "name": "Reading Progress",
+      "primaryFieldId": "f7z1fuzzGQU",
+      "fields": [
+        {
+          "id": "f7z1fuzzGQU",
+          "sdkName": "readerId",
+          "definition": {
+            "name": "Reader ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsvZok1x2Vd",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjZqniq3fKc",
+          "sdkName": "chapterId",
+          "definition": {
+            "name": "Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7HwD1wMvcN",
+          "sdkName": "lastReadingPosition",
+          "definition": {
+            "name": "Last Reading Position",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fq6rJS7gsLB",
+          "sdkName": "updatedAt",
+          "definition": {
+            "name": "Updated At",
+            "type": "updated_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tjvrGbfVadu",
+      "sdkName": "libraryAndFollows",
+      "name": "Library and Follows",
+      "primaryFieldId": "f7kdUUWP4Kz",
+      "fields": [
+        {
+          "id": "f7kdUUWP4Kz",
+          "sdkName": "readerId",
+          "definition": {
+            "name": "Reader ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbjA9j7gKJX",
+          "sdkName": "targetType",
+          "definition": {
+            "name": "Target Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vQjL",
+                  "label": "Story",
+                  "color": "purple"
+                },
+                {
+                  "value": "cXA4",
+                  "label": "Author",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f1qoML2L2Wn",
+          "sdkName": "targetId",
+          "definition": {
+            "name": "Target ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuWwJJf5HX1",
+          "sdkName": "listCategory",
+          "definition": {
+            "name": "List Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "e2nT",
+                  "label": "Following",
+                  "color": "purple"
+                },
+                {
+                  "value": "tuwv",
+                  "label": "Favorites",
+                  "color": "orange"
+                },
+                {
+                  "value": "q6WN",
+                  "label": "Reading List",
+                  "color": "blue"
+                },
+                {
+                  "value": "a2mo",
+                  "label": "Completed",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f3D3Vnt8xQB",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t5mA3BzHstL",
+      "sdkName": "reviewsAndComments",
+      "name": "Reviews and Comments",
+      "primaryFieldId": "f7ZyYsT1t8N",
+      "fields": [
+        {
+          "id": "f7ZyYsT1t8N",
+          "sdkName": "targetStoryOrChapterId",
+          "definition": {
+            "name": "Target Story or Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fw6hQMXKjtJ",
+          "sdkName": "authorUserId",
+          "definition": {
+            "name": "Author User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frUbRzBFgEN",
+          "sdkName": "content",
+          "definition": {
+            "name": "Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhswsEGMFto",
+          "sdkName": "rating",
+          "definition": {
+            "name": "Rating",
+            "type": "rating",
+            "template": {
+              "maxRating": 5
+            }
+          }
+        },
+        {
+          "id": "f9J4MKiBGCm",
+          "sdkName": "parentCommentId",
+          "definition": {
+            "name": "Parent Comment ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkquZCFoC5m",
+          "sdkName": "moderationStatus",
+          "definition": {
+            "name": "Moderation Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "kbsc",
+                  "label": "Visible",
+                  "color": "purple"
+                },
+                {
+                  "value": "iByK",
+                  "label": "Reported",
+                  "color": "orange"
+                },
+                {
+                  "value": "ezVA",
+                  "label": "Hidden",
+                  "color": "blue"
+                },
+                {
+                  "value": "1oB7",
+                  "label": "Removed",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fmZuCJtkkBp",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tnyBQR8WaCH",
+      "sdkName": "storyKnowledge",
+      "name": "Story Knowledge",
+      "primaryFieldId": "forRrTiJvAd",
+      "fields": [
+        {
+          "id": "forRrTiJvAd",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxmGuyqjhne",
+          "sdkName": "entryType",
+          "definition": {
+            "name": "Entry Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "8mhV",
+                  "label": "Story Bible",
+                  "color": "purple"
+                },
+                {
+                  "value": "a5rx",
+                  "label": "Character",
+                  "color": "orange"
+                },
+                {
+                  "value": "2PTP",
+                  "label": "World Entity",
+                  "color": "blue"
+                },
+                {
+                  "value": "31AP",
+                  "label": "Timeline Event",
+                  "color": "gray"
+                },
+                {
+                  "value": "c22N",
+                  "label": "Author Rule",
+                  "color": "red"
+                },
+                {
+                  "value": "6rb7",
+                  "label": "Task",
+                  "color": "yellow"
+                },
+                {
+                  "value": "eHta",
+                  "label": "Plot Idea",
+                  "color": "green"
+                },
+                {
+                  "value": "1Za4",
+                  "label": "Research Note",
+                  "color": "pink"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "few7PsF3EYU",
+          "sdkName": "entryTitle",
+          "definition": {
+            "name": "Entry Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwewbNaNRVQ",
+          "sdkName": "entryContent",
+          "definition": {
+            "name": "Entry Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f29nPt9Trfr",
+          "sdkName": "canonStatus",
+          "definition": {
+            "name": "Canon Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "h9Hi",
+                  "label": "Proposed",
+                  "color": "purple"
+                },
+                {
+                  "value": "nJ8a",
+                  "label": "Canon",
+                  "color": "orange"
+                },
+                {
+                  "value": "ei9x",
+                  "label": "Draft",
+                  "color": "blue"
+                },
+                {
+                  "value": "uhXx",
+                  "label": "Archived",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fn1VQAuNe2f",
+          "sdkName": "sourceChapterId",
+          "definition": {
+            "name": "Source Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4s3taooVik",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjhGmPkVoAE",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcYYJmt6Q13",
+      "sdkName": "moderationAndAudit",
+      "name": "Moderation and Audit",
+      "primaryFieldId": "fcVFcAJ4FF3",
+      "fields": [
+        {
+          "id": "fcVFcAJ4FF3",
+          "sdkName": "targetType",
+          "definition": {
+            "name": "Target Type",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fd6CjdksMLh",
+          "sdkName": "targetId",
+          "definition": {
+            "name": "Target ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fubSxxThwSW",
+          "sdkName": "caseType",
+          "definition": {
+            "name": "Case Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "xx4f",
+                  "label": "Story Submission",
+                  "color": "purple"
+                },
+                {
+                  "value": "rrfL",
+                  "label": "Copyright Report",
+                  "color": "orange"
+                },
+                {
+                  "value": "uV9n",
+                  "label": "Community Report",
+                  "color": "blue"
+                },
+                {
+                  "value": "8u1e",
+                  "label": "Appeal",
+                  "color": "gray"
+                },
+                {
+                  "value": "nKRc",
+                  "label": "Security",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fuHzJt8y7KT",
+          "sdkName": "caseStatus",
+          "definition": {
+            "name": "Case Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "sTMG",
+                  "label": "Open",
+                  "color": "purple"
+                },
+                {
+                  "value": "kf3B",
+                  "label": "Reviewing",
+                  "color": "orange"
+                },
+                {
+                  "value": "ogD4",
+                  "label": "Actioned",
+                  "color": "blue"
+                },
+                {
+                  "value": "3rh7",
+                  "label": "Appealed",
+                  "color": "gray"
+                },
+                {
+                  "value": "8bGx",
+                  "label": "Closed",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjChjhUrXCy",
+          "sdkName": "reasonAndEvidence",
+          "definition": {
+            "name": "Reason and Evidence",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbFK1SQ39j7",
+          "sdkName": "decisionNotes",
+          "definition": {
+            "name": "Decision Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiV87dHcbMQ",
+          "sdkName": "reviewedBy",
+          "definition": {
+            "name": "Reviewed By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2YZrWptNXv",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
