@@ -323,6 +323,13 @@ html[data-theme] body { background: hsl(var(--background)); color: hsl(var(--for
 .inkrealm-admin #owner-metrics article p:first-child { color: #d6d1e3 !important; }
 .inkrealm-admin #owner-metrics article p:last-child { font-size: 1.8rem; color: #fff !important; }
 .inkrealm-admin #owner-overview { border-color: #49376e; }
+.inkrealm-admin .owner-overview-panel > section > header,
+.inkrealm-admin .owner-overview-panel > section > nav,
+.inkrealm-admin .owner-overview-panel #owner-overview,
+.inkrealm-admin .owner-overview-panel #owner-account-setup,
+.inkrealm-admin .owner-overview-panel > section > div:has(> div > .font-extrabold:first-child) { display: none !important; }
+.inkrealm-admin .owner-overview-panel > section { margin-top: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+.inkrealm-admin .owner-overview-panel > section > div.grid { margin-top: 0 !important; }
 .inkrealm-admin .inkrealm-admin-panel { background: linear-gradient(145deg,#151326,#1b1830) !important; }
 .inkrealm-admin .inkrealm-admin-panel section { border-radius: 9px !important; }
 :is(html[data-theme="light"],html[data-theme="system"]:not(.dark)) .inkrealm-admin #owner-metrics article { color: #fff !important; }
