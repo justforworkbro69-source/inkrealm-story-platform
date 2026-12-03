@@ -106,6 +106,7 @@ export type StoriesRecordType = {
   totalChapterOpens?: number;
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
+  ownerUserId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Stories" table. */
@@ -121,6 +122,7 @@ export type StoriesRecordInput = {
   rating: string | number | null;
   chapterCount: string | number | null;
   totalChapterOpens: string | number | null;
+  ownerUserId: string | null;
 };
 
 /** A record in the "Chapters" table, as it is read back. */

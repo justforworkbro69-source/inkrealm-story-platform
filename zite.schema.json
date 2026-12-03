@@ -267,6 +267,15 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "fpz9wsTXMG4",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },
