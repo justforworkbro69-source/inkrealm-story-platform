@@ -8,5 +8,11 @@
     "ZITE_INKREALM_OWNER_EMAIL": {
       "description": "INKREALM owner email for secure admin role verification"
     }
+  },
+  "integrations": {
+    "gmail": {
+      "type": "gmail",
+      "connectionId": "svc_593815"
+    }
   }
 }
