@@ -297,6 +297,129 @@
               "decimalPlaces": 0
             }
           }
+        },
+        {
+          "id": "faAoKfjMYJK",
+          "sdkName": "audienceRating",
+          "definition": {
+            "name": "Audience Rating",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "7cYS",
+                  "label": "General Audience",
+                  "color": "purple"
+                },
+                {
+                  "value": "odvz",
+                  "label": "Teen",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjhzEfyiFju",
+          "sdkName": "contentWarnings",
+          "definition": {
+            "name": "Content Warnings",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "s2c4",
+                  "label": "Profanity",
+                  "color": "purple"
+                },
+                {
+                  "value": "d7UV",
+                  "label": "Violence",
+                  "color": "orange"
+                },
+                {
+                  "value": "i4CY",
+                  "label": "Graphic Violence",
+                  "color": "blue"
+                },
+                {
+                  "value": "1Yrd",
+                  "label": "Disturbing Themes",
+                  "color": "gray"
+                },
+                {
+                  "value": "iXe9",
+                  "label": "Sexual Themes",
+                  "color": "red"
+                },
+                {
+                  "value": "romh",
+                  "label": "Mature Romance",
+                  "color": "yellow"
+                },
+                {
+                  "value": "huWa",
+                  "label": "Substance-Related Themes",
+                  "color": "green"
+                },
+                {
+                  "value": "ttq5",
+                  "label": "Abuse",
+                  "color": "pink"
+                },
+                {
+                  "value": "dEGX",
+                  "label": "Discrimination",
+                  "color": "lime"
+                },
+                {
+                  "value": "1gXk",
+                  "label": "Psychological Distress",
+                  "color": "tangerine"
+                },
+                {
+                  "value": "hhKE",
+                  "label": "Death and Grief",
+                  "color": "emerald"
+                },
+                {
+                  "value": "w9KS",
+                  "label": "Other",
+                  "color": "sky"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fbHJUWR6Tiq",
+          "sdkName": "language",
+          "definition": {
+            "name": "Language",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqUrHpJty1M",
+          "sdkName": "aiAssisted",
+          "definition": {
+            "name": "AI Assisted",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5H1cWpU4HX",
+          "sdkName": "aiDisclosure",
+          "definition": {
+            "name": "AI Disclosure",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },
@@ -460,6 +583,102 @@
               "dateFormat": "local",
               "timeFormat": "12h",
               "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fvAQ7aVQQRJ",
+          "sdkName": "audienceRating",
+          "definition": {
+            "name": "Audience Rating",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "siq5",
+                  "label": "General Audience",
+                  "color": "purple"
+                },
+                {
+                  "value": "8KEG",
+                  "label": "Teen",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fajjGQmk4Dz",
+          "sdkName": "contentWarnings",
+          "definition": {
+            "name": "Content Warnings",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bVUU",
+                  "label": "Profanity",
+                  "color": "purple"
+                },
+                {
+                  "value": "o7CP",
+                  "label": "Violence",
+                  "color": "orange"
+                },
+                {
+                  "value": "keC1",
+                  "label": "Graphic Violence",
+                  "color": "blue"
+                },
+                {
+                  "value": "ihCA",
+                  "label": "Disturbing Themes",
+                  "color": "gray"
+                },
+                {
+                  "value": "ciN8",
+                  "label": "Sexual Themes",
+                  "color": "red"
+                },
+                {
+                  "value": "68N8",
+                  "label": "Mature Romance",
+                  "color": "yellow"
+                },
+                {
+                  "value": "pAiq",
+                  "label": "Substance-Related Themes",
+                  "color": "green"
+                },
+                {
+                  "value": "2wjx",
+                  "label": "Abuse",
+                  "color": "pink"
+                },
+                {
+                  "value": "8rso",
+                  "label": "Discrimination",
+                  "color": "lime"
+                },
+                {
+                  "value": "nuZJ",
+                  "label": "Psychological Distress",
+                  "color": "tangerine"
+                },
+                {
+                  "value": "voWZ",
+                  "label": "Death and Grief",
+                  "color": "emerald"
+                },
+                {
+                  "value": "juZZ",
+                  "label": "Other",
+                  "color": "sky"
+                }
+              ],
+              "disableColors": false
             }
           }
         }
@@ -4741,6 +4960,191 @@
             "name": "Mailing Address",
             "type": "long_text",
             "template": {}
+          }
+        },
+        {
+          "id": "f4AXJJ4aQ9f",
+          "sdkName": "reviewNotes",
+          "definition": {
+            "name": "Review Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tnEzqjofvwq",
+      "sdkName": "authorRightsDeclarations",
+      "name": "Author Rights Declarations",
+      "primaryFieldId": "fiEbMXkvpq4",
+      "fields": [
+        {
+          "id": "fiEbMXkvpq4",
+          "sdkName": "declarationReference",
+          "definition": {
+            "name": "Declaration Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "feNYhrsK8Vx",
+          "sdkName": "userId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fg5Fet1MBJd",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3Fuda1Awgs",
+          "sdkName": "declarationVersion",
+          "definition": {
+            "name": "Declaration Version",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbUFHM5iXY5",
+          "sdkName": "declarationText",
+          "definition": {
+            "name": "Declaration Text",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5u1ZecSyPW",
+          "sdkName": "accepted",
+          "definition": {
+            "name": "Accepted",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkxdeLeiYnY",
+          "sdkName": "acceptedAt",
+          "definition": {
+            "name": "Accepted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f9DgsmQzb1o",
+          "sdkName": "submissionContext",
+          "definition": {
+            "name": "Submission Context",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bzqL",
+                  "label": "New Story Submission",
+                  "color": "purple"
+                },
+                {
+                  "value": "kHdx",
+                  "label": "Novel Submission",
+                  "color": "orange"
+                },
+                {
+                  "value": "p7xc",
+                  "label": "Resubmission",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tsxgW3eJGVU",
+      "sdkName": "userSafetyControls",
+      "name": "User Safety Controls",
+      "primaryFieldId": "f9s46PjLpTs",
+      "fields": [
+        {
+          "id": "f9s46PjLpTs",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fih5nBhdDey",
+          "sdkName": "targetUserId",
+          "definition": {
+            "name": "Target User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7xQeRi5ybT",
+          "sdkName": "controlType",
+          "definition": {
+            "name": "Control Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "fnES",
+                  "label": "Block",
+                  "color": "purple"
+                },
+                {
+                  "value": "xeEe",
+                  "label": "Mute",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f33NBtXEXmw",
+          "sdkName": "reason",
+          "definition": {
+            "name": "Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4h3kTts8pc",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
           }
         }
       ]

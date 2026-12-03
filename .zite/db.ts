@@ -110,6 +110,11 @@ export type StoriesRecordType = {
   seriesId?: string;
   /** "Series Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
   seriesOrder?: number;
+  audienceRating?: "General Audience" | "Teen" | string;
+  contentWarnings?: ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[];
+  language?: string;
+  aiAssisted?: boolean;
+  aiDisclosure?: string;
 };
 
 /** What you may write when creating or updating a record in the "Stories" table. */
@@ -128,6 +133,11 @@ export type StoriesRecordInput = {
   ownerUserId: string | null;
   seriesId: string | null;
   seriesOrder: string | number | null;
+  audienceRating: "General Audience" | "Teen" | string | null;
+  contentWarnings: "Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string | ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[] | null;
+  language: string | null;
+  aiAssisted: string | boolean | null;
+  aiDisclosure: string | null;
 };
 
 /** A record in the "Chapters" table, as it is read back. */
@@ -151,6 +161,8 @@ export type ChaptersRecordType = {
   createdAt?: string;
   /** "Scheduled Publish At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   scheduledPublishAt?: string;
+  audienceRating?: "General Audience" | "Teen" | string;
+  contentWarnings?: ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[];
 };
 
 /** What you may write when creating or updating a record in the "Chapters" table. */
@@ -165,6 +177,8 @@ export type ChaptersRecordInput = {
   publishedAt: string | Date | null;
   wordCount: string | number | null;
   scheduledPublishAt: string | Date | null;
+  audienceRating: "General Audience" | "Teen" | string | null;
+  contentWarnings: "Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string | ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[] | null;
 };
 
 /** A record in the "Reader Profiles" table, as it is read back. */
@@ -1073,6 +1087,7 @@ export type CopyrightCounterNoticesRecordType = {
   /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   submittedAt?: string;
   mailingAddress?: string;
+  reviewNotes?: string;
 };
 
 /** What you may write when creating or updating a record in the "Copyright Counter Notices" table. */
@@ -1089,6 +1104,55 @@ export type CopyrightCounterNoticesRecordInput = {
   status: "Received" | "Under Review" | "Forwarded to Complainant" | "Legal Review" | "Closed" | string | null;
   submittedAt: string | Date | null;
   mailingAddress: string | null;
+  reviewNotes: string | null;
+};
+
+/** A record in the "Author Rights Declarations" table, as it is read back. */
+export type AuthorRightsDeclarationsRecordType = {
+  id: string;
+  /** Primary field. "Declaration Reference" */
+  declarationReference?: string;
+  userId?: string;
+  storyId?: string;
+  declarationVersion?: string;
+  declarationText?: string;
+  accepted?: boolean;
+  /** "Accepted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  acceptedAt?: string;
+  submissionContext?: "New Story Submission" | "Novel Submission" | "Resubmission" | string;
+};
+
+/** What you may write when creating or updating a record in the "Author Rights Declarations" table. */
+export type AuthorRightsDeclarationsRecordInput = {
+  declarationReference: string | null;
+  userId: string | null;
+  storyId: string | null;
+  declarationVersion: string | null;
+  declarationText: string | null;
+  accepted: string | boolean | null;
+  acceptedAt: string | Date | null;
+  submissionContext: "New Story Submission" | "Novel Submission" | "Resubmission" | string | null;
+};
+
+/** A record in the "User Safety Controls" table, as it is read back. */
+export type UserSafetyControlsRecordType = {
+  id: string;
+  /** Primary field. "Owner User ID" */
+  ownerUserId?: string;
+  targetUserId?: string;
+  controlType?: "Block" | "Mute" | string;
+  reason?: string;
+  /** "Created At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "User Safety Controls" table. */
+export type UserSafetyControlsRecordInput = {
+  ownerUserId: string | null;
+  targetUserId: string | null;
+  controlType: "Block" | "Mute" | string | null;
+  reason: string | null;
+  createdAt: string | Date | null;
 };
 
 export interface ZiteAuthUser {
@@ -1137,6 +1201,8 @@ export const zite = {
   policyDocuments: createTableClient<PolicyDocumentsRecordType, PolicyDocumentsRecordInput>('PolicyDocuments'), // "Policy Documents"
   policyAcceptances: createTableClient<PolicyAcceptancesRecordType, PolicyAcceptancesRecordInput>('PolicyAcceptances'), // "Policy Acceptances"
   copyrightCounterNotices: createTableClient<CopyrightCounterNoticesRecordType, CopyrightCounterNoticesRecordInput>('CopyrightCounterNotices'), // "Copyright Counter Notices"
+  authorRightsDeclarations: createTableClient<AuthorRightsDeclarationsRecordType, AuthorRightsDeclarationsRecordInput>('AuthorRightsDeclarations'), // "Author Rights Declarations"
+  userSafetyControls: createTableClient<UserSafetyControlsRecordType, UserSafetyControlsRecordInput>('UserSafetyControls'), // "User Safety Controls"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

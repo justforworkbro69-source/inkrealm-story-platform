@@ -468,3 +468,28 @@ html.dark[data-theme="system"] body {
 .inkrealm-admin [class*="text-[#a4a9bb]"],
 .inkrealm-admin [class*="text-[#81899f]"] { color: hsl(var(--muted-foreground)) !important; }
 .inkrealm-admin input, .inkrealm-admin textarea, .inkrealm-admin select { background-color: hsl(var(--card)) !important; color: hsl(var(--foreground)) !important; border-color: hsl(var(--input)) !important; }
+
+/* Ensure legacy page-shell utility classes cannot override the selected palette. */
+html[data-theme="light"] .inkrealm-app,
+html[data-theme="system"]:not(.dark) .inkrealm-app,
+html[data-theme="dark"] .inkrealm-app,
+html.dark[data-theme="system"] .inkrealm-app {
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+}
+html[data-theme="light"] .inkrealm-app > header,
+html[data-theme="system"]:not(.dark) .inkrealm-app > header,
+html[data-theme="dark"] .inkrealm-app > header,
+html.dark[data-theme="system"] .inkrealm-app > header {
+  background-color: hsl(var(--muted)) !important;
+  border-color: hsl(var(--border)) !important;
+  color: hsl(var(--foreground)) !important;
+}
+html[data-theme="light"] .inkrealm-app > footer,
+html[data-theme="system"]:not(.dark) .inkrealm-app > footer,
+html[data-theme="dark"] .inkrealm-app > footer,
+html.dark[data-theme="system"] .inkrealm-app > footer {
+  background-color: hsl(var(--muted)) !important;
+  border-color: hsl(var(--border)) !important;
+  color: hsl(var(--muted-foreground)) !important;
+}

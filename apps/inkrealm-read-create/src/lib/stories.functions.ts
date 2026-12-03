@@ -4,6 +4,11 @@ import { z } from 'zod';
 import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 
+const publicAccountName = (name: unknown, fallback: string) => {
+ const candidate = String(name ?? '').trim();
+ return candidate && !candidate.includes('@') ? candidate : fallback;
+};
+
 export const listPublishedStories = publicFn({
   method: 'GET',
   description: 'Lists approved published stories for public discovery',
@@ -39,13 +44,18 @@ export const listPublishedStories = publicFn({
     status: story.publicationType ?? 'Ongoing',
     seriesName:seriesNames.get(story.seriesId??'')??'',
     seriesOrder:story.seriesOrder??0,
+    audienceRating:story.audienceRating??'General Audience',
+    contentWarnings:story.contentWarnings??[],
+    language:story.language??'English',
+    aiAssisted:Boolean(story.aiAssisted),
+    aiDisclosure:story.aiDisclosure??'',
   }));
 });
 
 export const listPublishedSeries = publicFn({method:'GET',description:'Lists published series and only their published novels for reader discovery'}).handler(async()=>{
  const {records:series}=await zite.authorSeries.findAll({filters:{seriesStatus:'Published'},sort:[{field:'createdAt',direction:'desc'}],limit:200});
  const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
- return series.map(s=>({id:s.id,title:s.seriesTitle??'Untitled Series',synopsis:s.seriesSynopsis??'',books:stories.filter(n=>n.seriesId===s.id).sort((a,b)=>(a.seriesOrder??999999)-(b.seriesOrder??999999)).map(n=>({id:n.id,title:n.storyTitle??'Untitled story',author:n.author??'INKREALM Author',synopsis:n.synopsis??'',genres:n.genres??[],tags:n.tags??[],rating:n.rating??0,chapterCount:n.chapterCount??0,opens:n.totalChapterOpens??0,cover:n.coverImage?.[0]?.url??null,status:n.publicationType??'Ongoing',seriesName:s.seriesTitle??'Series',seriesOrder:n.seriesOrder??0}))})).filter(s=>s.books.length>0);
+ return series.map(s=>({id:s.id,title:s.seriesTitle??'Untitled Series',synopsis:s.seriesSynopsis??'',books:stories.filter(n=>n.seriesId===s.id).sort((a,b)=>(a.seriesOrder??999999)-(b.seriesOrder??999999)).map(n=>({id:n.id,title:n.storyTitle??'Untitled story',author:n.author??'INKREALM Author',synopsis:n.synopsis??'',genres:n.genres??[],tags:n.tags??[],rating:n.rating??0,chapterCount:n.chapterCount??0,opens:n.totalChapterOpens??0,cover:n.coverImage?.[0]?.url??null,status:n.publicationType??'Ongoing',seriesName:s.seriesTitle??'Series',seriesOrder:n.seriesOrder??0,audienceRating:n.audienceRating??'General Audience',contentWarnings:n.contentWarnings??[],language:n.language??'English',aiAssisted:Boolean(n.aiAssisted),aiDisclosure:n.aiDisclosure??''}))})).filter(s=>s.books.length>0);
 });
 
 export const listPublishedChapters = publicFn({
@@ -62,6 +72,8 @@ export const listPublishedChapters = publicFn({
     id: chapter.id,
     title: chapter.chapterTitle ?? 'Chapter',
     number: chapter.chapterNumber ?? 0,
+    audienceRating:chapter.audienceRating??'General Audience',
+    contentWarnings:chapter.contentWarnings??[],
     body: chapter.chapterBody ?? '',
     opens: chapter.chapterOpens ?? 0,
   }));
@@ -77,16 +89,27 @@ export const createStorySubmission = signedInFn({
   tags: z.array(z.string()).max(20),
   coverUrl: z.string().url().optional().or(z.literal('')),
   rightsConfirmed: z.literal(true),
+  audienceRating: z.enum(['General Audience','Teen']).default('General Audience'),
+  contentWarnings: z.array(z.enum(['Profanity','Violence','Graphic Violence','Disturbing Themes','Sexual Themes','Mature Romance','Substance-Related Themes','Abuse','Discrimination','Psychological Distress','Death and Grief','Other'])).max(12).default([]),
+  language: z.string().trim().min(2).max(40).default('English'),
+  aiAssisted: z.boolean().default(false),
+  aiDisclosure: z.string().trim().max(2000).default(''),
 }))
 .handler(async ({ data, context }) => {
  await requireAccountNotRestricted(context.user.id);
+  if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide a short AI-assistance disclosure before submitting this story');
   const created = await zite.stories.create({ record: {
     storyTitle: data.title,
-    author: context.user.name || context.user.email,
+    author: publicAccountName(context.user.name, 'INKREALM Author'),
     synopsis: data.synopsis,
     coverImage: data.coverUrl ? [{ url: data.coverUrl, filename: 'story-cover' }] : null,
     genres: data.genres,
     tags: data.tags,
+    audienceRating: data.audienceRating,
+    contentWarnings: data.contentWarnings,
+    language: data.language,
+    aiAssisted: data.aiAssisted,
+    aiDisclosure: data.aiAssisted ? data.aiDisclosure : '',
     storyStatus: 'Submitted',
     publicationType: 'Ongoing',
     rating: 0,
@@ -94,6 +117,7 @@ export const createStorySubmission = signedInFn({
     totalChapterOpens: 0,
     ownerUserId: context.user.id,
   }});
+  await recordAuthorRightsDeclaration(context.user.id, created.id, 'New Story Submission');
   await zite.moderationAndAudit.create({ record: {
     targetType: 'Story',
     targetId: created.id,
@@ -122,7 +146,7 @@ export const listMyStories = signedInFn({
   const seriesNames=new Map(seriesRows.map(s=>[s.id,s.seriesTitle??'Series']));
   const manuscripts=(await zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})).records;
   const uploadedStories=new Set(manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded','Submitted','Under Review'].includes(m.submissionStatus??'')).map(m=>m.storyId).filter(Boolean));
-  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id) }));
+  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id), audienceRating:s.audienceRating??'General Audience', contentWarnings:s.contentWarnings??[], language:s.language??'English', aiAssisted:Boolean(s.aiAssisted), aiDisclosure:s.aiDisclosure??'' }));
 });
 
 export const listMyChapters = signedInFn({
@@ -138,7 +162,7 @@ export const listMyChapters = signedInFn({
     sort: [{ field: 'chapterNumber', direction: 'asc' }],
     limit: 500,
   });
-  return records.map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'', scheduledAt:ch.scheduledPublishAt??'' }));
+  return records.map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'', scheduledAt:ch.scheduledPublishAt??'', audienceRating:ch.audienceRating??'General Audience', contentWarnings:ch.contentWarnings??[] }));
 });
 
 export const saveChapterDraft = signedInFn({
@@ -150,6 +174,8 @@ export const saveChapterDraft = signedInFn({
   title: z.string().trim().min(1).max(180),
   body: z.string().max(100000),
   preserveVersion: z.boolean().default(true),
+  audienceRating: z.enum(['General Audience','Teen']).default('General Audience'),
+  contentWarnings: z.array(z.enum(['Profanity','Violence','Graphic Violence','Disturbing Themes','Sexual Themes','Mature Romance','Substance-Related Themes','Abuse','Discrimination','Psychological Distress','Death and Grief','Other'])).max(12).default([]),
 }))
 .handler(async ({ data, context }) => {
  await requireAccountNotRestricted(context.user.id);
@@ -174,6 +200,7 @@ export const saveChapterDraft = signedInFn({
     }
     await zite.chapters.update({ id: chapter.id, record: {
       chapterTitle:data.title, chapterBody:data.body, wordCount:data.body.trim()?data.body.trim().split(/\\s+/).length:0,
+      audienceRating:data.audienceRating, contentWarnings:data.contentWarnings,
     }});
     return { id:chapter.id, saved:true };
   }
@@ -183,6 +210,7 @@ export const saveChapterDraft = signedInFn({
     chapterTitle:data.title, storyId:data.storyId, authorId:context.user.id, chapterNumber:number,
     chapterBody:data.body, publicationStatus:'Draft', chapterOpens:0,
     publishedAt:null, wordCount:data.body.trim()?data.body.trim().split(/\\s+/).length:0,
+    audienceRating:data.audienceRating, contentWarnings:data.contentWarnings,
   }});
   return { id:created.id, saved:true };
 });
@@ -304,7 +332,11 @@ export const getMyPlatformRole = signedInFn({
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
  const {records}=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});
- return records.map(r=>r.role??'Reader');
+ const roles=records.map(r=>r.role??'Reader');
+ const owned=(await zite.stories.findAll({filters:{ownerUserId:context.user.id},limit:1})).records;
+ if(owned.length&&!roles.includes('Author'))roles.push('Author');
+ if(!roles.length)roles.push('Reader');
+ return roles;
 });
 
 export const listModerationQueue = signedInFn({
@@ -563,6 +595,22 @@ import { createTableClient } from 'zitejs/runtime';
 import { Email } from 'zitejs/email';
 
 const platformInvitations = createTableClient<any, any>('PlatformInvitations');
+const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
+const hasBlockBetween = async (a:string,b:string) => {
+ const [ab,ba]=await Promise.all([
+  userSafetyControls.findAll({filters:{ownerUserId:a,targetUserId:b,controlType:'Block'},limit:1}),
+  userSafetyControls.findAll({filters:{ownerUserId:b,targetUserId:a,controlType:'Block'},limit:1}),
+ ]);
+ return Boolean(ab.records.length||ba.records.length);
+};
+
+const authorRightsDeclarations = createTableClient<any, any>('AuthorRightsDeclarations');
+const AUTHOR_RIGHTS_DECLARATION_VERSION = '2026-12-v1';
+const AUTHOR_RIGHTS_DECLARATION_TEXT = 'I confirm that I own this work or have the necessary authorization to publish it on INKREALM; I have permission for third-party material included; I have the right to publish and distribute this work through the platform; my ownership and metadata declarations are accurate; and I understand the INKREALM copyright and publishing policies. This declaration does not transfer copyright or create automatic exclusivity.';
+const recordAuthorRightsDeclaration = async (userId:string, storyId:string, context:'New Story Submission'|'Novel Submission'|'Resubmission') => {
+ await authorRightsDeclarations.create({record:{declarationReference:'IR-RIGHTS-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId,storyId,declarationVersion:AUTHOR_RIGHTS_DECLARATION_VERSION,declarationText:AUTHOR_RIGHTS_DECLARATION_TEXT,accepted:true,acceptedAt:new Date().toISOString(),submissionContext:context}});
+};
+
 const hashInviteToken = async (token: string) => {
   const bytes = new TextEncoder().encode(token);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -751,7 +799,7 @@ export const createGuildHallPost=signedInFn({
 }).validator(z.object({title:z.string().trim().min(4).max(180),content:z.string().trim().min(10).max(6000),category:z.enum(['Reader Discussion','Author Q&A','Writing Advice','Community Event'])}))
 .handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
- const created=await guildPosts.create({record:{postTitle:data.title,postContent:data.content,postAuthorUserId:context.user.id,postAuthorName:context.user.name||context.user.email,postCategory:data.category,postStatus:'Published'}});
+ const created=await guildPosts.create({record:{postTitle:data.title,postContent:data.content,postAuthorUserId:context.user.id,postAuthorName:publicAccountName(context.user.name,'INKREALM Member'),postCategory:data.category,postStatus:'Published'}});
  return {created:true,id:created.id};
 });
 export const listGuildHallReplies=publicFn({
@@ -770,7 +818,8 @@ export const createGuildHallReply=signedInFn({
  await requireAccountNotRestricted(context.user.id);
  const post=await guildPosts.findOne({id:data.postId});
  if(!post||post.postStatus!=='Published')throw new ZiteError('NOT_FOUND','Discussion not found');
- const created=await guildReplies.create({record:{replyContent:data.content,replyPostId:data.postId,replyAuthorUserId:context.user.id,replyAuthorName:context.user.name||context.user.email,replyStatus:'Visible'}});
+ if(post.postAuthorUserId&&await hasBlockBetween(context.user.id,post.postAuthorUserId))throw new ZiteError('FORBIDDEN','Replies are unavailable between these accounts because a block is active');
+ const created=await guildReplies.create({record:{replyContent:data.content,replyPostId:data.postId,replyAuthorUserId:context.user.id,replyAuthorName:publicAccountName(context.user.name,'INKREALM Member'),replyStatus:'Visible'}});
  return {created:true,id:created.id};
 });
 
@@ -1044,12 +1093,13 @@ async function requireAuthorFeature(featureKey:string) {
 
 export const createMyPrivateNovel = signedInFn({
  method:'POST',description:'Creates a private author-owned novel project without publishing it'
-}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([]),seriesId:z.string().optional(),seriesOrder:z.number().int().min(1).max(10000).optional()})).handler(async({data,context})=>{
+}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([]),seriesId:z.string().optional(),seriesOrder:z.number().int().min(1).max(10000).optional(),audienceRating:z.enum(['General Audience','Teen']).default('General Audience'),contentWarnings:z.array(z.enum(['Profanity','Violence','Graphic Violence','Disturbing Themes','Sexual Themes','Mature Romance','Substance-Related Themes','Abuse','Discrimination','Psychological Distress','Death and Grief','Other'])).max(12).default([]),language:z.string().trim().min(2).max(40).default('English'),aiAssisted:z.boolean().default(false),aiDisclosure:z.string().trim().max(2000).default('')})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requireAuthorFeature('writer_studio');
+ if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide an AI-assistance disclosure before creating this novel');
  let nextOrder:number|null=null;
  if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Choose a series in your own author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records;nextOrder=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}
- const created=await zite.stories.create({record:{storyTitle:data.title,author:context.user.name||context.user.email,synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id,seriesId:data.seriesId??null,seriesOrder:nextOrder}});
+ const created=await zite.stories.create({record:{storyTitle:data.title,author:publicAccountName(context.user.name,'INKREALM Author'),synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id,seriesId:data.seriesId??null,seriesOrder:nextOrder,audienceRating:data.audienceRating,contentWarnings:data.contentWarnings,language:data.language,aiAssisted:data.aiAssisted,aiDisclosure:data.aiAssisted?data.aiDisclosure:''}});
  return {created:true,id:created.id};
 });
 
@@ -1113,6 +1163,7 @@ export const submitMyNovelForReview = signedInFn({
  if(!manuscripts.some(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))throw new ZiteError('BAD_REQUEST','Upload the complete novel manuscript in Writer Studio before submitting it for approval.');
  const {records:openCases}=await zite.moderationAndAudit.findAll({filters:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open'},limit:10});
  if(openCases.length)throw new ZiteError('CONFLICT','This novel already has a pending review');
+ await recordAuthorRightsDeclaration(context.user.id, story.id, story.storyStatus==='Rejected'?'Resubmission':'Novel Submission');
  await zite.stories.update({id:story.id,record:{storyStatus:'Submitted'}});
  for(const manuscript of manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))await zite.novelManuscriptSubmissions.update({id:manuscript.id,record:{submissionStatus:'Submitted'}});
  await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing private novel and confirmed publication rights. Manuscript file attached in Novel Manuscript Submissions.',decisionNotes:null,reviewedBy:null}});
@@ -1328,6 +1379,7 @@ export const postChapterComment = signedInFn({method:'POST',description:'Posts a
  await requireAccountNotRestricted(context.user.id);
  const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.publicationStatus!=='Published')throw new ZiteError('NOT_FOUND','Published chapter not found');
  const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','Published story not found');
+ if(story.ownerUserId&&await hasBlockBetween(context.user.id,story.ownerUserId))throw new ZiteError('FORBIDDEN','Comments are unavailable between these accounts because a block is active');
  const created=await zite.reviewsAndComments.create({record:{targetStoryOrChapterId:chapter.id,authorUserId:context.user.id,content:data.content,parentCommentId:null,rating:null,moderationStatus:'Visible'}});
  return {posted:true,id:created.id};
 });
@@ -1335,6 +1387,7 @@ export const postChapterComment = signedInFn({method:'POST',description:'Posts a
 export const toggleAuthorFollow = signedInFn({method:'POST',description:'Follows or unfollows a public INKREALM author'}).validator(z.object({authorUserId:z.string()})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  if(data.authorUserId===context.user.id)throw new ZiteError('BAD_REQUEST','You cannot follow your own author profile');
+ if(await hasBlockBetween(context.user.id,data.authorUserId))throw new ZiteError('FORBIDDEN','Following is unavailable between these accounts because a block is active');
  const {records:publicWorks}=await zite.stories.findAll({filters:{ownerUserId:data.authorUserId,storyStatus:'Published'},limit:2000});
  if(!publicWorks.length)throw new ZiteError('NOT_FOUND','This author has no public published stories yet');
  const existing=await zite.libraryAndFollows.findOne({filters:{readerId:context.user.id,targetType:'Author',targetId:data.authorUserId,listCategory:'Following'}});

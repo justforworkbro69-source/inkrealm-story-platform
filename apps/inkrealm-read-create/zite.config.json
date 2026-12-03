@@ -4,6 +4,9 @@
   "envVars": {
     "ZITE_INKREALM_OWNER_EMAIL": {
       "description": "INKREALM owner email for secure admin role verification"
+    },
+    "ZITE_INKREALM_OWNER_TRANSFER_SECRET": {
+      "description": "Private confirmation secret required for protected Platform Owner transfer. Keep this value only in workspace Secrets; never place it in app code."
     }
   },
   "integrationSettings": {

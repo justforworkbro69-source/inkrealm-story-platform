@@ -41,6 +41,9 @@ export const submitSupportTicket = signedInFn({ method: 'POST', description: 'Cr
 .handler(async ({ data, context }) => {
   const { records: active } = await zite.accountEnforcement.findAll({ filters: { targetUserId: context.user.id, status: 'Active' }, limit: 50 });
   if (active.some(r => ['Suspension', 'Temporary Ban', 'Permanent Ban'].includes(r.enforcementType ?? '') && (r.enforcementType === 'Permanent Ban' || !r.expiresAt || new Date(r.expiresAt).getTime() > Date.now()))) throw new ZiteError('FORBIDDEN', 'This account cannot create a new support ticket while access is restricted. Use the appeal route on the restriction notice.');
+  const recent = await tickets.findAll({ filters: { requesterUserId: context.user.id }, limit: 30 });
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  if (recent.records.filter(t => new Date(t.createdAt ?? 0).getTime() > dayAgo).length >= 10) throw new ZiteError('RATE_LIMITED', 'You have reached the support ticket limit for today. Reply to an existing ticket if it is about the same issue.');
   const now = new Date().toISOString();
   const reference = 'IR-SUP-' + crypto.randomUUID().slice(0, 8).toUpperCase();
   const ticket = await tickets.create({ record: { ticketReference: reference, requesterUserId: context.user.id, requesterEmail: context.user.email ?? '', category: data.category, subject: data.subject, description: data.description, priority: data.priority, status: 'Open', assignedAgentUserId: null, resolutionDetails: null, lastUpdatedAt: now } });
@@ -98,7 +101,10 @@ export const updateSupportTicket = signedInFn({ method: 'POST', description: 'Up
   const record: any = { lastUpdatedAt: new Date().toISOString() };
   if (data.status) record.status = data.status;
   if (data.priority) record.priority = data.priority;
-  if (data.assignedAgentUserId !== undefined) record.assignedAgentUserId = data.assignedAgentUserId;
+  if (data.assignedAgentUserId !== undefined) {
+    if (data.assignedAgentUserId) await staffRole(data.assignedAgentUserId);
+    record.assignedAgentUserId = data.assignedAgentUserId;
+  }
   if (data.resolutionDetails !== undefined) record.resolutionDetails = data.resolutionDetails;
   await tickets.update({ id: ticket.id, record });
   await zite.moderationAndAudit.create({ record: { targetType: 'Support Ticket', targetId: ticket.id, caseType: 'Security', caseStatus: 'Actioned', reasonAndEvidence: 'Support ticket updated by authorized staff.', decisionNotes: JSON.stringify({ status: data.status, priority: data.priority, assignedAgentUserId: data.assignedAgentUserId, resolutionDetails: data.resolutionDetails }), reviewedBy: context.user.id } });
@@ -109,6 +115,9 @@ export const updateSupportTicket = signedInFn({ method: 'POST', description: 'Up
 export const submitPlatformReport = signedInFn({ method: 'POST', description: 'Submits a private report about content or account conduct' })
 .validator(z.object({ category: reportCategory, targetType: z.enum(['Story', 'Chapter', 'Comment', 'Review', 'User', 'Profile', 'Artwork', 'Other']), targetId: z.string().max(200).default(''), targetUrl: z.string().url().max(2000).or(z.literal('')).default(''), reportedUserId: z.string().max(200).default(''), description: z.string().trim().min(20).max(6000), evidenceUrls: z.string().max(4000).default('') }))
 .handler(async ({ data, context }) => {
+  const recent = await reports.findAll({ filters: { reporterUserId: context.user.id }, limit: 50 });
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  if (recent.records.filter(r => new Date(r.createdAt ?? 0).getTime() > dayAgo).length >= 20) throw new ZiteError('RATE_LIMITED', 'You have reached the report submission limit for today.');
   const reference = 'IR-REP-' + crypto.randomUUID().slice(0, 8).toUpperCase();
   const row = await reports.create({ record: { reportReference: reference, reporterUserId: context.user.id, reportedUserId: data.reportedUserId || null, targetType: data.targetType, targetId: data.targetId || null, targetUrl: data.targetUrl || null, category: data.category, description: data.description, evidenceUrls: data.evidenceUrls, status: 'New', assignedReviewerUserId: null, decision: null, resolvedAt: null } });
   await notifyStaff('New INKREALM report', reference + ' · ' + data.category, '/');
@@ -135,6 +144,9 @@ export const updatePlatformReport = signedInFn({ method: 'POST', description: 'U
 export const submitCopyrightComplaint = publicFn({ method: 'POST', description: 'Receives a private copyright complaint with required identifying details and declarations' })
 .validator(z.object({ fullName: z.string().trim().min(2).max(180), email: z.string().email().max(254), mailingAddress: z.string().trim().min(5).max(1200), authority: z.enum(['Copyright owner', 'Authorized representative']), originalWork: z.string().trim().min(20).max(6000), ownershipEvidence: z.string().trim().min(10).max(6000), infringingUrl: z.string().url().max(2000), explanation: z.string().trim().min(20).max(6000), goodFaith: z.literal(true), legalDeclaration: z.literal(true), signature: z.string().trim().min(2).max(180) }))
 .handler(async ({ data }) => {
+  const recent = await copyrightComplaints.findAll({ filters: { contactEmail: data.email }, limit: 30 });
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  if (recent.records.filter(c => new Date(c.submittedAt ?? c.createdAt ?? 0).getTime() > hourAgo).length >= 5) throw new ZiteError('RATE_LIMITED', 'This contact email has reached the copyright complaint submission limit for this hour.');
   const reference = 'IR-COPY-' + crypto.randomUUID().slice(0, 8).toUpperCase();
   const row = await copyrightComplaints.create({ record: { complaintReference: reference, complainantFullName: data.fullName, contactEmail: data.email, mailingAddress: data.mailingAddress, authority: data.authority, originalWorkDescription: data.originalWork, ownershipEvidence: data.ownershipEvidence, infringingUrl: data.infringingUrl, explanation: data.explanation, goodFaithStatement: true, legalDeclaration: true, electronicSignature: data.signature, status: 'Received', reviewNotes: null, submittedAt: new Date().toISOString() } });
   await notifyStaff('New copyright complaint', reference + ' · received for human review', '/');
@@ -165,7 +177,9 @@ export const submitCopyrightCounterNotice = signedInFn({ method: 'POST', descrip
 .validator(z.object({ complaintReference: z.string().trim().min(5).max(80), email: z.string().email().max(254), mailingAddress: z.string().trim().min(5).max(1200), materialUrl: z.string().url().max(2000), explanation: z.string().trim().min(30).max(6000), goodFaith: z.literal(true), declaration: z.literal(true), signature: z.string().trim().min(2).max(180) }))
 .handler(async ({ data, context }) => {
   const { records } = await copyrightComplaints.findAll({ filters: { complaintReference: data.complaintReference }, limit: 1 });
-  if (!records[0] || records[0].affectedUserId !== context.user.id) throw new ZiteError('NOT_FOUND', 'No copyright case assigned to this account was found. Contact support if you believe you are the affected publisher.');
+  if (!records[0] || records[0].affectedUserId !== context.user.id || records[0].infringingUrl !== data.materialUrl) throw new ZiteError('NOT_FOUND', 'No matching copyright case and material URL assigned to this account was found. Contact support if you believe you are the affected publisher.');
+  const existingCounter = await counterNotices.findAll({ filters: { originalComplaintReference: data.complaintReference, submittingUserId: context.user.id }, limit: 10 });
+  if (existingCounter.records.length) throw new ZiteError('CONFLICT', 'A counter-notice has already been recorded for this complaint and account. Contact copyright support if you need to add information.');
   const reference = 'IR-COUNTER-' + crypto.randomUUID().slice(0, 8).toUpperCase();
   await counterNotices.create({ record: { counterNoticeReference: reference, originalComplaintReference: data.complaintReference, submittingUserId: context.user.id, contactEmail: data.email, mailingAddress: data.mailingAddress, affectedMaterialUrl: data.materialUrl, explanation: data.explanation, goodFaithStatement: true, legalDeclaration: true, electronicSignature: data.signature, status: 'Received', submittedAt: new Date().toISOString() } });
   await copyrightComplaints.update({ id: records[0].id, record: { status: 'Counter-Notice Received' } });
@@ -211,6 +225,7 @@ export const savePolicyDraft = signedInFn({ method: 'POST', description: 'Create
   if (data.id) {
     row = await policies.findOne({ id: data.id });
     if (!row) throw new ZiteError('NOT_FOUND', 'Policy draft not found');
+    if (row.status !== 'Draft') throw new ZiteError('CONFLICT', 'Published or archived policy versions are immutable. Create a new version instead.');
     await policies.update({ id: row.id, record: { policyKey: data.key, title: data.title, version: data.version, body: data.body, status: 'Draft', effectiveAt: null, updatedByUserId: context.user.id, legalReviewRequired: true } });
   } else {
     row = await policies.create({ record: { policyKey: data.key, title: data.title, version: data.version, body: data.body, status: 'Draft', effectiveAt: null, updatedByUserId: context.user.id, legalReviewRequired: true, legalReviewNotes: null } });
@@ -255,4 +270,49 @@ export const archivePolicyDocument = signedInFn({ method: 'POST', description: '
   await policies.update({ id: row.id, record: { status: 'Archived', updatedByUserId: context.user.id } });
   await zite.moderationAndAudit.create({ record: { targetType: 'Policy Archived', targetId: row.id, caseType: 'Security', caseStatus: 'Actioned', reasonAndEvidence: 'Policy version archived.', decisionNotes: row.policyKey + ' · ' + row.version, reviewedBy: context.user.id } });
   return { archived: true };
+});
+
+
+export const listCopyrightCounterNotices = signedInFn({ method: 'GET', description: 'Lists private counter-notices for authorized copyright staff' }).handler(async ({ context }) => {
+  const role = await staffRole(context.user.id);
+  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Counter-notice review requires Administrator or Owner access');
+  const { records } = await counterNotices.findAll({ sort: [{ field: 'createdAt', direction: 'desc' }], limit: 500 });
+  return records.map(n => ({ id:n.id, reference:n.counterNoticeReference??'', complaintReference:n.originalComplaintReference??'', userId:n.submittingUserId??'', email:n.contactEmail??'', address:n.mailingAddress??'', url:n.affectedMaterialUrl??'', explanation:n.explanation??'', status:n.status??'Received', notes:n.reviewNotes??'', submittedAt:n.submittedAt??'' }));
+});
+
+export const updateCopyrightCounterNotice = signedInFn({ method:'POST', description:'Updates a counter-notice review status and records staff notes' })
+.validator(z.object({ counterNoticeId:z.string(), status:z.enum(['Received','Under Review','Forwarded to Complainant','Legal Review','Closed']), notes:z.string().trim().min(3).max(6000) }))
+.handler(async ({data,context}) => {
+ const role=await staffRole(context.user.id);
+ if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Counter-notice review requires Administrator or Owner access');
+ const item=await counterNotices.findOne({id:data.counterNoticeId});
+ if(!item)throw new ZiteError('NOT_FOUND','Counter-notice not found');
+ await counterNotices.update({id:item.id,record:{status:data.status,reviewNotes:data.notes}});
+ await zite.moderationAndAudit.create({record:{targetType:'Copyright Counter-Notice',targetId:item.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:item.affectedMaterialUrl??'',decisionNotes:data.status+': '+data.notes,reviewedBy:context.user.id}});
+ return {updated:true};
+});
+
+
+const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
+
+export const listMyUserSafetyControls = signedInFn({method:'GET',description:'Lists only the signed-in user’s block and mute controls'}).handler(async({context})=>{
+ const {records}=await userSafetyControls.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:500});
+ return records.map(r=>({id:r.id,targetUserId:r.targetUserId??'',type:r.controlType??'Block',reason:r.reason??'',createdAt:r.createdAt??''}));
+});
+
+export const setMyUserSafetyControl = signedInFn({method:'POST',description:'Creates a block or mute preference for another existing INKREALM account'}).validator(z.object({targetUserId:z.string().trim().min(1),type:z.enum(['Block','Mute']),reason:z.string().max(1000).default('')})).handler(async({data,context})=>{
+ if(data.targetUserId===context.user.id)throw new ZiteError('BAD_REQUEST','You cannot block or mute your own account');
+ const users=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});
+ if(!users.records.some(u=>u.id===data.targetUserId))throw new ZiteError('NOT_FOUND','That INKREALM account could not be found');
+ const existing=await userSafetyControls.findAll({filters:{ownerUserId:context.user.id,targetUserId:data.targetUserId,controlType:data.type},limit:10});
+ if(existing.records.length)return {saved:true,existing:true};
+ await userSafetyControls.create({record:{ownerUserId:context.user.id,targetUserId:data.targetUserId,controlType:data.type,reason:data.reason,createdAt:new Date().toISOString()}});
+ return {saved:true,existing:false};
+});
+
+export const removeMyUserSafetyControl = signedInFn({method:'POST',description:'Removes a block or mute control owned by the signed-in account'}).validator(z.object({controlId:z.string()})).handler(async({data,context})=>{
+ const item=await userSafetyControls.findOne({id:data.controlId});
+ if(!item||item.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Safety control not found');
+ await userSafetyControls.delete({id:item.id});
+ return {removed:true};
 });

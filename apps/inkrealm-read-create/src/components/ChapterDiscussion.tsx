@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loginWithRedirect } from 'zitejs/auth';
 import { listChapterDiscussion, postChapterComment } from '../lib/stories.functions';
+import { listMyUserSafetyControls } from '../lib/help.functions';
 
 type CommentRow = Awaited<ReturnType<typeof listChapterDiscussion>>[number];
 
@@ -9,8 +10,13 @@ export default function ChapterDiscussion({ chapterId, user }: { chapterId: stri
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const refresh = async () => setRows(await listChapterDiscussion({ data: { chapterId } }));
-  useEffect(() => { refresh().catch(e => setMessage(e instanceof Error ? e.message : 'Comments could not load')); }, [chapterId]);
+  const refresh = async () => {
+    const comments = await listChapterDiscussion({ data: { chapterId } });
+    const controls = user ? await listMyUserSafetyControls() : [];
+    const hidden = new Set(controls.filter(c => ['Block','Mute'].includes(c.type)).map(c => c.targetUserId));
+    setRows(comments.filter(c => !hidden.has(c.authorId)));
+  };
+  useEffect(() => { refresh().catch(e => setMessage(e instanceof Error ? e.message : 'Comments could not load')); }, [chapterId,user?.id]);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) { loginWithRedirect(); return; }
