@@ -107,6 +107,9 @@ export type StoriesRecordType = {
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
   ownerUserId?: string;
+  seriesId?: string;
+  /** "Series Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  seriesOrder?: number;
 };
 
 /** What you may write when creating or updating a record in the "Stories" table. */
@@ -123,6 +126,8 @@ export type StoriesRecordInput = {
   chapterCount: string | number | null;
   totalChapterOpens: string | number | null;
   ownerUserId: string | null;
+  seriesId: string | null;
+  seriesOrder: string | number | null;
 };
 
 /** A record in the "Chapters" table, as it is read back. */
@@ -683,6 +688,24 @@ export type StoryPlotThreadsRecordInput = {
   threadNotes: string | null;
 };
 
+/** A record in the "Author Series" table, as it is read back. */
+export type AuthorSeriesRecordType = {
+  id: string;
+  /** Primary field. "Series Title" */
+  seriesTitle?: string;
+  ownerUserId?: string;
+  seriesSynopsis?: string;
+  seriesStatus?: "Draft" | "Published" | "Archived" | string;
+};
+
+/** What you may write when creating or updating a record in the "Author Series" table. */
+export type AuthorSeriesRecordInput = {
+  seriesTitle: string | null;
+  ownerUserId: string | null;
+  seriesSynopsis: string | null;
+  seriesStatus: "Draft" | "Published" | "Archived" | string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -715,6 +738,7 @@ export const zite = {
   characterKnowledgeRecords: createTableClient<CharacterKnowledgeRecordsRecordType, CharacterKnowledgeRecordsRecordInput>('CharacterKnowledgeRecords'), // "Character Knowledge Records"
   storyTimelineEvents: createTableClient<StoryTimelineEventsRecordType, StoryTimelineEventsRecordInput>('StoryTimelineEvents'), // "Story Timeline Events"
   storyPlotThreads: createTableClient<StoryPlotThreadsRecordType, StoryPlotThreadsRecordInput>('StoryPlotThreads'), // "Story Plot Threads"
+  authorSeries: createTableClient<AuthorSeriesRecordType, AuthorSeriesRecordInput>('AuthorSeries'), // "Author Series"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

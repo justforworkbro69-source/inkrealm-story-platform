@@ -11,6 +11,9 @@ export const listPublishedStories = publicFn({
     sort: [{ field: 'createdAt', direction: 'desc' }],
     limit: 80,
   });
+  const seriesIds=[...new Set(records.map(story=>story.seriesId).filter((id):id is string=>Boolean(id)))];
+  const seriesRecords=seriesIds.length?(await zite.authorSeries.findAll({limit:1000})).records.filter(s=>seriesIds.includes(s.id)&&s.seriesStatus==='Published'):[];
+  const seriesNames=new Map(seriesRecords.map(s=>[s.id,s.seriesTitle??'Series']));
   return records.map((story) => ({
     id: story.id,
     title: story.storyTitle ?? 'Untitled story',
@@ -23,7 +26,15 @@ export const listPublishedStories = publicFn({
     opens: story.totalChapterOpens ?? 0,
     cover: story.coverImage?.[0]?.url ?? null,
     status: story.publicationType ?? 'Ongoing',
+    seriesName:seriesNames.get(story.seriesId??'')??'',
+    seriesOrder:story.seriesOrder??0,
   }));
+});
+
+export const listPublishedSeries = publicFn({method:'GET',description:'Lists published series and only their published novels for reader discovery'}).handler(async()=>{
+ const {records:series}=await zite.authorSeries.findAll({filters:{seriesStatus:'Published'},sort:[{field:'createdAt',direction:'desc'}],limit:200});
+ const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
+ return series.map(s=>({id:s.id,title:s.seriesTitle??'Untitled Series',synopsis:s.seriesSynopsis??'',books:stories.filter(n=>n.seriesId===s.id).sort((a,b)=>(a.seriesOrder??999999)-(b.seriesOrder??999999)).map(n=>({id:n.id,title:n.storyTitle??'Untitled story',author:n.author??'INKREALM Author',synopsis:n.synopsis??'',genres:n.genres??[],tags:n.tags??[],rating:n.rating??0,chapterCount:n.chapterCount??0,opens:n.totalChapterOpens??0,cover:n.coverImage?.[0]?.url??null,status:n.publicationType??'Ongoing',seriesName:s.seriesTitle??'Series',seriesOrder:n.seriesOrder??0}))})).filter(s=>s.books.length>0);
 });
 
 export const listPublishedChapters = publicFn({
@@ -92,7 +103,10 @@ export const listMyStories = signedInFn({
     sort: [{ field: 'createdAt', direction: 'desc' }],
     limit: 100,
   });
-  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing' }));
+  const seriesIds=[...new Set(records.map(s=>s.seriesId).filter((id):id is string=>Boolean(id)))];
+  const seriesRows=seriesIds.length?(await zite.authorSeries.findAll({limit:1000})).records.filter(s=>seriesIds.includes(s.id)&&s.ownerUserId===context.user.id):[];
+  const seriesNames=new Map(seriesRows.map(s=>[s.id,s.seriesTitle??'Series']));
+  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'' }));
 });
 
 export const listMyChapters = signedInFn({
@@ -118,6 +132,7 @@ export const saveChapterDraft = signedInFn({
   chapterId: z.string().optional(),
   title: z.string().trim().min(1).max(180),
   body: z.string().max(100000),
+  preserveVersion: z.boolean().default(true),
 }))
 .handler(async ({ data, context }) => {
   const story = await zite.stories.findOne({ id: data.storyId });
@@ -129,7 +144,7 @@ export const saveChapterDraft = signedInFn({
     }
     // Preserve the prior manuscript before changing it. A failed snapshot prevents
     // the update, so the author never loses the previous saved draft.
-    if ((chapter.chapterBody ?? '') !== data.body || (chapter.chapterTitle ?? '') !== data.title) {
+    if (data.preserveVersion && ((chapter.chapterBody ?? '') !== data.body || (chapter.chapterTitle ?? '') !== data.title)) {
       await zite.chapterDraftVersions.create({record:{
         versionLabel:'Before edit · '+new Date().toLocaleString('en-GB'),
         chapterId:chapter.id,storyId:data.storyId,authorUserId:context.user.id,
@@ -327,7 +342,7 @@ export const publishApprovedChapter = signedInFn({
  if(chapter.publicationStatus!=='Approved')throw new ZiteError('CONFLICT','This chapter must be approved before publication');
  await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Published',publishedAt:new Date().toISOString()}});
  const {records}=await zite.chapters.findAll({filters:{storyId:story.id,publicationStatus:'Published'},limit:2000});
- await zite.stories.update({id:story.id,record:{chapterCount:records.length+1}});
+ await zite.stories.update({id:story.id,record:{chapterCount:records.length}});
  return {published:true};
 });
 
@@ -857,9 +872,35 @@ export const updateMyKnowledgeHubPage = signedInFn({
 
 export const createMyPrivateNovel = signedInFn({
  method:'POST',description:'Creates a private author-owned novel project without publishing it'
-}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([])})).handler(async({data,context})=>{
- const created=await zite.stories.create({record:{storyTitle:data.title,author:context.user.name||context.user.email,synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id}});
+}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([]),seriesId:z.string().optional(),seriesOrder:z.number().int().min(1).max(10000).optional()})).handler(async({data,context})=>{
+ let nextOrder:number|null=null;
+ if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Choose a series in your own author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records;nextOrder=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}
+ const created=await zite.stories.create({record:{storyTitle:data.title,author:context.user.name||context.user.email,synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id,seriesId:data.seriesId??null,seriesOrder:nextOrder}});
  return {created:true,id:created.id};
+});
+
+export const listMySeries = signedInFn({method:'GET',description:'Lists series created by the signed-in author'}).handler(async({context})=>{
+ const {records}=await zite.authorSeries.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:200});
+ const novels=(await zite.stories.findAll({filters:{ownerUserId:context.user.id},limit:2000})).records;
+ return records.map(s=>({id:s.id,title:s.seriesTitle??'Untitled Series',synopsis:s.seriesSynopsis??'',status:s.seriesStatus??'Draft',novels:novels.filter(n=>n.seriesId===s.id).length,publishedNovels:novels.filter(n=>n.seriesId===s.id&&n.storyStatus==='Published').length}));
+});
+
+export const createMySeries = signedInFn({method:'POST',description:'Creates a private series collection for the signed-in author'}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default('')})).handler(async({data,context})=>{
+ const created=await zite.authorSeries.create({record:{seriesTitle:data.title,ownerUserId:context.user.id,seriesSynopsis:data.synopsis,seriesStatus:'Draft'}});
+ return {created:true,id:created.id};
+});
+
+export const setMyNovelSeries = signedInFn({method:'POST',description:'Assigns an author-owned novel to an author-owned series'}).validator(z.object({storyId:z.string(),seriesId:z.string().nullable(),seriesOrder:z.number().int().min(1).max(10000).optional()})).handler(async({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id||story.storyStatus==='Published')throw new ZiteError('FORBIDDEN','Only your unpublished novel can be organized into a series');
+ let order:number|null=null;if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Series is outside your author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records.filter(n=>n.id!==story.id);order=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}
+ await zite.stories.update({id:story.id,record:{seriesId:data.seriesId,seriesOrder:order}});return {saved:true};
+});
+
+export const publishMySeries = signedInFn({method:'POST',description:'Publishes an author series after at least one book has been published'}).validator(z.object({seriesId:z.string()})).handler(async({data,context})=>{
+ const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned series found');
+ const {records}=await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:series.id,storyStatus:'Published'},limit:1000});
+ if(!records.length)throw new ZiteError('CONFLICT','Publish at least one approved novel in this series first');
+ await zite.authorSeries.update({id:series.id,record:{seriesStatus:'Published'}});return {published:true,books:records.length};
 });
 
 export const submitMyNovelForReview = signedInFn({

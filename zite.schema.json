@@ -276,6 +276,27 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fajqcfwSLUv",
+          "sdkName": "seriesId",
+          "definition": {
+            "name": "Series ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftJua1BNsTu",
+          "sdkName": "seriesOrder",
+          "definition": {
+            "name": "Series Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
         }
       ]
     },
@@ -2734,6 +2755,69 @@
             "name": "Thread Notes",
             "type": "long_text",
             "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tmzi6FEoeQJ",
+      "sdkName": "authorSeries",
+      "name": "Author Series",
+      "primaryFieldId": "fmF4jxyiCYe",
+      "fields": [
+        {
+          "id": "fmF4jxyiCYe",
+          "sdkName": "seriesTitle",
+          "definition": {
+            "name": "Series Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fesUsRi9cE7",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsak5cXQZjx",
+          "sdkName": "seriesSynopsis",
+          "definition": {
+            "name": "Series Synopsis",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4meGfwp5aZ",
+          "sdkName": "seriesStatus",
+          "definition": {
+            "name": "Series Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "31Cf",
+                  "label": "Draft",
+                  "color": "purple"
+                },
+                {
+                  "value": "jR2X",
+                  "label": "Published",
+                  "color": "green"
+                },
+                {
+                  "value": "2C3H",
+                  "label": "Archived",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
           }
         }
       ]
