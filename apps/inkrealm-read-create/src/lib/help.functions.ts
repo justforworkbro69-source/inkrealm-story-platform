@@ -92,6 +92,17 @@ export const listSupportQueueV2 = signedInFn({ method: 'GET', description: 'List
   return records.map(t => ({ id: t.id, reference: t.ticketReference ?? '', requesterId: t.requesterUserId ?? '', email: t.requesterEmail ?? '', category: t.category ?? 'General', subject: t.subject ?? '', description: t.description ?? '', priority: t.priority ?? 'Normal', status: t.status ?? 'Open', assignedTo: t.assignedAgentUserId ?? '', createdAt: t.createdAt ?? '', updatedAt: t.lastUpdatedAt ?? '' }));
 });
 
+export const listSupportStaffDirectory = signedInFn({ method: 'GET', description: 'Lists only staff names and roles eligible for support-ticket assignment' }).handler(async ({ context }) => {
+  await staffRole(context.user.id);
+  const [users, roles] = await Promise.all([
+    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }),
+    zite.platformRoles.findAll({ filters: { active: true }, limit: 2000 }),
+  ]);
+  const staffRoles = roles.records.filter(r => ['Owner', 'Admin', 'Moderator'].includes(r.role ?? ''));
+  const names = new Map(users.records.map(u => [u.id, u.name || u.email || 'Staff member']));
+  return staffRoles.map(r => ({ userId: r.userId ?? '', name: names.get(r.userId ?? '') ?? 'Staff member', role: r.role ?? 'Moderator' }));
+});
+
 export const updateSupportTicket = signedInFn({ method: 'POST', description: 'Updates ticket assignment, priority or status for authorized support staff' })
 .validator(z.object({ ticketId: z.string(), status: ticketStatus.optional(), priority: z.enum(['Normal', 'High', 'Urgent']).optional(), assignedAgentUserId: z.string().nullable().optional(), resolutionDetails: z.string().max(4000).optional() }))
 .handler(async ({ data, context }) => {
@@ -108,7 +119,8 @@ export const updateSupportTicket = signedInFn({ method: 'POST', description: 'Up
   if (data.resolutionDetails !== undefined) record.resolutionDetails = data.resolutionDetails;
   await tickets.update({ id: ticket.id, record });
   await zite.moderationAndAudit.create({ record: { targetType: 'Support Ticket', targetId: ticket.id, caseType: 'Security', caseStatus: 'Actioned', reasonAndEvidence: 'Support ticket updated by authorized staff.', decisionNotes: JSON.stringify({ status: data.status, priority: data.priority, assignedAgentUserId: data.assignedAgentUserId, resolutionDetails: data.resolutionDetails }), reviewedBy: context.user.id } });
-  if (data.status === 'Resolved' || data.status === 'Closed') await notifications.create({ record: { notificationTitle: 'Support ticket updated', notificationMessage: (ticket.ticketReference ?? 'Your ticket') + ' is now ' + data.status + '.', recipientUserId: ticket.requesterUserId, notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + '/', read: false } });
+  if (data.status && data.status !== ticket.status) await notifications.create({ record: { notificationTitle: 'Support ticket status updated', notificationMessage: (ticket.ticketReference ?? 'Your ticket') + ' is now ' + data.status + '.', recipientUserId: ticket.requesterUserId, notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + '/', read: false } });
+  if (data.assignedAgentUserId && data.assignedAgentUserId !== ticket.assignedAgentUserId) await notifications.create({ record: { notificationTitle: 'Support ticket assigned', notificationMessage: (ticket.ticketReference ?? 'A support ticket') + ' has been assigned to you.', recipientUserId: data.assignedAgentUserId, notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + '/', read: false } });
   return { updated: true, actorRole: role };
 });
 
@@ -122,6 +134,11 @@ export const submitPlatformReport = signedInFn({ method: 'POST', description: 'S
   const row = await reports.create({ record: { reportReference: reference, reporterUserId: context.user.id, reportedUserId: data.reportedUserId || null, targetType: data.targetType, targetId: data.targetId || null, targetUrl: data.targetUrl || null, category: data.category, description: data.description, evidenceUrls: data.evidenceUrls, status: 'New', assignedReviewerUserId: null, decision: null, resolvedAt: null } });
   await notifyStaff('New INKREALM report', reference + ' · ' + data.category, '/');
   return { submitted: true, id: row.id, reference };
+});
+
+export const listMyPlatformReports = signedInFn({ method: 'GET', description: 'Lists only the reports submitted by the signed-in user without exposing internal staff notes' }).handler(async ({ context }) => {
+  const { records } = await reports.findAll({ filters: { reporterUserId: context.user.id }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 100 });
+  return records.map(r => ({ id: r.id, reference: r.reportReference ?? '', category: r.category ?? 'Other', targetType: r.targetType ?? 'Other', targetUrl: r.targetUrl ?? '', description: r.description ?? '', status: r.status ?? 'New', submittedAt: r.createdAt ?? '', decision: r.decision ?? '' }));
 });
 
 export const listPlatformReports = signedInFn({ method: 'GET', description: 'Lists private reports for authorized moderation staff' }).handler(async ({ context }) => {
@@ -138,6 +155,7 @@ export const updatePlatformReport = signedInFn({ method: 'POST', description: 'U
   if (!item) throw new ZiteError('NOT_FOUND', 'Report not found');
   await reports.update({ id: item.id, record: { status: data.status, decision: data.decision ?? item.decision ?? null, assignedReviewerUserId: context.user.id, resolvedAt: ['Resolved', 'Dismissed'].includes(data.status) ? new Date().toISOString() : null } });
   await zite.moderationAndAudit.create({ record: { targetType: 'Platform Report', targetId: item.id, caseType: 'Community Report', caseStatus: 'Actioned', reasonAndEvidence: item.category ?? '', decisionNotes: data.status + ': ' + (data.decision ?? 'Status updated'), reviewedBy: context.user.id } });
+  if (data.status !== item.status) await notifications.create({ record: { notificationTitle: 'Your INKREALM report was updated', notificationMessage: (item.reportReference ?? 'Your report') + ' is now ' + data.status + '.', recipientUserId: item.reporterUserId, notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + '/', read: false } });
   return { updated: true };
 });
 

@@ -482,8 +482,14 @@ export const issueAccountEnforcement = signedInFn({method:'POST',description:'Is
 
 export const submitAccountAppeal = signedInFn({method:'POST',description:'Submits an appeal against the signed-in user account restriction'}).validator(z.object({enforcementId:z.string(),explanation:z.string().trim().min(20).max(8000),evidence:z.string().max(8000).default('')})).handler(async({data,context})=>{
  const record=await zite.accountEnforcement.findOne({id:data.enforcementId});if(!record||record.targetUserId!==context.user.id||record.status!=='Active')throw new ZiteError('NOT_FOUND','Active enforcement record not found for this account');
- const appeal=await zite.accountAppeals.create({record:{appealReference:'APL-'+Date.now().toString(36).toUpperCase(),enforcementRecordId:record.id,appealingUserId:context.user.id,appealExplanation:data.explanation,evidenceNotes:data.evidence,assignedReviewerUserId:null,status:'Submitted',decisionExplanation:null,submittedAt:new Date().toISOString(),resolvedAt:null}});
- await zite.accountEnforcement.update({id:record.id,record:{appealStatus:'Submitted'}});return {submitted:true,reference:appeal.appealReference};
+ const existingAppeals=await zite.accountAppeals.findAll({filters:{enforcementRecordId:record.id,appealingUserId:context.user.id},limit:20});
+ if(existingAppeals.records.some(a=>['Submitted','Under Review','Awaiting Information'].includes(a.status??'')))throw new ZiteError('CONFLICT','An appeal for this restriction is already awaiting review.');
+ const appeal=await zite.accountAppeals.create({record:{appealReference:'APL-'+crypto.randomUUID().slice(0,8).toUpperCase(),enforcementRecordId:record.id,appealingUserId:context.user.id,appealExplanation:data.explanation,evidenceNotes:data.evidence,assignedReviewerUserId:null,status:'Submitted',decisionExplanation:null,submittedAt:new Date().toISOString(),resolvedAt:null}});
+ await zite.accountEnforcement.update({id:record.id,record:{appealStatus:'Submitted'}});
+ const {records:staff}=await zite.platformRoles.findAll({filters:{active:true},limit:1000});
+ const staffIds=[...new Set(staff.filter(r=>['Owner','Admin'].includes(r.role??'')).map(r=>r.userId).filter(Boolean))] as string[];
+ if(staffIds.length)await zite.platformNotifications.bulkCreate({records:staffIds.map(recipientUserId=>({notificationTitle:'New account appeal',notificationMessage:'Appeal '+appeal.appealReference+' is awaiting authorized review.',recipientUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}))});
+ return {submitted:true,reference:appeal.appealReference};
 });
 
 export const listAccountAppeals = signedInFn({method:'GET',description:'Lists appeal cases for authorized platform administrators'}).handler(async({context})=>{
@@ -498,7 +504,7 @@ export const reviewAccountAppeal = signedInFn({method:'POST',description:'Review
 });
 
 export const listActiveAccountRestriction = signedInFn({method:'GET',description:'Returns the signed-in account active enforcement state for the restricted-access screen'}).handler(async({context})=>{
- const {records}=await zite.accountEnforcement.findAll({filters:{targetUserId:context.user.id,status:'Active'},sort:[{field:'startedAt',direction:'desc'}],limit:100});const now=Date.now();const current=records.find(r=>['Suspension','Temporary Ban','Permanent Ban'].includes(r.enforcementType??'')&&(r.enforcementType==='Permanent Ban'||!r.expiresAt||new Date(r.expiresAt).getTime()>now));return current?{restricted:true,id:current.id,type:current.enforcementType,reason:current.reason??'',category:current.violationCategory??'',issuedAt:current.startedAt??'',expiresAt:current.expiresAt??'',appealStatus:current.appealStatus??'None'}:{restricted:false};
+ const {records}=await zite.accountEnforcement.findAll({filters:{targetUserId:context.user.id,status:'Active'},sort:[{field:'startedAt',direction:'desc'}],limit:100});const now=Date.now();const current=records.find(r=>['Suspension','Temporary Ban','Permanent Ban'].includes(r.enforcementType??'')&&(r.enforcementType==='Permanent Ban'||!r.expiresAt||new Date(r.expiresAt).getTime()>now));if(!current)return {restricted:false};const {records:appeals}=await zite.accountAppeals.findAll({filters:{enforcementRecordId:current.id,appealingUserId:context.user.id},sort:[{field:'submittedAt',direction:'desc'}],limit:1});const appeal=appeals[0];return {restricted:true,id:current.id,type:current.enforcementType,reason:current.reason??'',category:current.violationCategory??'',issuedAt:current.startedAt??'',expiresAt:current.expiresAt??'',appealStatus:current.appealStatus??'None',appealReference:appeal?.appealReference??'',appealSubmittedAt:appeal?.submittedAt??''};
 });
 
 
