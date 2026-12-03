@@ -1,0 +1,16 @@
+import { useEffect, useState } from 'react';
+import { loginWithRedirect } from 'zitejs/auth';
+import { Bookmark, BookOpen, Trash2 } from 'lucide-react';
+import { listMyChapterBookmarks, toggleChapterBookmark } from '../lib/stories.functions';
+
+type Item = Awaited<ReturnType<typeof listMyChapterBookmarks>>[number];
+
+export default function ChapterBookmarkShelf({ user, onOpen }: { user: any; onOpen: (storyId: string, chapterId: string) => void }) {
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  const refresh = async () => setItems(await listMyChapterBookmarks());
+  useEffect(() => { if (!user) { setLoading(false); return; } refresh().catch(e => setMessage(e instanceof Error ? e.message : 'Bookmarks could not load')).finally(() => setLoading(false)); }, [user]);
+  if (!user) return <section className="rounded-2xl border bg-white p-7"><h1 className="text-2xl font-black">Chapter Bookmarks</h1><p className="mt-2 text-sm text-[#6d6278]">Sign in to save passages and chapters across devices.</p><button onClick={() => loginWithRedirect()} className="mt-4 rounded-xl bg-[#5D3FD3] px-5 py-3 font-bold text-white">Sign in / Join</button></section>;
+  return <section className="rounded-2xl border border-[#e4dacb] bg-white p-5 md:p-8"><p className="text-xs font-black uppercase tracking-widest text-[#8a785f]">Your reader shelf</p><h1 className="mt-1 text-3xl font-black">Chapter Bookmarks</h1><p className="mt-2 text-sm text-[#6d6278]">Saved chapter locations from published INKREALM stories.</p>{message&&<p role="status" className="mt-3 rounded-xl bg-[#f0e9fb] p-3 text-sm font-bold text-[#4c30b6]">{message}</p>}{loading?<p className="py-8">Loading bookmarks…</p>:items.length?<div className="mt-5 space-y-3">{items.map(item=><article key={item.bookmarkId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e4dacb] p-4"><div className="min-w-0"><p className="text-xs font-bold text-[#81758a]">{item.storyTitle} · {item.author}</p><h2 className="mt-1 font-extrabold">Chapter {item.chapterNumber}: {item.chapterTitle}</h2></div><div className="flex gap-2"><button onClick={()=>onOpen(item.storyId,item.chapterId)} className="rounded-xl bg-[#5D3FD3] px-4 py-2.5 text-sm font-extrabold text-white"><BookOpen size={16} className="mr-1 inline"/>Read</button><button aria-label="Remove bookmark" onClick={async()=>{try{await toggleChapterBookmark({data:{chapterId:item.chapterId}});await refresh();setMessage('Bookmark removed.');}catch(e){setMessage(e instanceof Error?e.message:'Could not remove bookmark.');}}} className="rounded-xl border border-red-200 px-3 py-2.5 text-red-700"><Trash2 size={16}/></button></div></article>)}</div>:<div className="mt-5 rounded-xl border border-dashed p-8 text-center"><Bookmark className="mx-auto text-[#5D3FD3]" size={32}/><h2 className="mt-2 font-black">Your bookmarks will live here</h2><p className="mt-1 text-sm text-[#81758a]">Open a chapter and choose Bookmark Chapter to save it.</p></div>}</section>;
+}

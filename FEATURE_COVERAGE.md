@@ -1,0 +1,79 @@
+# INKREALM — Feature Coverage & Build Roadmap
+
+This is the durable product checklist extracted from the supplied INKREALM notes and the two duplicate NOVARA reference documents. INKREALM remains the product name, brand, app, authentication system, and database. The NOVARA documents are feature inspiration/specification only; no NOVARA branding or separate app is being introduced.
+
+## Product principles
+- Reader and creator experiences share one account and one canonical story/chapter database.
+- Reader journeys: discover → read → bookmark/follow → discuss/review → return.
+- Creator journeys: plan → draft → revise → submit → publish → measure → engage.
+- Every visible action must be connected to a real operation or clearly disabled/marked unavailable.
+- No fabricated books, engagement metrics, wallet balances, earnings, payouts, contracts, or provider confirmations.
+- Keep the existing INKREALM hero artwork, parchment/purple/gold brand, responsive layout, and Light/Dark/System themes.
+- Monetization stays disabled until verified payment, legal, tax, and payout setup is complete.
+
+## Current INKREALM foundation (already present in app/database)
+- Public approved/published story catalogue and chapter reading.
+- Search across story title, author, synopsis, genres, and tags; reader ratings and reviews.
+- Story follows/library shelves; chapter reading progress and continue-reading.
+- Writer Studio, novel submissions, chapter drafts, review/approval/publishing workflow, series management.
+- Chapter revision snapshots and restore, author analytics, tasks and writing goals.
+- INKREALM Author Studio / StoryVault integration surface and private Story Bible, characters, world entities, timeline, plot threads, rules, research and continuity tools.
+- Guild Hall discussions/replies, notifications, invitations, help/support queue.
+- Protected Owner/Admin/Moderator roles, submission moderation, platform feature switches, branding controls and audit trail.
+- Existing database tables are reused; no parallel story engine or duplicate authentication was created.
+
+## Implemented in this update — validate before release
+- Explicit Sign out action in the account menu.
+- Chapter-level bookmarks stored in the existing Library and Follows table; private bookmark shelf and remove/read actions.
+- Published-chapter conversation using the existing Reviews and Comments table, with server-side published-content checks.
+- Catalogue filters that combine text search, actual genres, story status, and sort order.
+- Homepage shelves for most-read, top-rated, newest published stories and latest published-chapter activity.
+- Book cards expose real synopsis, tags, rating, chapter count and recorded opens.
+- Claims such as “trending this hour” were replaced with accurate “most read” wording because the current data does not contain a real hourly trend window.
+
+## Feature roadmap — build progressively on the same app
+
+### Reader discovery and reading
+- Personalised For You recommendations based on reader-selected genres and actual reading/follow behavior.
+- Weekly trending and rising-author rankings only after time-windowed view/follow events exist.
+- Genre hubs, fantasy-focused discovery, editor picks/featured stories backed by editorial fields, new releases and recently updated shelves.
+- Advanced filters: tags, language, completion, pacing, POV, protagonist traits and content notices where authors provide those fields.
+- Detailed story page: synopsis, author note, content notices, ratings/reviews, schedule, announcements, chapter list, similar stories.
+- Reader settings: typeface, size, line spacing, reading width, themes, full screen, optional auto-scroll and saved preferences.
+- Progress/history, chapter bookmarks, following/favorites/collections, offline reading after PWA/cache design and content rights review.
+- Chapter comments, replies, spoiler controls, reports, reviews and post-chapter feedback.
+
+### Creator and publishing
+- Author profile, creator-mode access, complete book workspace and cover/metadata editor.
+- Drafts, autosave status, word/character count, preview, revision history, chapter reorder, submission status and revision feedback.
+- Reliable chapter scheduling only after a supported scheduler/automation is tested.
+- Announcements, author Q&A, follower messages, comments/review response and reader engagement.
+- Writing helper is the existing StoryVault/INKREALM AI integration; do not rebuild it. AI assistance requires the connected provider and remains private until the author saves/chooses to use output.
+- Manuscript import with file validation, size limits, preview, encoding checks and explicit author confirmation.
+
+### Analytics and discovery ranking
+- Verified, deduplicated view events and defined unique-reader/retention methodology.
+- Daily/weekly/monthly story and chapter charts, completion/retention/drop-off, follower/favorite/review totals, posting-time insights.
+- Rising authors, genre/tag performance and ranking snapshots only from collected data; no fabricated analytics or inferred demographics.
+
+### Community and editorial
+- Reader clubs/guilds, contests with real rules and prize funding, polls/votes, Q&A/lives only when a suitable real-time service is connected.
+- Editorial submissions, revision requests, approvals, featured placement, genre management, reports, moderation action history and user safety tools.
+- Fiction news, adaptations with official/rumoured labels and sources, release calendar, announcements and editorial content.
+
+### Contracts and monetization (remain gated)
+- Versioned contract applications, editorial review, acceptance, change history and immutable accepted terms.
+- Wallet/credit ledger, free promotional credit rules, chapter unlocks, author earning calculations, refunds and withdrawal review.
+- Coin purchases, paid unlocks, ads, premium subscriptions, creator payouts, Stripe/PayPal and weekly payouts are OFF until provider credentials, Uganda/regional eligibility, tax/legal arrangements, fraud controls and end-to-end reconciliation are confirmed. Never represent promotional credits as cash earnings.
+
+### Platform operations and safety
+- Owner registry and first-owner claim using the configured owner secret; role separation for Reader, Author, Moderator, Admin and Owner.
+- Email sign-in, password recovery, MFA and transactional email verification in the actual account/provider configuration.
+- Copyright procedures, takedown/appeal flow, terms/privacy/community rules; independent age verification before any mature-content launch.
+- Account deletion execution, export/privacy controls, backup restoration drills, accessibility review, mobile/desktop QA, load/performance checks and security review.
+- Advanced catalogue search and import tools; audit all privileged changes.
+
+## Release/testing status
+- This checklist is a plan, not a claim that every item is live.
+- Before publishing each checkpoint: run the Zite type/build check, inspect endpoint errors, test Reader/Author/Moderator/Admin/Owner access separately, and click through on desktop and mobile.
+- External services, background scheduling, age verification, payments, payouts, live audio/video, offline/PWA caching and legal review require their own real setup and tests.
