@@ -175,7 +175,7 @@ export type ReaderProfilesRecordType = {
   accountEmail?: string;
   profilePicture?: ZiteAttachment[];
   bio?: string;
-  accountRole?: "Reader" | "Author" | "Moderator" | "Admin" | "Owner" | string;
+  accountRole?: "Reader" | "Author" | "Moderator" | "Admin" | "Owner" | "Editor" | string;
   /** "Ink Drops Balance". 0 decimal places, format: local (e.g. 1,000,000.50) */
   inkDropsBalance?: number;
   /** "Crowns Balance". 0 decimal places, format: local (e.g. 1,000,000.50) */
@@ -190,7 +190,7 @@ export type ReaderProfilesRecordInput = {
   accountEmail: string | null;
   profilePicture: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
   bio: string | null;
-  accountRole: "Reader" | "Author" | "Moderator" | "Admin" | "Owner" | string | null;
+  accountRole: "Reader" | "Author" | "Moderator" | "Admin" | "Owner" | "Editor" | string | null;
   inkDropsBalance: string | number | null;
   crownsBalance: string | number | null;
 };
@@ -318,7 +318,7 @@ export type PlatformRolesRecordType = {
   id: string;
   /** Primary field. "User ID" */
   userId?: string;
-  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | string;
+  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | string;
   scope?: string;
   active?: boolean;
   grantedByUserId?: string;
@@ -328,7 +328,7 @@ export type PlatformRolesRecordType = {
 /** What you may write when creating or updating a record in the "Platform Roles" table. */
 export type PlatformRolesRecordInput = {
   userId: string | null;
-  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | string | null;
+  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | string | null;
   scope: string | null;
   active: string | boolean | null;
   grantedByUserId: string | null;
@@ -341,7 +341,7 @@ export type PlatformInvitationsRecordType = {
   /** Primary field. "Invite Email" */
   inviteEmail?: string;
   inviteTokenHash?: string;
-  inviteRole?: "Reader" | "Author" | string;
+  inviteRole?: "Reader" | "Author" | "Moderator" | "Editor" | "Admin" | string;
   inviteStatus?: "Pending" | "Accepted" | "Revoked" | "Expired" | string;
   invitedByUserId?: string;
   /** "Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
@@ -355,7 +355,7 @@ export type PlatformInvitationsRecordType = {
 export type PlatformInvitationsRecordInput = {
   inviteEmail: string | null;
   inviteTokenHash: string | null;
-  inviteRole: "Reader" | "Author" | string | null;
+  inviteRole: "Reader" | "Author" | "Moderator" | "Editor" | "Admin" | string | null;
   inviteStatus: "Pending" | "Accepted" | "Revoked" | "Expired" | string | null;
   invitedByUserId: string | null;
   expiresAt: string | Date | null;
@@ -745,6 +745,101 @@ export type PlatformBrandingRecordInput = {
   updatedBy: string | null;
 };
 
+/** A record in the "Platform Announcements" table, as it is read back. */
+export type PlatformAnnouncementsRecordType = {
+  id: string;
+  /** Primary field. "Announcement Title" */
+  announcementTitle?: string;
+  announcementBody?: string;
+  audience?: "Everyone" | "Authors" | "Staff" | string;
+  status?: "Draft" | "Published" | "Archived" | string;
+  /** "Published At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  publishedAt?: string;
+  /** "Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  expiresAt?: string;
+  createdByUserId?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Announcements" table. */
+export type PlatformAnnouncementsRecordInput = {
+  announcementTitle: string | null;
+  announcementBody: string | null;
+  audience: "Everyone" | "Authors" | "Staff" | string | null;
+  status: "Draft" | "Published" | "Archived" | string | null;
+  publishedAt: string | Date | null;
+  expiresAt: string | Date | null;
+  createdByUserId: string | null;
+};
+
+/** A record in the "Account Enforcement" table, as it is read back. */
+export type AccountEnforcementRecordType = {
+  id: string;
+  /** Primary field. "Enforcement Case" */
+  enforcementCase?: string;
+  targetUserId?: string;
+  enforcementType?: "Warning" | "Suspension" | "Temporary Ban" | "Permanent Ban" | string;
+  reason?: string;
+  violationCategory?: string;
+  issuedByUserId?: string;
+  /** "Started At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  startedAt?: string;
+  /** "Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  expiresAt?: string;
+  status?: "Active" | "Expired" | "Reversed" | "Appealed" | string;
+  appealStatus?: "None" | "Submitted" | "Under Review" | "Approved" | "Rejected" | string;
+  /** "Duration Days". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  durationDays?: number;
+  relatedModerationCaseId?: string;
+};
+
+/** What you may write when creating or updating a record in the "Account Enforcement" table. */
+export type AccountEnforcementRecordInput = {
+  enforcementCase: string | null;
+  targetUserId: string | null;
+  enforcementType: "Warning" | "Suspension" | "Temporary Ban" | "Permanent Ban" | string | null;
+  reason: string | null;
+  violationCategory: string | null;
+  issuedByUserId: string | null;
+  startedAt: string | Date | null;
+  expiresAt: string | Date | null;
+  status: "Active" | "Expired" | "Reversed" | "Appealed" | string | null;
+  appealStatus: "None" | "Submitted" | "Under Review" | "Approved" | "Rejected" | string | null;
+  durationDays: string | number | null;
+  relatedModerationCaseId: string | null;
+};
+
+/** A record in the "Account Appeals" table, as it is read back. */
+export type AccountAppealsRecordType = {
+  id: string;
+  /** Primary field. "Appeal Reference" */
+  appealReference?: string;
+  enforcementRecordId?: string;
+  appealingUserId?: string;
+  appealExplanation?: string;
+  evidenceNotes?: string;
+  assignedReviewerUserId?: string;
+  status?: "Submitted" | "Under Review" | "Awaiting Information" | "Approved" | "Rejected" | "Closed" | string;
+  decisionExplanation?: string;
+  /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  submittedAt?: string;
+  /** "Resolved At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  resolvedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Account Appeals" table. */
+export type AccountAppealsRecordInput = {
+  appealReference: string | null;
+  enforcementRecordId: string | null;
+  appealingUserId: string | null;
+  appealExplanation: string | null;
+  evidenceNotes: string | null;
+  assignedReviewerUserId: string | null;
+  status: "Submitted" | "Under Review" | "Awaiting Information" | "Approved" | "Rejected" | "Closed" | string | null;
+  decisionExplanation: string | null;
+  submittedAt: string | Date | null;
+  resolvedAt: string | Date | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -780,6 +875,9 @@ export const zite = {
   authorSeries: createTableClient<AuthorSeriesRecordType, AuthorSeriesRecordInput>('AuthorSeries'), // "Author Series"
   authorFeatureFlags: createTableClient<AuthorFeatureFlagsRecordType, AuthorFeatureFlagsRecordInput>('AuthorFeatureFlags'), // "Author Feature Flags"
   platformBranding: createTableClient<PlatformBrandingRecordType, PlatformBrandingRecordInput>('PlatformBranding'), // "Platform Branding"
+  platformAnnouncements: createTableClient<PlatformAnnouncementsRecordType, PlatformAnnouncementsRecordInput>('PlatformAnnouncements'), // "Platform Announcements"
+  accountEnforcement: createTableClient<AccountEnforcementRecordType, AccountEnforcementRecordInput>('AccountEnforcement'), // "Account Enforcement"
+  accountAppeals: createTableClient<AccountAppealsRecordType, AccountAppealsRecordInput>('AccountAppeals'), // "Account Appeals"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

@@ -6,7 +6,7 @@ type Invite = Awaited<ReturnType<typeof listMyPlatformInvites>>[number];
 
 export default function InvitePanel({user}:{user:any}) {
   const [email,setEmail]=useState('');
-  const [role,setRole]=useState<'Reader'|'Author'>('Reader');
+  const [role,setRole]=useState<'Reader'|'Author'|'Moderator'|'Editor'|'Admin'>('Reader');
   const [rows,setRows]=useState<Invite[]>([]);
   const [token,setToken]=useState('');
   const [link,setLink]=useState('');
@@ -41,7 +41,7 @@ export default function InvitePanel({user}:{user:any}) {
     <h1 className="mt-1 text-3xl font-black">{token?'Accept your INKREALM invitation':'Invite readers and authors'}</h1>
     {token?<div className="mt-5 rounded-2xl bg-[#faf7f1] p-5"><p className="text-sm leading-6">This is a private, single-use invitation. Sign in with the same email address that received the invite, then accept to add your account to INKREALM.</p><button disabled={busy} onClick={accept} className="mt-4 rounded-xl bg-[#5D3FD3] px-5 py-3 font-extrabold text-white disabled:opacity-50">{busy?'Checking…':'Accept Invitation'}</button></div>:<form onSubmit={create} className="mt-5 grid gap-3 rounded-2xl bg-[#faf7f1] p-4 md:grid-cols-[minmax(0,1fr)_170px_auto] md:items-end">
       <div><label className="mb-1 block text-sm font-extrabold">Recipient email</label><input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="reader@example.com" className="w-full rounded-xl border bg-white p-3"/></div>
-      <div><label className="mb-1 block text-sm font-extrabold">Invite as</label><select value={role} onChange={e=>setRole(e.target.value as 'Reader'|'Author')} className="w-full rounded-xl border bg-white p-3"><option value="Reader">Reader</option><option value="Author">Author</option></select></div>
+      <div><label className="mb-1 block text-sm font-extrabold">Invite as</label><select value={role} onChange={e=>setRole(e.target.value as typeof role)} className="w-full rounded-xl border bg-white p-3"><option value="Reader">Reader</option><option value="Author">Author</option><option value="Editor">Editor (staff)</option><option value="Moderator">Moderator (staff)</option><option value="Admin">Administrator (Owner invitation only)</option></select></div>
       <button disabled={busy||!email.trim()} className="rounded-xl bg-[#5D3FD3] px-5 py-3 font-extrabold text-white disabled:opacity-50">{busy?'Creating…':'Send Invite'}</button>
     </form>}
     {message&&<div role="status" className="mt-4 rounded-xl bg-[#f0e9fb] p-4 text-sm font-bold text-[#4c30b6]">{message}</div>}

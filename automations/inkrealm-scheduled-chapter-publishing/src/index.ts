@@ -5,11 +5,25 @@ export default createAutomation({
   description: 'Publishes INKREALM chapters that authors scheduled after moderation approval',
   on: { type: 'schedule', frequency: 'minutely', interval: 5, timezone: 'UTC' },
   run: async ({ step }) => {
+    const { records: activeRestrictions } = await zite.accountEnforcement.findAll({ filters: { status: 'Active' }, limit: 2000 });
+    const now = Date.now();
+    let restored = 0;
+    for (const restriction of activeRestrictions) {
+      if (restriction.enforcementType === 'Permanent Ban' || !restriction.expiresAt || new Date(restriction.expiresAt).getTime() > now) continue;
+      await step.run('expire-enforcement-' + restriction.id, async () => {
+        const latest = await zite.accountEnforcement.findOne({ id: restriction.id });
+        if (!latest || latest.status !== 'Active' || !latest.expiresAt || new Date(latest.expiresAt).getTime() > Date.now()) return;
+        await zite.accountEnforcement.update({ id: latest.id, record: { status: 'Expired' } });
+        await zite.platformNotifications.create({ record: { notificationTitle: 'Account restriction expired', notificationMessage: 'Your INKREALM account restriction has expired. Access restoration is now eligible, provided no other active restriction applies.', recipientUserId: latest.targetUserId, notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + '/', read: false } });
+        await zite.moderationAndAudit.create({ record: { targetType: 'Account Enforcement', targetId: latest.id, caseType: 'Security', caseStatus: 'Actioned', reasonAndEvidence: 'Time-limited account enforcement expired automatically.', decisionNotes: 'Restriction status set to Expired by scheduled system process.', reviewedBy: 'INKREALM system automation' } });
+        return { expired: true };
+      });
+      restored++;
+    }
     const { records } = await zite.chapters.findAll({
       filters: { publicationStatus: 'Scheduled' },
       limit: 2000,
     });
-    const now = Date.now();
     let published = 0;
     for (const chapter of records) {
       const scheduledAt = chapter.scheduledPublishAt;
@@ -26,6 +40,6 @@ export default createAutomation({
       });
       published++;
     }
-    return { checked: records.length, published };
+    return { checked: records.length, published, enforcementChecked: activeRestrictions.length, restrictionsExpired: restored };
   },
 });

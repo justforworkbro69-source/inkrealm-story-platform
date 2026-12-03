@@ -539,6 +539,11 @@
                   "value": "i1VS",
                   "label": "Owner",
                   "color": "red"
+                },
+                {
+                  "value": "rggo",
+                  "label": "Editor",
+                  "color": "pink"
                 }
               ],
               "disableColors": false
@@ -1197,6 +1202,11 @@
                   "value": "pWgN",
                   "label": "Reader",
                   "color": "red"
+                },
+                {
+                  "value": "jJnj",
+                  "label": "Editor",
+                  "color": "pink"
                 }
               ],
               "disableColors": false
@@ -1281,6 +1291,21 @@
                 {
                   "value": "2Hoc",
                   "label": "Author",
+                  "color": "orange"
+                },
+                {
+                  "value": "5TFU",
+                  "label": "Moderator",
+                  "color": "blue"
+                },
+                {
+                  "value": "cwiD",
+                  "label": "Editor",
+                  "color": "pink"
+                },
+                {
+                  "value": "2Fcu",
+                  "label": "Admin",
                   "color": "orange"
                 }
               ],
@@ -2930,6 +2955,473 @@
             "name": "Updated By",
             "type": "single_line_text",
             "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcieG3GYjBG",
+      "sdkName": "platformAnnouncements",
+      "name": "Platform Announcements",
+      "primaryFieldId": "fs55qejNG5P",
+      "fields": [
+        {
+          "id": "fs55qejNG5P",
+          "sdkName": "announcementTitle",
+          "definition": {
+            "name": "Announcement Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffWLHaWoBTy",
+          "sdkName": "announcementBody",
+          "definition": {
+            "name": "Announcement Body",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fv2NJ7fLjkG",
+          "sdkName": "audience",
+          "definition": {
+            "name": "Audience",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "qpWF",
+                  "label": "Everyone",
+                  "color": "blue"
+                },
+                {
+                  "value": "pw8N",
+                  "label": "Authors",
+                  "color": "purple"
+                },
+                {
+                  "value": "dYAh",
+                  "label": "Staff",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fbMhrd1UQ2G",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "a4XQ",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "omj3",
+                  "label": "Published",
+                  "color": "green"
+                },
+                {
+                  "value": "tYY5",
+                  "label": "Archived",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "feMD98P8S9o",
+          "sdkName": "publishedAt",
+          "definition": {
+            "name": "Published At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f6Ao3TnhxSB",
+          "sdkName": "expiresAt",
+          "definition": {
+            "name": "Expires At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fbZwEWpyJnr",
+          "sdkName": "createdByUserId",
+          "definition": {
+            "name": "Created By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tijTT569gnP",
+      "sdkName": "accountEnforcement",
+      "name": "Account Enforcement",
+      "primaryFieldId": "fpLN6pAH9J4",
+      "fields": [
+        {
+          "id": "fpLN6pAH9J4",
+          "sdkName": "enforcementCase",
+          "definition": {
+            "name": "Enforcement Case",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foVN3NUE6Gm",
+          "sdkName": "targetUserId",
+          "definition": {
+            "name": "Target User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdv3hmmyHf3",
+          "sdkName": "enforcementType",
+          "definition": {
+            "name": "Enforcement Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6kxa",
+                  "label": "Warning",
+                  "color": "yellow"
+                },
+                {
+                  "value": "eLws",
+                  "label": "Suspension",
+                  "color": "orange"
+                },
+                {
+                  "value": "ayz6",
+                  "label": "Temporary Ban",
+                  "color": "red"
+                },
+                {
+                  "value": "7wfi",
+                  "label": "Permanent Ban",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fieLyRmh2VU",
+          "sdkName": "reason",
+          "definition": {
+            "name": "Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frgEVhsp1Qp",
+          "sdkName": "violationCategory",
+          "definition": {
+            "name": "Violation Category",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4N1e68bAgv",
+          "sdkName": "issuedByUserId",
+          "definition": {
+            "name": "Issued By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiMFFqyRUas",
+          "sdkName": "startedAt",
+          "definition": {
+            "name": "Started At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f8wJAHwSs91",
+          "sdkName": "expiresAt",
+          "definition": {
+            "name": "Expires At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fugPRUYUF4Q",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "1TFK",
+                  "label": "Active",
+                  "color": "red"
+                },
+                {
+                  "value": "rb2w",
+                  "label": "Expired",
+                  "color": "gray"
+                },
+                {
+                  "value": "re9q",
+                  "label": "Reversed",
+                  "color": "green"
+                },
+                {
+                  "value": "rqEv",
+                  "label": "Appealed",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjFDjarpTsj",
+          "sdkName": "appealStatus",
+          "definition": {
+            "name": "Appeal Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bz7z",
+                  "label": "None",
+                  "color": "gray"
+                },
+                {
+                  "value": "einq",
+                  "label": "Submitted",
+                  "color": "orange"
+                },
+                {
+                  "value": "jaqo",
+                  "label": "Under Review",
+                  "color": "blue"
+                },
+                {
+                  "value": "sLde",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "9d7R",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f5tnzbdHJcA",
+          "sdkName": "durationDays",
+          "definition": {
+            "name": "Duration Days",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f8VTMnoFcZc",
+          "sdkName": "relatedModerationCaseId",
+          "definition": {
+            "name": "Related Moderation Case ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tpiMJWhKAua",
+      "sdkName": "accountAppeals",
+      "name": "Account Appeals",
+      "primaryFieldId": "fpjmsN7zYh6",
+      "fields": [
+        {
+          "id": "fpjmsN7zYh6",
+          "sdkName": "appealReference",
+          "definition": {
+            "name": "Appeal Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4j5ffC5kms",
+          "sdkName": "enforcementRecordId",
+          "definition": {
+            "name": "Enforcement Record ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpaDbr8ZPTo",
+          "sdkName": "appealingUserId",
+          "definition": {
+            "name": "Appealing User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fi4rQhvP1Ei",
+          "sdkName": "appealExplanation",
+          "definition": {
+            "name": "Appeal Explanation",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7GnVR2LEzt",
+          "sdkName": "evidenceNotes",
+          "definition": {
+            "name": "Evidence Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fimRVHPmkuk",
+          "sdkName": "assignedReviewerUserId",
+          "definition": {
+            "name": "Assigned Reviewer User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3zKiJxYV7d",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "iq98",
+                  "label": "Submitted",
+                  "color": "orange"
+                },
+                {
+                  "value": "sHtk",
+                  "label": "Under Review",
+                  "color": "blue"
+                },
+                {
+                  "value": "fuU3",
+                  "label": "Awaiting Information",
+                  "color": "yellow"
+                },
+                {
+                  "value": "gG3d",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "uJ8p",
+                  "label": "Rejected",
+                  "color": "red"
+                },
+                {
+                  "value": "tEHD",
+                  "label": "Closed",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fabucNZ8gh6",
+          "sdkName": "decisionExplanation",
+          "definition": {
+            "name": "Decision Explanation",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1hmYv3nd2B",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fd4dtedyPNo",
+          "sdkName": "resolvedAt",
+          "definition": {
+            "name": "Resolved At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
           }
         }
       ]

@@ -17,7 +17,7 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Story follows/library shelves; chapter reading progress and continue-reading.
 - Writer Studio, novel submissions, chapter drafts, review/approval/publishing workflow, series management.
 - Chapter revision snapshots and restore, author analytics, tasks and writing goals.
-- The navigation button for the standalone StoryVault destination must be labeled exactly “INKREALM Story Vault (Author Studio)”; it opens https://vnlupx8djb.zite.so in the same tab. The retired INKREALM-native Author Studio panel is removed. This button label does not recreate that native panel; StoryVault remains the separate external writing/canon workspace.
+- INKREALM Writer Studio and public publishing are native to the INKREALM app and use its shared account and canonical Stories/Chapters tables. The separately connected StoryVault writing/AI workspace remains an external integration destination; it does not replace native publishing.
 - Guild Hall discussions/replies, notifications, invitations, help/support queue.
 - Protected Owner/Admin/Moderator roles, submission moderation, platform feature switches, branding controls and audit trail.
 - Existing database tables are reused; no parallel story engine or duplicate authentication was created.
@@ -72,11 +72,22 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Coin purchases, paid unlocks, ads, premium subscriptions, creator payouts, Stripe/PayPal and weekly payouts are OFF until provider credentials, Uganda/regional eligibility, tax/legal arrangements, fraud controls and end-to-end reconciliation are confirmed. Never represent promotional credits as cash earnings.
 
 ### Platform operations and safety
-- Owner registry and first-owner claim using the configured owner secret; role separation for Reader, Author, Moderator, Admin and Owner.
+- Owner registry and first-owner claim using the configured owner secret; strict role hierarchy: Owner → Admin → Moderator → Editor → Author → Reader.
 - Email sign-in, password recovery, MFA and transactional email verification in the actual account/provider configuration.
 - Copyright procedures, takedown/appeal flow, terms/privacy/community rules; independent age verification before any mature-content launch.
 - Account deletion execution, export/privacy controls, backup restoration drills, accessibility review, mobile/desktop QA, load/performance checks and security review.
 - Advanced catalogue search and import tools; audit all privileged changes.
+
+## Implemented in the responsive discovery + administration checkpoint
+- Public story catalogue increased from a small first-page cap and is refreshed as the reader searches, so recently published stories are discoverable without a full browser restart.
+- Homepage search now displays live matching catalogue results directly instead of leaving readers on unchanged shelves.
+- Homepage shelves use horizontal swipe/scroll rows on desktop and phones. Added Fresh Stories and Upcoming Releases, with upcoming items derived only from approved scheduled chapter timestamps on published novels.
+- Mobile gets a dedicated horizontal quick-navigation strip; desktop retains the full collapsible navigation.
+- Added a separate `/admin` full-width administration route with live story-performance bars/table, public catalogue shortcuts, hierarchy-sorted account management, role appointment/removal controls, announcements, enforcement and appeals sections.
+- Added Platform Announcements, Account Enforcement and Account Appeals database tables; Editor role support and staff invitation roles. Owner/Admin-only announcement publishing appears in the public or role-filtered in-app announcement strip.
+- Added warning/suspension/temporary/permanent enforcement records, role-target safeguards, reason/category/audit logging, restricted-account notice with live expiry display and appeal form, administrator appeal review/reinstatement, and server-side account restriction checks across signed-in app endpoints (appeal submission and restriction lookup remain accessible).
+- Existing five-minute publishing automation now also expires time-limited enforcement records, notifies affected accounts and records expiry in the audit log. Zite scheduled automation entitlement must be active for the background expiry notification/audit job; the API guard checks the timestamp directly so access becomes eligible at expiry even if the job is delayed.
+- Metrics are based on recorded story/chapter opens and stored ratings; no unique-reader, hourly-trending, or fabricated chart data is presented.
 
 ## Release/testing status
 - This checklist is a plan, not a claim that every item is live.
