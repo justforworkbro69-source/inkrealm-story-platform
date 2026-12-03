@@ -493,3 +493,138 @@ html.dark[data-theme="system"] .inkrealm-app > footer {
   border-color: hsl(var(--border)) !important;
   color: hsl(var(--muted-foreground)) !important;
 }
+
+/* APPROVED INKREALM BRAND PALETTE — midnight violet, royal purple and antique gold.
+   This final layer intentionally unifies reader, author and owner interfaces. */
+html[data-theme="light"],
+html[data-theme="system"]:not(.dark) {
+  color-scheme: light;
+  --background: 42 24% 95%;          /* soft parchment ivory */
+  --foreground: 250 20% 17%;         /* ink charcoal */
+  --card: 40 24% 98%;
+  --card-foreground: 250 20% 17%;
+  --popover: 40 24% 98%;
+  --popover-foreground: 250 20% 17%;
+  --muted: 40 17% 91%;
+  --muted-foreground: 245 8% 45%;
+  --border: 39 13% 83%;
+  --input: 39 13% 83%;
+  --primary: 258 52% 48%;            /* royal violet */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 264 42% 91%;
+  --secondary-foreground: 258 38% 29%;
+  --accent: 42 63% 87%;              /* soft gold wash */
+  --accent-foreground: 30 50% 25%;
+  --ring: 258 52% 48%;
+  --destructive: 0 58% 49%;
+  --sidebar-background: 40 22% 93%;
+  --sidebar-foreground: 250 20% 20%;
+  --sidebar-primary: 258 52% 48%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 264 42% 91%;
+  --sidebar-accent-foreground: 258 38% 29%;
+  --sidebar-border: 39 13% 83%;
+  --sidebar-ring: 258 52% 48%;
+  --inkrealm-gold: #bd9140;
+  --inkrealm-violet: #7050c8;
+  --inkrealm-purple: #5635a8;
+}
+html[data-theme="dark"],
+html.dark[data-theme="system"] {
+  color-scheme: dark;
+  --background: 243 35% 7%;          /* midnight purple-black */
+  --foreground: 42 25% 95%;
+  --card: 244 30% 12%;
+  --card-foreground: 42 25% 95%;
+  --popover: 244 30% 13%;
+  --popover-foreground: 42 25% 95%;
+  --muted: 245 25% 16%;
+  --muted-foreground: 250 12% 72%;
+  --border: 252 24% 25%;
+  --input: 252 24% 25%;
+  --primary: 258 76% 68%;            /* luminous violet */
+  --primary-foreground: 250 35% 10%;
+  --secondary: 258 34% 24%;
+  --secondary-foreground: 260 35% 94%;
+  --accent: 43 58% 26%;
+  --accent-foreground: 43 75% 86%;
+  --ring: 258 76% 68%;
+  --destructive: 0 66% 62%;
+  --sidebar-background: 245 34% 9%;
+  --sidebar-foreground: 42 25% 94%;
+  --sidebar-primary: 258 76% 68%;
+  --sidebar-primary-foreground: 250 35% 10%;
+  --sidebar-accent: 258 34% 21%;
+  --sidebar-accent-foreground: 260 35% 94%;
+  --sidebar-border: 252 24% 25%;
+  --sidebar-ring: 258 76% 68%;
+  --inkrealm-gold: #e8bd65;
+  --inkrealm-violet: #a18af0;
+  --inkrealm-purple: #7651d2;
+}
+html[data-theme="light"], html[data-theme="system"]:not(.dark) {
+  --inkrealm-crimson: #8d65c9;
+  --inkrealm-amber: #bd9140;
+  --inkrealm-jade: #658f78;
+  --inkrealm-blue: #7185bd;
+  --inkrealm-teal: #648f91;
+  --inkrealm-rose: #a17bbd;
+  --inkrealm-coral: #b98570;
+}
+html[data-theme="dark"], html.dark[data-theme="system"] {
+  --inkrealm-crimson: #a18af0;
+  --inkrealm-amber: #e8bd65;
+  --inkrealm-jade: #79b99a;
+  --inkrealm-blue: #7ca9ef;
+  --inkrealm-teal: #72c2bc;
+  --inkrealm-rose: #c39be8;
+  --inkrealm-coral: #e3a17e;
+}
+/* Consistent gold details and violet selection, matching the approved reference. */
+.inkrealm-app, .inkrealm-admin {
+  --brand-gold: var(--inkrealm-gold);
+  --brand-violet: var(--inkrealm-violet);
+  --brand-purple: var(--inkrealm-purple);
+}
+.inkrealm-app a:hover, .inkrealm-admin a:hover { color: var(--inkrealm-gold); }
+.inkrealm-app button:focus-visible, .inkrealm-admin button:focus-visible,
+.inkrealm-app a:focus-visible, .inkrealm-admin a:focus-visible,
+.inkrealm-app input:focus-visible, .inkrealm-admin input:focus-visible,
+.inkrealm-app textarea:focus-visible, .inkrealm-admin textarea:focus-visible,
+.inkrealm-app select:focus-visible, .inkrealm-admin select:focus-visible {
+  outline-color: var(--inkrealm-violet) !important;
+}
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app,
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin {
+  background: #0d0a1c;
+  color: #f5f0ff;
+}
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app header,
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app aside,
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin header,
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin aside {
+  background-color: #100d24 !important;
+  border-color: #382b5e !important;
+}
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app [class*="bg-white"],
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app [class*="bg-stone-50"],
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin [class*="bg-white"] {
+  background-color: #1b1632 !important;
+  color: #f5f0ff !important;
+}
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app [class*="border-"],
+:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin [class*="border-"] {
+  border-color: #382b5e;
+}
+.inkrealm-app .inkrealm-home-hero {
+  background: linear-gradient(112deg, #100b29 0%, #1b1240 52%, #38205f 100%) !important;
+  border-color: #5b4388 !important;
+}
+.inkrealm-app .inkrealm-metric-card {
+  background: linear-gradient(135deg, #211743, #17122f) !important;
+  border-color: #45336f !important;
+}
+.inkrealm-app .inkrealm-metric-violet { --metric-accent: #a18af0; }
+.inkrealm-app .inkrealm-metric-gold { --metric-accent: #e8bd65; }
+.inkrealm-app .inkrealm-metric-blue { --metric-accent: #819ef0; }
+.inkrealm-app .inkrealm-metric-teal { --metric-accent: #79b99a; }
