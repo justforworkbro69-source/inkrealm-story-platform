@@ -159,3 +159,61 @@ export const submitChapterForReview = signedInFn({
   }});
   return { submitted:true };
 });
+
+export const addStoryToLibrary = signedInFn({
+  method: 'POST',
+  description: 'Follows and saves a published story to the reader library',
+}).validator(z.object({ storyId:z.string(), category:z.enum(['Following','Favorites','Reading List','Completed']).default('Following') }))
+.handler(async ({ data, context }) => {
+  const story=await zite.stories.findOne({id:data.storyId});
+  if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','This story is not publicly available');
+  const result=await zite.libraryAndFollows.bulkCreate({records:[{
+    readerId:context.user.id,targetType:'Story',targetId:data.storyId,listCategory:data.category,
+  }],matchOn:['readerId','targetType','targetId','listCategory']});
+  return {saved:result.success};
+});
+
+export const listMyLibrary = signedInFn({
+  method:'GET',
+  description:'Lists published stories saved by the signed-in reader',
+}).handler(async ({context})=>{
+  const {records:items}=await zite.libraryAndFollows.findAll({filters:{readerId:context.user.id,targetType:'Story'},limit:1000});
+  const savedIds=[...new Set(items.map(i=>i.targetId).filter((id):id is string=>Boolean(id)))];
+  if(!savedIds.length)return [];
+  const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
+  const saved=new Set(savedIds);
+  return stories.filter(s=>saved.has(s.id)).map(s=>({
+    id:s.id,title:s.storyTitle??'Untitled',author:s.author??'INKREALM Author',
+    synopsis:s.synopsis??'',genres:s.genres??[],tags:s.tags??[],rating:s.rating??0,
+    chapterCount:s.chapterCount??0,opens:s.totalChapterOpens??0,cover:s.coverImage?.[0]?.url??null,
+    status:s.publicationType??'Ongoing',
+  }));
+});
+
+export const saveReaderProgress = signedInFn({
+  method:'POST',
+  description:'Saves the signed-in reader position in a published chapter',
+}).validator(z.object({chapterId:z.string(),position:z.number().int().min(0).max(100000000).default(0)}))
+.handler(async ({data,context})=>{
+  const chapter=await zite.chapters.findOne({id:data.chapterId});
+  if(!chapter||chapter.publicationStatus!=='Published')throw new ZiteError('NOT_FOUND','No published chapter found');
+  const story=await zite.stories.findOne({id:chapter.storyId??''});
+  if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','No published story found');
+  await zite.readingProgress.bulkCreate({records:[{
+    readerId:context.user.id,storyId:story.id,chapterId:chapter.id,lastReadingPosition:data.position,
+  }],matchOn:['readerId','storyId']});
+  return {saved:true,storyId:story.id,chapterId:chapter.id};
+});
+
+export const saveMyProfile = signedInFn({
+  method:'POST',
+  description:'Updates the signed-in user profile name and picture',
+}).validator(z.object({
+  firstName:z.string().trim().max(80).optional(),
+  lastName:z.string().trim().max(80).optional(),
+  image:z.string().url().optional(),
+}))
+.handler(async ({data,context})=>{
+  await zite.auth.updateUserProfile(context.user.id,data);
+  return {saved:true};
+});
