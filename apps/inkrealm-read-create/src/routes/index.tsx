@@ -49,7 +49,7 @@ const creatorLinks = [
   { label: 'Story Atlas', icon: Sparkles, key: 'atlas' },
 ];
 // Set this only after the owner supplies the real published StoryVault site URL.
-const STORYVAULT_PUBLISHED_URL = '';
+const STORYVAULT_PUBLISHED_URL = 'https://vnlupx8djb.zite.so';
 const accountLinks = [
   { label: 'My Profile', icon: UserRound, key: 'profile' },
   { label: 'Invite People', icon: Users, key: 'invites' },

@@ -17,7 +17,7 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Story follows/library shelves; chapter reading progress and continue-reading.
 - Writer Studio, novel submissions, chapter drafts, review/approval/publishing workflow, series management.
 - Chapter revision snapshots and restore, author analytics, tasks and writing goals.
-- INKREALM Author Studio / StoryVault integration surface and private Story Bible, characters, world entities, timeline, plot threads, rules, research and continuity tools.
+- Story Vault is the sole navigation name for the standalone StoryVault destination; it opens https://vnlupx8djb.zite.so in the same tab. The retired INKREALM-native Author Studio panel is removed; do not restore or label any tab/menu item Author Studio. Story Vault owns its external writing/canon workspace.
 - Guild Hall discussions/replies, notifications, invitations, help/support queue.
 - Protected Owner/Admin/Moderator roles, submission moderation, platform feature switches, branding controls and audit trail.
 - Existing database tables are reused; no parallel story engine or duplicate authentication was created.
