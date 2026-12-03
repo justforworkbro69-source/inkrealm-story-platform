@@ -1104,6 +1104,97 @@
           }
         }
       ]
+    },
+    {
+      "id": "t2fHWUHfjau",
+      "sdkName": "platformRoles",
+      "name": "Platform Roles",
+      "primaryFieldId": "fodqD2qE7af",
+      "fields": [
+        {
+          "id": "fodqD2qE7af",
+          "sdkName": "userId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6gMzEJGTkz",
+          "sdkName": "role",
+          "definition": {
+            "name": "Role",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "46PP",
+                  "label": "Owner",
+                  "color": "purple"
+                },
+                {
+                  "value": "m7Ja",
+                  "label": "Admin",
+                  "color": "orange"
+                },
+                {
+                  "value": "8dra",
+                  "label": "Moderator",
+                  "color": "blue"
+                },
+                {
+                  "value": "1Gkv",
+                  "label": "Author",
+                  "color": "gray"
+                },
+                {
+                  "value": "pWgN",
+                  "label": "Reader",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f23CkNJFb4Z",
+          "sdkName": "scope",
+          "definition": {
+            "name": "Scope",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwkb4fWmE1B",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "ft9cDgqCP4A",
+          "sdkName": "grantedByUserId",
+          "definition": {
+            "name": "Granted By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdNFKNTjeXS",
+          "sdkName": "grantNotes",
+          "definition": {
+            "name": "Grant Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }

@@ -217,3 +217,113 @@ export const saveMyProfile = signedInFn({
   await zite.auth.updateUserProfile(context.user.id,data);
   return {saved:true};
 });
+
+async function requirePlatformRole(userId:string,allowed:string[]) {
+ const {records}=await zite.platformRoles.findAll({filters:{userId,active:true},limit:50});
+ const roles=records.map(r=>r.role??'');
+ if(!roles.some(role=>allowed.includes(role)))throw new ZiteError('FORBIDDEN','You do not have permission to perform this moderation action');
+ return roles.includes('Owner')?'Owner':roles.includes('Admin')?'Admin':'Moderator';
+}
+
+export const claimPlatformOwner = signedInFn({
+ method:'POST',
+ description:'Claims the protected owner role for the configured platform owner',
+}).handler(async ({context})=>{
+ const ownerEmail=process.env.ZITE_INKREALM_OWNER_EMAIL;
+ if(!ownerEmail||!context.user.email||context.user.email.toLowerCase()!==ownerEmail.trim().toLowerCase())
+   throw new ZiteError('FORBIDDEN','Owner email is not configured for this account. The workspace owner must set the ZITE_INKREALM_OWNER_EMAIL secret.');
+ const {records}=await zite.platformRoles.findAll({filters:{role:'Owner',active:true},limit:10});
+ if(records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','A platform owner is already assigned. Owner transfer requires a separate protected process.');
+ if(!records.some(r=>r.userId===context.user.id))await zite.platformRoles.create({record:{
+   userId:context.user.id,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Initial owner bootstrap verified against configured owner email.',
+ }});
+ return {owner:true};
+});
+
+export const getMyPlatformRole = signedInFn({
+ method:'GET',
+ description:'Returns the signed-in user platform role',
+}).handler(async ({context})=>{
+ const {records}=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});
+ return records.map(r=>r.role??'Reader');
+});
+
+export const listModerationQueue = signedInFn({
+ method:'GET',
+ description:'Lists pending story and chapter submissions for authorized reviewers',
+}).handler(async ({context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);
+ const {records}=await zite.moderationAndAudit.findAll({filters:{caseStatus:'Open',caseType:'Story Submission'},sort:[{field:'createdAt',direction:'asc'}],limit:100});
+ const rows:Array<{caseId:string;targetType:'Story'|'Chapter';targetId:string;title:string;content:string;status:string;author:string;createdAt:string}>=[];
+ for(const item of records){
+  if(item.targetType==='Story'&&item.targetId){
+   const story=await zite.stories.findOne({id:item.targetId});
+   if(story)rows.push({caseId:item.id,targetType:'Story',targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:item.createdAt??''});
+  }else if(item.targetType==='Chapter'&&item.targetId){
+   const chapter=await zite.chapters.findOne({id:item.targetId});
+   if(chapter)rows.push({caseId:item.id,targetType:'Chapter',targetId:chapter.id,title:chapter.chapterTitle??'Chapter',content:chapter.chapterBody??'',status:chapter.publicationStatus??'Submitted',author:chapter.authorId??'',createdAt:item.createdAt??''});
+  }
+ }
+ return rows;
+});
+
+export const reviewSubmission = signedInFn({
+ method:'POST',
+ description:'Approves or rejects a pending story or chapter submission',
+}).validator(z.object({caseId:z.string(),decision:z.enum(['Approve','Reject']),notes:z.string().trim().min(3).max(2000)}))
+.handler(async ({data,context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);
+ const item=await zite.moderationAndAudit.findOne({id:data.caseId});
+ if(!item||item.caseStatus!=='Open'||item.caseType!=='Story Submission')throw new ZiteError('NOT_FOUND','Pending submission case not found');
+ if(item.targetType==='Story'&&item.targetId){
+  const story=await zite.stories.findOne({id:item.targetId});
+  if(!story||story.storyStatus!=='Submitted')throw new ZiteError('CONFLICT','This story is no longer pending review');
+  await zite.stories.update({id:story.id,record:{storyStatus:data.decision==='Approve'?'Approved':'Rejected'}});
+ }else if(item.targetType==='Chapter'&&item.targetId){
+  const chapter=await zite.chapters.findOne({id:item.targetId});
+  if(!chapter||chapter.publicationStatus!=='Submitted')throw new ZiteError('CONFLICT','This chapter is no longer pending review');
+  await zite.chapters.update({id:chapter.id,record:{publicationStatus:data.decision==='Approve'?'Approved':'Draft'}});
+ }else throw new ZiteError('BAD_REQUEST','Unsupported moderation target');
+ await zite.moderationAndAudit.update({id:item.id,record:{caseStatus:'Actioned',decisionNotes:data.decision+': '+data.notes,reviewedBy:context.user.id}});
+ return {reviewed:true,decision:data.decision};
+});
+
+export const publishApprovedStory = signedInFn({
+ method:'POST',
+ description:'Publishes a story after moderation has approved it',
+}).validator(z.object({storyId:z.string()}))
+.handler(async ({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story found');
+ if(story.storyStatus!=='Approved')throw new ZiteError('CONFLICT','This story must be approved by moderation before publication');
+ await zite.stories.update({id:story.id,record:{storyStatus:'Published'}});
+ return {published:true};
+});
+
+export const publishApprovedChapter = signedInFn({
+ method:'POST',
+ description:'Publishes an approved chapter of the author’s published story',
+}).validator(z.object({chapterId:z.string()}))
+.handler(async ({data,context})=>{
+ const chapter=await zite.chapters.findOne({id:data.chapterId});
+ if(!chapter||chapter.authorId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned chapter found');
+ const story=await zite.stories.findOne({id:chapter.storyId??''});
+ if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Published')throw new ZiteError('FORBIDDEN','Publish the approved story first');
+ if(chapter.publicationStatus!=='Approved')throw new ZiteError('CONFLICT','This chapter must be approved before publication');
+ await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Published',publishedAt:new Date().toISOString()}});
+ const {records}=await zite.chapters.findAll({filters:{storyId:story.id,publicationStatus:'Published'},limit:2000});
+ await zite.stories.update({id:story.id,record:{chapterCount:records.length+1}});
+ return {published:true};
+});
+
+export const grantPlatformRole = signedInFn({
+ method:'POST',
+ description:'Lets the protected owner assign a non-owner platform role',
+}).validator(z.object({userId:z.string(),role:z.enum(['Admin','Moderator','Author','Reader']),notes:z.string().trim().min(3).max(1000)}))
+.handler(async ({data,context})=>{
+ await requirePlatformRole(context.user.id,['Owner']);
+ const {records:targetRoles}=await zite.platformRoles.findAll({filters:{userId:data.userId,active:true},limit:20});
+ if(targetRoles.some(r=>r.role==='Owner'))throw new ZiteError('FORBIDDEN','The protected Owner role cannot be changed through ordinary role assignment');
+ await zite.platformRoles.bulkCreate({records:[{userId:data.userId,role:data.role,scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:data.notes}],matchOn:['userId','scope']});
+ return {granted:true};
+});

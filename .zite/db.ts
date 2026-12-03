@@ -305,6 +305,28 @@ export type ModerationAndAuditRecordInput = {
   reviewedBy: string | null;
 };
 
+/** A record in the "Platform Roles" table, as it is read back. */
+export type PlatformRolesRecordType = {
+  id: string;
+  /** Primary field. "User ID" */
+  userId?: string;
+  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | string;
+  scope?: string;
+  active?: boolean;
+  grantedByUserId?: string;
+  grantNotes?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Roles" table. */
+export type PlatformRolesRecordInput = {
+  userId: string | null;
+  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | string | null;
+  scope: string | null;
+  active: string | boolean | null;
+  grantedByUserId: string | null;
+  grantNotes: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -323,6 +345,7 @@ export const zite = {
   reviewsAndComments: createTableClient<ReviewsAndCommentsRecordType, ReviewsAndCommentsRecordInput>('ReviewsAndComments'), // "Reviews and Comments"
   storyKnowledge: createTableClient<StoryKnowledgeRecordType, StoryKnowledgeRecordInput>('StoryKnowledge'), // "Story Knowledge"
   moderationAndAudit: createTableClient<ModerationAndAuditRecordType, ModerationAndAuditRecordInput>('ModerationAndAudit'), // "Moderation and Audit"
+  platformRoles: createTableClient<PlatformRolesRecordType, PlatformRolesRecordInput>('PlatformRoles'), // "Platform Roles"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
