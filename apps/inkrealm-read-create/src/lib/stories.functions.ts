@@ -327,3 +327,54 @@ export const grantPlatformRole = signedInFn({
  await zite.platformRoles.bulkCreate({records:[{userId:data.userId,role:data.role,scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:data.notes}],matchOn:['userId','scope']});
  return {granted:true};
 });
+
+export const listMyStoryKnowledge = signedInFn({
+ method:'GET',
+ description:'Lists private story knowledge owned by the signed-in author',
+}).validator(z.object({storyId:z.string().optional()}))
+.handler(async ({data,context})=>{
+ if(data.storyId&&data.storyId!=='GLOBAL'){
+  const story=await zite.stories.findOne({id:data.storyId});
+  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story found');
+ }
+ const filters:any={ownerUserId:context.user.id};
+ if(data.storyId)filters.storyId={in:[data.storyId,'GLOBAL']};
+ const {records}=await zite.storyKnowledge.findAll({filters,sort:[{field:'createdAt',direction:'desc'}],limit:1000});
+ return records.map(k=>({id:k.id,storyId:k.storyId??'GLOBAL',type:k.entryType??'Story Bible',title:k.entryTitle??'Untitled entry',content:k.entryContent??'',status:k.canonStatus??'Draft',sourceChapterId:k.sourceChapterId??''}));
+});
+
+export const createStoryKnowledge = signedInFn({
+ method:'POST',
+ description:'Creates a private StoryVault or Author Rules entry',
+}).validator(z.object({
+ storyId:z.string(),
+ type:z.enum(['Story Bible','Character','World Entity','Timeline Event','Author Rule','Task','Plot Idea','Research Note']),
+ title:z.string().trim().min(1).max(180),
+ content:z.string().trim().min(1).max(20000),
+}))
+.handler(async ({data,context})=>{
+ if(data.storyId!=='GLOBAL'){
+  const story=await zite.stories.findOne({id:data.storyId});
+  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story found');
+ }
+ const record=await zite.storyKnowledge.create({record:{
+  storyId:data.storyId,entryType:data.type,entryTitle:data.title,entryContent:data.content,
+  canonStatus:'Draft',sourceChapterId:null,ownerUserId:context.user.id,
+ }});
+ return {id:record.id,created:true};
+});
+
+export const updateStoryKnowledge = signedInFn({
+ method:'POST',
+ description:'Updates or archives a StoryVault entry owned by the author',
+}).validator(z.object({entryId:z.string(),title:z.string().trim().min(1).max(180),content:z.string().trim().min(1).max(20000),status:z.enum(['Draft','Canon','Archived'])}))
+.handler(async ({data,context})=>{
+ const entry=await zite.storyKnowledge.findOne({id:data.entryId});
+ if(!entry||entry.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned knowledge entry found');
+ if(entry.storyId&&entry.storyId!=='GLOBAL'){
+  const story=await zite.stories.findOne({id:entry.storyId});
+  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This entry is outside your work');
+ }
+ await zite.storyKnowledge.update({id:entry.id,record:{entryTitle:data.title,entryContent:data.content,canonStatus:data.status}});
+ return {saved:true};
+});
