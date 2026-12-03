@@ -448,6 +448,20 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "fe7DUQrdHq9",
+          "sdkName": "scheduledPublishAt",
+          "definition": {
+            "name": "Scheduled Publish At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
         }
       ]
     },

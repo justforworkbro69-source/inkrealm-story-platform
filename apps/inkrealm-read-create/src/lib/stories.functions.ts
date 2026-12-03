@@ -130,7 +130,7 @@ export const listMyChapters = signedInFn({
     sort: [{ field: 'chapterNumber', direction: 'asc' }],
     limit: 500,
   });
-  return records.map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'' }));
+  return records.map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'', scheduledAt:ch.scheduledPublishAt??'' }));
 });
 
 export const saveChapterDraft = signedInFn({
@@ -340,6 +340,21 @@ export const publishApprovedStory = signedInFn({
  if(story.storyStatus!=='Approved')throw new ZiteError('CONFLICT','This story must be approved by moderation before publication');
  await zite.stories.update({id:story.id,record:{storyStatus:'Published'}});
  return {published:true};
+});
+
+export const scheduleApprovedChapter = signedInFn({method:'POST',description:'Schedules an approved chapter for publication at an author-selected time'}).validator(z.object({chapterId:z.string(),publishAt:z.string().datetime()})).handler(async({data,context})=>{
+ await requireAuthorFeature('publishing_bridge');
+ const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.authorId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned chapter found');
+ const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Published')throw new ZiteError('FORBIDDEN','Publish the approved story before scheduling its chapter');
+ if(chapter.publicationStatus!=='Approved'&&chapter.publicationStatus!=='Scheduled')throw new ZiteError('CONFLICT','Only an approved chapter can be scheduled');
+ const timestamp=new Date(data.publishAt);if(timestamp.getTime()<=Date.now()+60000)throw new ZiteError('BAD_REQUEST','Choose a publication time at least one minute in the future');
+ await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Scheduled',scheduledPublishAt:timestamp.toISOString()}});return {scheduled:true,publishAt:timestamp.toISOString()};
+});
+
+export const cancelScheduledChapter = signedInFn({method:'POST',description:'Cancels a scheduled chapter release and returns it to approved status'}).validator(z.object({chapterId:z.string()})).handler(async({data,context})=>{
+ const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.authorId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned chapter found');
+ if(chapter.publicationStatus!=='Scheduled')throw new ZiteError('CONFLICT','This chapter is not scheduled');
+ await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Approved',scheduledPublishAt:null}});return {cancelled:true};
 });
 
 export const publishApprovedChapter = signedInFn({

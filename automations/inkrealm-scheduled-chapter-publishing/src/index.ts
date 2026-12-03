@@ -1,0 +1,31 @@
+import { createAutomation } from 'zitejs/start';
+import { zite } from 'zitejs/db';
+
+export default createAutomation({
+  description: 'Publishes INKREALM chapters that authors scheduled after moderation approval',
+  on: { type: 'schedule', frequency: 'minutely', interval: 5, timezone: 'UTC' },
+  run: async ({ step }) => {
+    const { records } = await zite.chapters.findAll({
+      filters: { publicationStatus: 'Scheduled' },
+      limit: 2000,
+    });
+    const now = Date.now();
+    let published = 0;
+    for (const chapter of records) {
+      const scheduledAt = chapter.scheduledPublishAt;
+      if (!scheduledAt || new Date(scheduledAt).getTime() > now) continue;
+      const story = await zite.stories.findOne({ id: chapter.storyId ?? '' });
+      if (!story || story.storyStatus !== 'Published' || story.ownerUserId !== chapter.authorId) continue;
+      await step.run('publish-chapter-' + chapter.id, async () => {
+        const latest = await zite.chapters.findOne({ id: chapter.id });
+        if (!latest || latest.publicationStatus !== 'Scheduled' || !latest.scheduledPublishAt || new Date(latest.scheduledPublishAt).getTime() > Date.now()) return;
+        await zite.chapters.update({ id: latest.id, record: { publicationStatus: 'Published', publishedAt: new Date().toISOString(), scheduledPublishAt: null } });
+        const publishedChapters = (await zite.chapters.findAll({ filters: { storyId: story.id, publicationStatus: 'Published' }, limit: 2000 })).records;
+        await zite.stories.update({ id: story.id, record: { chapterCount: publishedChapters.length } });
+        return { published: true };
+      });
+      published++;
+    }
+    return { checked: records.length, published };
+  },
+});

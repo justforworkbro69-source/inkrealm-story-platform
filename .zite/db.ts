@@ -149,6 +149,8 @@ export type ChaptersRecordType = {
   wordCount?: number;
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
+  /** "Scheduled Publish At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  scheduledPublishAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Chapters" table. */
@@ -162,6 +164,7 @@ export type ChaptersRecordInput = {
   chapterOpens: string | number | null;
   publishedAt: string | Date | null;
   wordCount: string | number | null;
+  scheduledPublishAt: string | Date | null;
 };
 
 /** A record in the "Reader Profiles" table, as it is read back. */
