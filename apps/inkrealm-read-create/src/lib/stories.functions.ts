@@ -135,6 +135,7 @@ export const saveChapterDraft = signedInFn({
   preserveVersion: z.boolean().default(true),
 }))
 .handler(async ({ data, context }) => {
+  await requireAuthorFeature('chapter_workshop');
   const story = await zite.stories.findOne({ id: data.storyId });
   if (!story || story.ownerUserId !== context.user.id) throw new ZiteError('NOT_FOUND', 'No such author work');
   if (data.chapterId) {
@@ -173,6 +174,7 @@ export const submitChapterForReview = signedInFn({
   description: 'Submits an author-owned chapter draft for moderation review',
 }).validator(z.object({ chapterId:z.string() }))
 .handler(async ({ data, context }) => {
+  await requireAuthorFeature('publishing_bridge');
   const chapter = await zite.chapters.findOne({ id:data.chapterId });
   if (!chapter || chapter.authorId!==context.user.id || chapter.publicationStatus!=='Draft') throw new ZiteError('NOT_FOUND','No editable chapter draft found');
   const story = await zite.stories.findOne({ id:chapter.storyId ?? '' });
@@ -323,6 +325,7 @@ export const publishApprovedStory = signedInFn({
  description:'Publishes a story after moderation has approved it',
 }).validator(z.object({storyId:z.string()}))
 .handler(async ({data,context})=>{
+ await requireAuthorFeature('publishing_bridge');
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story found');
  if(story.storyStatus!=='Approved')throw new ZiteError('CONFLICT','This story must be approved by moderation before publication');
@@ -335,6 +338,7 @@ export const publishApprovedChapter = signedInFn({
  description:'Publishes an approved chapter of the author’s published story',
 }).validator(z.object({chapterId:z.string()}))
 .handler(async ({data,context})=>{
+ await requireAuthorFeature('publishing_bridge');
  const chapter=await zite.chapters.findOne({id:data.chapterId});
  if(!chapter||chapter.authorId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned chapter found');
  const story=await zite.stories.findOne({id:chapter.storyId??''});
@@ -387,6 +391,7 @@ export const createStoryKnowledge = signedInFn({
   const story=await zite.stories.findOne({id:data.storyId});
   if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story found');
  }
+ await requireAuthorFeature('storyvault');
  const record=await zite.storyKnowledge.create({record:{
   storyId:data.storyId,entryType:data.type,entryTitle:data.title,entryContent:data.content,
   canonStatus:'Draft',sourceChapterId:null,ownerUserId:context.user.id,
@@ -399,6 +404,7 @@ export const updateStoryKnowledge = signedInFn({
  description:'Updates or archives a StoryVault entry owned by the author',
 }).validator(z.object({entryId:z.string(),title:z.string().trim().min(1).max(180),content:z.string().trim().min(1).max(20000),status:z.enum(['Draft','Canon','Archived'])}))
 .handler(async ({data,context})=>{
+ await requireAuthorFeature('storyvault');
  const entry=await zite.storyKnowledge.findOne({id:data.entryId});
  if(!entry||entry.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned knowledge entry found');
  if(entry.storyId&&entry.storyId!=='GLOBAL'){
@@ -870,9 +876,15 @@ export const updateMyKnowledgeHubPage = signedInFn({
 });
 
 
+async function requireAuthorFeature(featureKey:string) {
+ const flag=await zite.authorFeatureFlags.findOne({filters:{featureKey}});
+ if(flag&&flag.enabled===false)throw new ZiteError('FORBIDDEN','This author feature is currently disabled by INKREALM administration');
+}
+
 export const createMyPrivateNovel = signedInFn({
  method:'POST',description:'Creates a private author-owned novel project without publishing it'
 }).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([]),seriesId:z.string().optional(),seriesOrder:z.number().int().min(1).max(10000).optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('writer_studio');
  let nextOrder:number|null=null;
  if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Choose a series in your own author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records;nextOrder=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}
  const created=await zite.stories.create({record:{storyTitle:data.title,author:context.user.name||context.user.email,synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id,seriesId:data.seriesId??null,seriesOrder:nextOrder}});
@@ -886,17 +898,20 @@ export const listMySeries = signedInFn({method:'GET',description:'Lists series c
 });
 
 export const createMySeries = signedInFn({method:'POST',description:'Creates a private series collection for the signed-in author'}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default('')})).handler(async({data,context})=>{
+ await requireAuthorFeature('series_management');
  const created=await zite.authorSeries.create({record:{seriesTitle:data.title,ownerUserId:context.user.id,seriesSynopsis:data.synopsis,seriesStatus:'Draft'}});
  return {created:true,id:created.id};
 });
 
 export const setMyNovelSeries = signedInFn({method:'POST',description:'Assigns an author-owned novel to an author-owned series'}).validator(z.object({storyId:z.string(),seriesId:z.string().nullable(),seriesOrder:z.number().int().min(1).max(10000).optional()})).handler(async({data,context})=>{
+ await requireAuthorFeature('series_management');
  const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id||story.storyStatus==='Published')throw new ZiteError('FORBIDDEN','Only your unpublished novel can be organized into a series');
  let order:number|null=null;if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Series is outside your author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records.filter(n=>n.id!==story.id);order=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}
  await zite.stories.update({id:story.id,record:{seriesId:data.seriesId,seriesOrder:order}});return {saved:true};
 });
 
 export const publishMySeries = signedInFn({method:'POST',description:'Publishes an author series after at least one book has been published'}).validator(z.object({seriesId:z.string()})).handler(async({data,context})=>{
+ await requireAuthorFeature('series_management');
  const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned series found');
  const {records}=await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:series.id,storyStatus:'Published'},limit:1000});
  if(!records.length)throw new ZiteError('CONFLICT','Publish at least one approved novel in this series first');
@@ -906,6 +921,7 @@ export const publishMySeries = signedInFn({method:'POST',description:'Publishes 
 export const submitMyNovelForReview = signedInFn({
  method:'POST',description:'Submits an existing private author novel to moderation for publication'
 }).validator(z.object({storyId:z.string(),rightsConfirmed:z.literal(true)})).handler(async({data,context})=>{
+ await requireAuthorFeature('publishing_bridge');
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned novel found');
  if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','Only a private draft or rejected novel can be submitted again');
@@ -973,4 +989,19 @@ export const createMyPlotThread = signedInFn({
  for(const id of [data.openingId,data.resolutionId].filter(Boolean)){const ch=await zite.chapters.findOne({id:id!});if(!ch||ch.authorId!==context.user.id||ch.storyId!==story.id)throw new ZiteError('FORBIDDEN','Thread chapter link is outside this project');}
  await zite.storyPlotThreads.create({record:{plotThreadTitle:data.title,ownerUserId:context.user.id,storyId:story.id,threadType:data.type,threadStatus:data.status,openingChapterId:data.openingId||null,resolutionChapterId:data.resolutionId||null,threadNotes:data.notes}});
  return {created:true};
+});
+
+export const listAuthorFeatureFlags = signedInFn({method:'GET',description:'Lists author feature switches for platform administrators'}).handler(async({context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin']);
+ const {records}=await zite.authorFeatureFlags.findAll({sort:[{field:'featureKey',direction:'asc'}],limit:200});
+ return records.map(f=>({id:f.id,key:f.featureKey??'',enabled:f.enabled??false,label:f.featureLabel??f.featureKey??'Feature',notes:f.adminNotes??''}));
+});
+
+export const updateAuthorFeatureFlag = signedInFn({method:'POST',description:'Updates a global author feature switch with an administrator audit record'}).validator(z.object({featureKey:z.string().trim().min(1).max(100),enabled:z.boolean(),notes:z.string().max(1000).default('')})).handler(async({data,context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin']);
+ const existing=await zite.authorFeatureFlags.findOne({filters:{featureKey:data.featureKey}});
+ if(!existing)throw new ZiteError('NOT_FOUND','Feature key not found');
+ await zite.authorFeatureFlags.update({id:existing.id,record:{enabled:data.enabled,adminNotes:data.notes||existing.adminNotes||''}});
+ await zite.moderationAndAudit.create({record:{targetType:'Author Feature Flag',targetId:existing.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Administrator changed feature availability: '+data.featureKey,decisionNotes:'Enabled='+data.enabled+'; '+data.notes,reviewedBy:context.user.id}});
+ return {saved:true};
 });

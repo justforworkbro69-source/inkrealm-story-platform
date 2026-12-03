@@ -706,6 +706,24 @@ export type AuthorSeriesRecordInput = {
   seriesStatus: "Draft" | "Published" | "Archived" | string | null;
 };
 
+/** A record in the "Author Feature Flags" table, as it is read back. */
+export type AuthorFeatureFlagsRecordType = {
+  id: string;
+  /** Primary field. "Feature Key" */
+  featureKey?: string;
+  enabled?: boolean;
+  featureLabel?: string;
+  adminNotes?: string;
+};
+
+/** What you may write when creating or updating a record in the "Author Feature Flags" table. */
+export type AuthorFeatureFlagsRecordInput = {
+  featureKey: string | null;
+  enabled: string | boolean | null;
+  featureLabel: string | null;
+  adminNotes: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -739,6 +757,7 @@ export const zite = {
   storyTimelineEvents: createTableClient<StoryTimelineEventsRecordType, StoryTimelineEventsRecordInput>('StoryTimelineEvents'), // "Story Timeline Events"
   storyPlotThreads: createTableClient<StoryPlotThreadsRecordType, StoryPlotThreadsRecordInput>('StoryPlotThreads'), // "Story Plot Threads"
   authorSeries: createTableClient<AuthorSeriesRecordType, AuthorSeriesRecordInput>('AuthorSeries'), // "Author Series"
+  authorFeatureFlags: createTableClient<AuthorFeatureFlagsRecordType, AuthorFeatureFlagsRecordInput>('AuthorFeatureFlags'), // "Author Feature Flags"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

@@ -2821,6 +2821,50 @@
           }
         }
       ]
+    },
+    {
+      "id": "t1FJyW3ppHa",
+      "sdkName": "authorFeatureFlags",
+      "name": "Author Feature Flags",
+      "primaryFieldId": "f6CEYer7Bvv",
+      "fields": [
+        {
+          "id": "f6CEYer7Bvv",
+          "sdkName": "featureKey",
+          "definition": {
+            "name": "Feature Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fexwxqNZbRG",
+          "sdkName": "enabled",
+          "definition": {
+            "name": "Enabled",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1D7iYC5s7w",
+          "sdkName": "featureLabel",
+          "definition": {
+            "name": "Feature Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2bZV35GoaX",
+          "sdkName": "adminNotes",
+          "definition": {
+            "name": "Admin Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }
