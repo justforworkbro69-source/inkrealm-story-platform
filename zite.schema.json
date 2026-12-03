@@ -1590,6 +1590,103 @@
           }
         }
       ]
+    },
+    {
+      "id": "t3ockYdznbj",
+      "sdkName": "chapterDraftVersions",
+      "name": "Chapter Draft Versions",
+      "primaryFieldId": "f1EESyxVD4C",
+      "fields": [
+        {
+          "id": "f1EESyxVD4C",
+          "sdkName": "versionLabel",
+          "definition": {
+            "name": "Version Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxru6dWod7x",
+          "sdkName": "chapterId",
+          "definition": {
+            "name": "Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4j1GiXPhn7",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcEFbQpWBWH",
+          "sdkName": "authorUserId",
+          "definition": {
+            "name": "Author User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsDhjdwLeKz",
+          "sdkName": "chapterTitle",
+          "definition": {
+            "name": "Chapter Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3NXggh4gvB",
+          "sdkName": "chapterBody",
+          "definition": {
+            "name": "Chapter Body",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuHewBM9BWN",
+          "sdkName": "wordCount",
+          "definition": {
+            "name": "Word Count",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fovpKees8cQ",
+          "sdkName": "snapshotReason",
+          "definition": {
+            "name": "Snapshot Reason",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3jGRXZyBC8",
+          "sdkName": "snapshotCreatedAt",
+          "definition": {
+            "name": "Snapshot Created At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -127,6 +127,17 @@ export const saveChapterDraft = signedInFn({
     if (!chapter || chapter.storyId !== data.storyId || chapter.authorId !== context.user.id || chapter.publicationStatus !== 'Draft') {
       throw new ZiteError('FORBIDDEN', 'This chapter is not an editable draft you own');
     }
+    // Preserve the prior manuscript before changing it. A failed snapshot prevents
+    // the update, so the author never loses the previous saved draft.
+    if ((chapter.chapterBody ?? '') !== data.body || (chapter.chapterTitle ?? '') !== data.title) {
+      await zite.chapterDraftVersions.create({record:{
+        versionLabel:'Before edit · '+new Date().toLocaleString('en-GB'),
+        chapterId:chapter.id,storyId:data.storyId,authorUserId:context.user.id,
+        chapterTitle:chapter.chapterTitle??'Untitled chapter',chapterBody:chapter.chapterBody??'',
+        wordCount:chapter.wordCount??0,snapshotReason:'Automatic snapshot before draft edit',
+        snapshotCreatedAt:new Date().toISOString(),
+      }});
+    }
     await zite.chapters.update({ id: chapter.id, record: {
       chapterTitle:data.title, chapterBody:data.body, wordCount:data.body.trim()?data.body.trim().split(/\\s+/).length:0,
     }});
@@ -641,4 +652,65 @@ export const closeSupportRequest=signedInFn({
  if(!item||item.targetType!=='Support'||item.caseStatus!=='Open')throw new ZiteError('NOT_FOUND','Open support ticket not found');
  await zite.moderationAndAudit.update({id:item.id,record:{caseStatus:'Closed',decisionNotes:data.notes,reviewedBy:context.user.id}});
  return {closed:true};
+});
+
+
+export const listChapterDraftVersions = signedInFn({
+  method:'GET',
+  description:'Lists preserved manuscript versions for a chapter owned by the author',
+}).validator(z.object({chapterId:z.string()}))
+.handler(async ({data,context})=>{
+  const chapter=await zite.chapters.findOne({id:data.chapterId});
+  if(!chapter||chapter.authorId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned chapter found');
+  const {records}=await zite.chapterDraftVersions.findAll({
+    filters:{chapterId:chapter.id,authorUserId:context.user.id},
+    sort:[{field:'snapshotCreatedAt',direction:'desc'}],limit:100,
+  });
+  return records.map(v=>({id:v.id,label:v.versionLabel??'Saved version',title:v.chapterTitle??'Untitled',
+    body:v.chapterBody??'',words:v.wordCount??0,reason:v.snapshotReason??'',createdAt:v.snapshotCreatedAt??''}));
+});
+
+export const createChapterDraftVersion = signedInFn({
+  method:'POST',
+  description:'Creates a named snapshot of the current private chapter draft',
+}).validator(z.object({chapterId:z.string(),label:z.string().trim().min(1).max(120)}))
+.handler(async ({data,context})=>{
+  const chapter=await zite.chapters.findOne({id:data.chapterId});
+  if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus!=='Draft')
+    throw new ZiteError('FORBIDDEN','Only your private draft can be snapshotted');
+  const story=await zite.stories.findOne({id:chapter.storyId??''});
+  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This chapter is outside your workspace');
+  const record=await zite.chapterDraftVersions.create({record:{
+    versionLabel:data.label,chapterId:chapter.id,storyId:story.id,authorUserId:context.user.id,
+    chapterTitle:chapter.chapterTitle??'Untitled chapter',chapterBody:chapter.chapterBody??'',
+    wordCount:chapter.wordCount??0,snapshotReason:'Author-created checkpoint',
+    snapshotCreatedAt:new Date().toISOString(),
+  }});
+  return {created:true,id:record.id};
+});
+
+export const restoreChapterDraftVersion = signedInFn({
+  method:'POST',
+  description:'Restores a preserved version into the author-owned private draft',
+}).validator(z.object({versionId:z.string(),confirmation:z.literal(true)}))
+.handler(async ({data,context})=>{
+  const version=await zite.chapterDraftVersions.findOne({id:data.versionId});
+  if(!version||version.authorUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Saved version not found');
+  const chapter=await zite.chapters.findOne({id:version.chapterId??''});
+  if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus!=='Draft')
+    throw new ZiteError('FORBIDDEN','Only a private draft you own can be restored');
+  const story=await zite.stories.findOne({id:chapter.storyId??''});
+  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This chapter is outside your workspace');
+  await zite.chapterDraftVersions.create({record:{
+    versionLabel:'Before restore · '+new Date().toLocaleString('en-GB'),
+    chapterId:chapter.id,storyId:story.id,authorUserId:context.user.id,
+    chapterTitle:chapter.chapterTitle??'Untitled chapter',chapterBody:chapter.chapterBody??'',
+    wordCount:chapter.wordCount??0,snapshotReason:'Automatic safety snapshot before restore',
+    snapshotCreatedAt:new Date().toISOString(),
+  }});
+  await zite.chapters.update({id:chapter.id,record:{
+    chapterTitle:version.chapterTitle??'Untitled chapter',chapterBody:version.chapterBody??'',
+    wordCount:version.wordCount??0,
+  }});
+  return {restored:true,chapterId:chapter.id};
 });

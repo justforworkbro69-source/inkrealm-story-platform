@@ -421,6 +421,36 @@ export type GuildHallRepliesRecordInput = {
   replyStatus: "Visible" | "Hidden" | string | null;
 };
 
+/** A record in the "Chapter Draft Versions" table, as it is read back. */
+export type ChapterDraftVersionsRecordType = {
+  id: string;
+  /** Primary field. "Version Label" */
+  versionLabel?: string;
+  chapterId?: string;
+  storyId?: string;
+  authorUserId?: string;
+  chapterTitle?: string;
+  chapterBody?: string;
+  /** "Word Count". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  wordCount?: number;
+  snapshotReason?: string;
+  /** "Snapshot Created At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  snapshotCreatedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Chapter Draft Versions" table. */
+export type ChapterDraftVersionsRecordInput = {
+  versionLabel: string | null;
+  chapterId: string | null;
+  storyId: string | null;
+  authorUserId: string | null;
+  chapterTitle: string | null;
+  chapterBody: string | null;
+  wordCount: string | number | null;
+  snapshotReason: string | null;
+  snapshotCreatedAt: string | Date | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -444,6 +474,7 @@ export const zite = {
   platformNotifications: createTableClient<PlatformNotificationsRecordType, PlatformNotificationsRecordInput>('PlatformNotifications'), // "Platform Notifications"
   guildHallPosts: createTableClient<GuildHallPostsRecordType, GuildHallPostsRecordInput>('GuildHallPosts'), // "Guild Hall Posts"
   guildHallReplies: createTableClient<GuildHallRepliesRecordType, GuildHallRepliesRecordInput>('GuildHallReplies'), // "Guild Hall Replies"
+  chapterDraftVersions: createTableClient<ChapterDraftVersionsRecordType, ChapterDraftVersionsRecordInput>('ChapterDraftVersions'), // "Chapter Draft Versions"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
