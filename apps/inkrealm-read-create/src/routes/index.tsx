@@ -240,8 +240,7 @@ function InkRealmHome() {
 
       <main className={`min-w-0 space-y-5 ${page==='admin'?'w-full':''}`}> 
         {page==='home' && !selectedStory && !selectedChapter ? <>
-          <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#241748] via-[#5035a4] to-[#7862d0] p-5 text-white shadow-[0_24px_70px_rgba(57,35,112,.22)] sm:p-7 md:p-10">
-            <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10"/><div className="absolute right-16 top-20 h-24 w-24 rounded-full bg-[#D4AF37]/20 blur-xl"/>
+          <section className="inkrealm-home-hero relative overflow-hidden rounded-[28px] border border-[#34285A] bg-[#0B0920] p-5 text-white shadow-[0_24px_70px_rgba(5,3,18,.55)] sm:p-7 md:p-10">
             <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider"><Sparkles size={14}/> Your next world awaits</span><h1 className="mt-4 text-4xl font-black leading-tight md:text-5xl">Step into a story.<br/><span className="text-[#f5d986]">Stay for the realm.</span></h1><p className="mt-3 max-w-xl text-base text-white/85 md:text-lg">Discover unforgettable novels, follow your favorite authors, and build worlds of your own.</p>
               <div className="mt-6 flex flex-wrap gap-3"><button onClick={()=>setPage('discover')} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#D4AF37] px-5 font-extrabold text-[#342515] hover:bg-[#e7c95d]">Explore Stories <ArrowRight size={18}/></button><button onClick={()=>setPage('studio')} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 font-bold hover:bg-white/20"><PenLine size={18}/> Become an Author</button></div>
             </div>

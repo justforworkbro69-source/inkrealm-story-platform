@@ -71,6 +71,8 @@ html.dark[data-theme="system"] {
  --chart-1: 354 70% 65%; --chart-2: 210 80% 67%; --chart-3: 43 85% 66%; --chart-4: 280 70% 73%; --chart-5: 155 62% 59%;
  --inkrealm-crimson: #e15b62; --inkrealm-gold: #edc46a; --inkrealm-violet: #a18bef; --inkrealm-blue: #58c6a1; --inkrealm-teal: #63d2c1; --inkrealm-rose: #f09ac2; --inkrealm-coral: #ff9a79; --inkrealm-amber: #f0bb62; --inkrealm-jade: #72d28e;
 }
+/* Homepage hero: intentionally deep, cinematic purple. Keep it outside the ambient multicolour gradient treatment. */
+.inkrealm-app .inkrealm-home-hero { background: linear-gradient(112deg, #0B0920 0%, #100D29 48%, #21133F 100%) !important; }
 /* Layered world colour: rich but restrained, without flattening or replacing page-specific artwork. */
 html[data-theme="dark"] body, html[data-theme="system"].dark body {
  background: #090711 !important;
