@@ -1,506 +1,17 @@
-/* INKREALM — shared, persistent multicolour design tokens. The artwork and content remain untouched. */
-html[data-theme="light"] {
- color-scheme: light;
- --background: 40 20% 95%; --foreground: 240 10% 15%;
- --card: 40 18% 98%; --card-foreground: 240 10% 15%;
- --popover: 40 18% 98%; --popover-foreground: 240 10% 15%;
- --muted: 38 14% 91%; --muted-foreground: 230 7% 46%;
- --border: 40 10% 86%; --input: 40 10% 86%;
- --primary: 248 49% 56%; --primary-foreground: 0 0% 100%;
- --secondary: 263 35% 91%; --secondary-foreground: 250 28% 28%;
- --accent: 43 75% 88%; --accent-foreground: 30 60% 25%;
- --ring: 248 49% 56%; --destructive: 350 60% 48%;
- --sidebar-background: 40 20% 94%; --sidebar-foreground: 240 10% 20%;
- --sidebar-primary: 248 49% 56%; --sidebar-primary-foreground: 0 0% 100%;
- --sidebar-accent: 263 35% 91%; --sidebar-accent-foreground: 250 28% 28%;
- --sidebar-border: 40 10% 85%; --sidebar-ring: 248 49% 56%;
- --chart-1: 248 68% 60%; --chart-2: 198 72% 48%; --chart-3: 43 85% 53%; --chart-4: 330 62% 58%; --chart-5: 155 52% 42%;
- --inkrealm-crimson: #c83b43; --inkrealm-gold: #d5a84c; --inkrealm-violet: #8976d9; --inkrealm-blue: #46a88c; --inkrealm-teal: #39a99c; --inkrealm-rose: #d66c9a; --inkrealm-coral: #ed8063; --inkrealm-amber: #e6a64b; --inkrealm-jade: #56b779;
+/* INKREALM approved visual system — midnight violet, royal purple, antique gold.
+   Light and Dark are full palettes. System mirrors the device preference while
+   keeping the same INKREALM brand colours in either mode. */
+:root {
+  --brand-violet: #7050c8;
+  --brand-purple: #5635a8;
+  --brand-gold: #bd9140;
+  --brand-gold-bright: #e8bd65;
 }
-html[data-theme="dark"] {
- color-scheme: dark;
- --background: 235 22% 9%; --foreground: 250 20% 94%;
- --card: 235 20% 14%; --card-foreground: 250 20% 94%;
- --popover: 235 20% 14%; --popover-foreground: 250 20% 94%;
- --muted: 235 17% 18%; --muted-foreground: 230 12% 69%;
- --border: 235 15% 24%; --input: 235 15% 24%;
- --primary: 249 70% 69%; --primary-foreground: 240 25% 11%;
- --secondary: 231 25% 21%; --secondary-foreground: 250 20% 94%;
- --accent: 263 33% 25%; --accent-foreground: 260 45% 90%;
- --ring: 249 70% 69%; --destructive: 350 65% 60%;
- --sidebar-background: 237 23% 11%; --sidebar-foreground: 250 20% 94%;
- --sidebar-primary: 249 70% 69%; --sidebar-primary-foreground: 240 25% 11%;
- --sidebar-accent: 263 33% 25%; --sidebar-accent-foreground: 260 45% 90%;
- --sidebar-border: 235 15% 24%; --sidebar-ring: 249 70% 69%;
- --chart-1: 265 82% 72%; --chart-2: 205 85% 67%; --chart-3: 44 88% 65%; --chart-4: 330 75% 70%; --chart-5: 155 62% 58%;
- --inkrealm-crimson: #e15b62; --inkrealm-gold: #edc46a; --inkrealm-violet: #a18bef; --inkrealm-blue: #58c6a1; --inkrealm-teal: #63d2c1; --inkrealm-rose: #f09ac2; --inkrealm-coral: #ff9a79; --inkrealm-amber: #f0bb62; --inkrealm-jade: #72d28e;
-}
-html[data-theme="system"]:not(.dark) {
- color-scheme: light;
- --background: 35 18% 94%; --foreground: 240 9% 16%;
- --card: 35 15% 98%; --card-foreground: 240 9% 16%;
- --popover: 35 15% 98%; --popover-foreground: 240 9% 16%;
- --muted: 35 12% 89%; --muted-foreground: 230 7% 47%;
- --border: 30 9% 84%; --input: 30 9% 84%;
- --primary: 354 57% 51%; --primary-foreground: 0 0% 100%;
- --secondary: 354 32% 91%; --secondary-foreground: 350 38% 30%;
- --accent: 43 65% 87%; --accent-foreground: 28 50% 27%;
- --ring: 354 57% 51%; --destructive: 350 60% 48%;
- --sidebar-background: 35 18% 93%; --sidebar-foreground: 240 9% 20%;
- --sidebar-primary: 354 57% 51%; --sidebar-primary-foreground: 0 0% 100%;
- --sidebar-accent: 354 32% 91%; --sidebar-accent-foreground: 350 38% 30%;
- --sidebar-border: 30 9% 84%; --sidebar-ring: 354 57% 51%;
- --chart-1: 354 64% 55%; --chart-2: 210 65% 52%; --chart-3: 43 80% 52%; --chart-4: 280 55% 60%; --chart-5: 155 48% 43%;
- --inkrealm-crimson: #c83b43; --inkrealm-gold: #c99b42; --inkrealm-violet: #8271c9; --inkrealm-blue: #399f83; --inkrealm-teal: #369b8d; --inkrealm-rose: #c76a91; --inkrealm-coral: #d96c53; --inkrealm-amber: #c99b42; --inkrealm-jade: #3e9f63;
-}
-html.dark[data-theme="system"] {
- color-scheme: dark;
- --background: 235 19% 10%; --foreground: 35 20% 94%;
- --card: 235 18% 14%; --card-foreground: 35 20% 94%;
- --popover: 235 18% 14%; --popover-foreground: 35 20% 94%;
- --muted: 235 15% 19%; --muted-foreground: 230 10% 69%;
- --border: 235 13% 25%; --input: 235 13% 25%;
- --primary: 354 65% 62%; --primary-foreground: 240 20% 10%;
- --secondary: 350 26% 23%; --secondary-foreground: 35 20% 94%;
- --accent: 350 26% 23%; --accent-foreground: 5 60% 91%;
- --ring: 354 65% 62%; --destructive: 350 65% 62%;
- --sidebar-background: 235 20% 11%; --sidebar-foreground: 35 20% 94%;
- --sidebar-primary: 354 65% 62%; --sidebar-primary-foreground: 240 20% 10%;
- --sidebar-accent: 350 26% 23%; --sidebar-accent-foreground: 5 60% 91%;
- --sidebar-border: 235 13% 25%; --sidebar-ring: 354 65% 62%;
- --chart-1: 354 70% 65%; --chart-2: 210 80% 67%; --chart-3: 43 85% 66%; --chart-4: 280 70% 73%; --chart-5: 155 62% 59%;
- --inkrealm-crimson: #e15b62; --inkrealm-gold: #edc46a; --inkrealm-violet: #a18bef; --inkrealm-blue: #58c6a1; --inkrealm-teal: #63d2c1; --inkrealm-rose: #f09ac2; --inkrealm-coral: #ff9a79; --inkrealm-amber: #f0bb62; --inkrealm-jade: #72d28e;
-}
-/* Homepage hero: intentionally deep, cinematic purple. Keep it outside the ambient multicolour gradient treatment. */
-.inkrealm-app .inkrealm-home-hero { background: linear-gradient(112deg, #0B0920 0%, #100D29 48%, #21133F 100%) !important; }
-/* Layered world colour: rich but restrained, without flattening or replacing page-specific artwork. */
-html[data-theme="dark"] body, html[data-theme="system"].dark body {
- background: #090711 !important;
- color: hsl(var(--foreground)) !important;
-}
-html[data-theme="light"] body, html[data-theme="system"]:not(.dark) body { background: hsl(var(--background)); color: hsl(var(--foreground)); }
-.inkrealm-app { color: hsl(var(--foreground)); }
-.inkrealm-app [class*="bg-gradient-to-br"] { background-image: linear-gradient(125deg, color-mix(in srgb, var(--inkrealm-violet) 25%, transparent), color-mix(in srgb, var(--inkrealm-rose) 18%, transparent) 34%, color-mix(in srgb, var(--inkrealm-jade) 17%, transparent) 62%, color-mix(in srgb, var(--inkrealm-gold) 20%, transparent)); }
-.inkrealm-app button:focus-visible, .inkrealm-app a:focus-visible, .inkrealm-app input:focus-visible, .inkrealm-app textarea:focus-visible, .inkrealm-app select:focus-visible { outline: 2px solid var(--inkrealm-violet); outline-offset: 2px; }
-.inkrealm-app [data-theme-accent="crimson"], .inkrealm-app .publishing-accent { color: var(--inkrealm-crimson); }
-.inkrealm-app .status-success { color: var(--inkrealm-teal); }
-.inkrealm-app .status-warning { color: var(--inkrealm-gold); }
-.inkrealm-app .status-error { color: var(--inkrealm-crimson); }
-.inkrealm-app .status-info { color: var(--inkrealm-blue); }
-/* Theme-safe compatibility layer for legacy utility colours, so every route changes together. */
-html[data-theme="dark"] .inkrealm-app [class*="bg-white"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#fff"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#F5"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#f5"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#faf"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#f8"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#f4"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#f0"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#eee"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-stone-50"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-stone-100"] { background-color: #232633 !important; color: #f0eff5 !important; }
-html[data-theme="dark"] .inkrealm-app [class*="border-[#e"],
-html[data-theme="dark"] .inkrealm-app [class*="border-[#d"],
-html[data-theme="dark"] .inkrealm-app [class*="border-stone"] { border-color: #343746 !important; }
-html[data-theme="dark"] .inkrealm-app [class*="text-[#292"],
-html[data-theme="dark"] .inkrealm-app [class*="text-[#4c"],
-html[data-theme="dark"] .inkrealm-app [class*="text-[#5D"],
-html[data-theme="dark"] .inkrealm-app [class*="text-[#6"],
-html[data-theme="dark"] .inkrealm-app [class*="text-[#7"],
-html[data-theme="dark"] .inkrealm-app [class*="text-[#8"],
-html[data-theme="dark"] .inkrealm-app [class*="text-stone-"],
-html[data-theme="dark"] .inkrealm-app [class*="text-gray-"] { color: #c7c8d4 !important; }
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#5D3FD3]"],
-html[data-theme="dark"] .inkrealm-app [class*="bg-[#4a2d9c]"] { background: linear-gradient(120deg,#6256c7,#8275e8 55%,#a18bef) !important; color: #fff !important; }
-html[data-theme="dark"] .inkrealm-app input,
-html[data-theme="dark"] .inkrealm-app textarea,
-html[data-theme="dark"] .inkrealm-app select { background: #1b1d27 !important; color: #f0eff5 !important; border-color: #343746 !important; }
-html[data-theme="dark"] .inkrealm-app header,
-html[data-theme="dark"] .inkrealm-app nav,
-html[data-theme="dark"] .inkrealm-app footer { background-color: #191b25 !important; border-color: #343746 !important; }
-html[data-theme="system"].dark .inkrealm-app [class*="bg-white"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#fff"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#F5"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#f5"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#faf"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#f8"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#f4"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#f0"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#eee"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-stone-50"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-stone-100"] { background-color: #25232b !important; color: #f5f3f1 !important; }
-html[data-theme="system"].dark .inkrealm-app [class*="border-[#e"],
-html[data-theme="system"].dark .inkrealm-app [class*="border-[#d"],
-html[data-theme="system"].dark .inkrealm-app [class*="border-stone"] { border-color: #3b343d !important; }
-html[data-theme="system"].dark .inkrealm-app [class*="text-[#292"],
-html[data-theme="system"].dark .inkrealm-app [class*="text-[#4c"],
-html[data-theme="system"].dark .inkrealm-app [class*="text-[#5D"],
-html[data-theme="system"].dark .inkrealm-app [class*="text-[#6"],
-html[data-theme="system"].dark .inkrealm-app [class*="text-[#7"],
-html[data-theme="system"].dark .inkrealm-app [class*="text-[#8"],
-html[data-theme="system"].dark .inkrealm-app [class*="text-stone-"],
-html[data-theme="system"].dark .inkrealm-app [class*="text-gray-"] { color: #d1cbd1 !important; }
-html[data-theme="system"]:not(.dark) .inkrealm-app [class*="bg-[#5D3FD3]"],
-html[data-theme="system"]:not(.dark) .inkrealm-app [class*="bg-[#4a2d9c]"] { background: linear-gradient(120deg,#a52d3b,#c83b43 58%,#e15b62) !important; color: #fff !important; }
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#5D3FD3]"],
-html[data-theme="system"].dark .inkrealm-app [class*="bg-[#4a2d9c]"] { background: linear-gradient(120deg,#9e2935,#c83b43 58%,#e15b62) !important; color: #fff !important; }
-html[data-theme="system"] .inkrealm-app input,
-html[data-theme="system"] .inkrealm-app textarea,
-html[data-theme="system"] .inkrealm-app select { border-color: hsl(var(--border)) !important; }
-
-/* INKREALM premium fantasy UI — reader and author application surfaces.
-   The separate /admin Owner Control Center is intentionally not targeted. */
-:is(html[data-theme="dark"], html[data-theme="system"].dark) body {
-  background: #090711 !important;
-  color: #f5f0ff;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app {
-  --ink-bg: #0b0920;
-  --ink-panel: #100d29;
-  --ink-elevated: #191437;
-  --ink-card: #201942;
-  --ink-border: #34285a;
-  --ink-text: #f5f0ff;
-  --ink-muted: #b8afcc;
-  --ink-dim: #89819f;
-  --ink-gold: #e6bd68;
-  background: var(--ink-bg) !important;
-  color: var(--ink-text) !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app header,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app nav[aria-label],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section {
-  background: #100d26 !important;
-  border-color: #34285a !important;
-  color: #f5f0ff !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section button,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section a {
-  color: #c9c0df !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section button:hover,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section a:hover {
-  background: #241b43 !important;
-  color: #f5d986 !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-white"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#fff"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#F5"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f5"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#faf"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f8"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f4"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f3"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f0"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#eee"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-stone-50"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-stone-100"] {
-  background-color: #191437 !important;
-  color: #f5f0ff !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-[#e"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-[#d"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-stone"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-gray"] {
-  border-color: #34285a !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#292"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#3"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#4"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#5"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#6"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#7"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#8"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-stone-"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-gray-"] {
-  color: #b8afcc !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app input,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app textarea,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app select {
-  background: #100d29 !important;
-  color: #f5f0ff !important;
-  border-color: #49396f !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app input::placeholder,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app textarea::placeholder {
-  color: #89819f !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app main > section,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app main > div > section {
-  border-color: #34285a !important;
-  box-shadow: 0 12px 32px rgb(3 2 14 / 22%);
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  color: #f5f0ff;
-  background: #100d29;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app thead {
-  background: #201942 !important;
-  color: #e6bd68 !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app th {
-  font-size: .72rem;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  border-bottom: 1px solid #49396f;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app td {
-  border-bottom: 1px solid #2b2347;
-  color: #e8e1f5;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app tbody tr:hover {
-  background: #211943;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app button[class*="bg-[#5D3FD3]"],
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app a[class*="bg-[#5D3FD3]"] {
-  background: linear-gradient(120deg, #6339b8, #8556d9) !important;
-  color: #fff !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app .inkrealm-home-hero {
-  background: linear-gradient(112deg, #0b0920 0%, #100d29 48%, #281849 100%) !important;
-  border-color: #49396f !important;
-}
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app button:focus-visible,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app a:focus-visible,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app input:focus-visible,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app textarea:focus-visible,
-:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app select:focus-visible {
-  outline-color: #a78bfa;
-}
-.inkrealm-app .inkrealm-home-hero h1 {
-  font-family: 'Cinzel', Georgia, serif;
-  letter-spacing: .015em;
-}
-.inkrealm-app article,
-.inkrealm-app section {
-  scroll-margin-top: 6rem;
-}
-@media (max-width: 1023px) {
-  .inkrealm-app aside { display: none; }
-  .inkrealm-app main { min-width: 0; }
-  .inkrealm-app table { min-width: 680px; }
-}
-@media (max-width: 1023px) {
-  .inkrealm-app { padding-bottom: 5.25rem; }
-  .inkrealm-app nav[aria-label="Mobile quick navigation"] {
-    position: fixed !important;
-    top: auto !important;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 70;
-    display: flex;
-    justify-content: space-around;
-    gap: .35rem;
-    overflow: visible;
-    padding: .55rem max(.75rem, env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
-    border-top: 1px solid #49396f !important;
-    border-bottom: 0 !important;
-    background: rgb(16 13 38 / 96%) !important;
-    box-shadow: 0 -12px 30px rgb(3 2 14 / 32%);
-    backdrop-filter: blur(18px);
-  }
-  .inkrealm-app nav[aria-label="Mobile quick navigation"] button {
-    flex: 1;
-    min-height: 2.8rem;
-    justify-content: center;
-    white-space: nowrap;
-  }
-  .inkrealm-app header { padding-top: .55rem; padding-bottom: .55rem; }
-}
-@media (min-width: 1024px) {
-  .inkrealm-app nav[aria-label="Mobile quick navigation"] { display: none; }
-}
-.inkrealm-app .inkrealm-metric-card {
-  position: relative;
-  overflow: hidden;
-  min-height: 118px;
-  background: #191437;
-  border-color: #34285a;
-  box-shadow: 0 10px 24px rgb(3 2 14 / 18%);
-}
-.inkrealm-app .inkrealm-metric-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--metric-accent, #8556d9);
-}
-.inkrealm-app .inkrealm-metric-violet { --metric-accent: #a78bfa; }
-.inkrealm-app .inkrealm-metric-gold { --metric-accent: #e6bd68; }
-.inkrealm-app .inkrealm-metric-blue { --metric-accent: #60a5fa; }
-.inkrealm-app .inkrealm-metric-teal { --metric-accent: #39b982; }
-
-/* Final centralized InkRealm appearance tokens. Keep semantic HSL values so
-   shared shadcn controls, menus, tables and future pages inherit each mode. */
-html[data-theme="light"] {
-  color-scheme: light;
-  --background: 40 20% 95%;
-  --foreground: 225 7% 16%;
-  --card: 60 20% 98%;
-  --card-foreground: 225 7% 16%;
-  --popover: 60 20% 98%;
-  --popover-foreground: 225 7% 16%;
-  --muted: 40 17% 91%;
-  --muted-foreground: 225 6% 48%;
-  --border: 40 10% 87%;
-  --input: 40 10% 87%;
-  --primary: 246 49% 56%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 253 54% 67%;
-  --secondary-foreground: 0 0% 100%;
-  --accent: 253 45% 94%;
-  --accent-foreground: 246 35% 30%;
-  --ring: 246 49% 56%;
-  --destructive: 350 60% 48%;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --background: 240 14% 9%;
-  --foreground: 250 23% 95%;
-  --card: 230 14% 20%;
-  --card-foreground: 250 23% 95%;
-  --popover: 230 15% 17%;
-  --popover-foreground: 250 23% 95%;
-  --muted: 230 18% 13%;
-  --muted-foreground: 230 8% 68%;
-  --border: 230 11% 25%;
-  --input: 230 11% 25%;
-  --primary: 247 70% 69%;
-  --primary-foreground: 240 14% 9%;
-  --secondary: 253 73% 74%;
-  --secondary-foreground: 240 14% 9%;
-  --accent: 255 70% 83%;
-  --accent-foreground: 240 14% 9%;
-  --ring: 247 70% 69%;
-  --destructive: 350 65% 60%;
-}
-html[data-theme="system"]:not(.dark) {
-  color-scheme: light;
-  --background: 35 18% 95%;
-  --foreground: 240 5% 15%;
-  --card: 40 20% 98%;
-  --card-foreground: 240 5% 15%;
-  --popover: 40 20% 98%;
-  --popover-foreground: 240 5% 15%;
-  --muted: 35 14% 91%;
-  --muted-foreground: 240 4% 51%;
-  --border: 30 9% 86%;
-  --input: 30 9% 86%;
-  --primary: 354 57% 51%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 354 42% 60%;
-  --secondary-foreground: 0 0% 100%;
-  --accent: 354 35% 94%;
-  --accent-foreground: 350 38% 30%;
-  --ring: 354 57% 51%;
-  --destructive: 350 60% 48%;
-}
-html.dark[data-theme="system"] {
-  color-scheme: dark;
-  --background: 225 8% 14%;
-  --foreground: 35 20% 95%;
-  --card: 225 8% 19%;
-  --card-foreground: 35 20% 95%;
-  --popover: 225 8% 17%;
-  --popover-foreground: 35 20% 95%;
-  --muted: 225 8% 21%;
-  --muted-foreground: 225 5% 68%;
-  --border: 225 7% 27%;
-  --input: 225 7% 27%;
-  --primary: 354 65% 62%;
-  --primary-foreground: 225 8% 10%;
-  --secondary: 354 48% 55%;
-  --secondary-foreground: 0 0% 100%;
-  --accent: 354 35% 27%;
-  --accent-foreground: 5 60% 94%;
-  --ring: 354 65% 62%;
-  --destructive: 350 65% 62%;
-}
-html[data-theme="light"] body,
-html[data-theme="system"]:not(.dark) body,
-html[data-theme="dark"] body,
-html.dark[data-theme="system"] body {
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-.inkrealm-app {
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-.inkrealm-app input,
-.inkrealm-app textarea,
-.inkrealm-app select {
-  border-color: hsl(var(--input));
-}
-.inkrealm-app button:focus-visible,
-.inkrealm-app a:focus-visible,
-.inkrealm-app input:focus-visible,
-.inkrealm-app textarea:focus-visible,
-.inkrealm-app select:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-
-/* Shared appearance tokens also govern the separate administration route. */
-.inkrealm-admin { background: hsl(var(--background)) !important; color: hsl(var(--foreground)) !important; }
-.inkrealm-admin [class*="bg-[#0b0c11]"],
-.inkrealm-admin [class*="bg-[#0b0a1b]"],
-.inkrealm-admin [class*="bg-[#0d0f16]"],
-.inkrealm-admin [class*="bg-[#101329]"],
-.inkrealm-admin [class*="bg-[#141720]"],
-.inkrealm-admin [class*="bg-[#151821]"],
-.inkrealm-admin [class*="bg-[#171923]"],
-.inkrealm-admin [class*="bg-[#111027]"] { background-color: hsl(var(--card)) !important; color: hsl(var(--card-foreground)) !important; }
-.inkrealm-admin [class*="border-[#343847]"],
-.inkrealm-admin [class*="border-[#292d3a]"],
-.inkrealm-admin [class*="border-[#3a2a68]"],
-.inkrealm-admin [class*="border-[#44356f]"] { border-color: hsl(var(--border)) !important; }
-.inkrealm-admin [class*="text-[#e8eaf2]"],
-.inkrealm-admin [class*="text-[#f1edff]"] { color: hsl(var(--foreground)) !important; }
-.inkrealm-admin [class*="text-[#9299ad]"],
-.inkrealm-admin [class*="text-[#a4acc1]"],
-.inkrealm-admin [class*="text-[#a4a9bb]"],
-.inkrealm-admin [class*="text-[#81899f]"] { color: hsl(var(--muted-foreground)) !important; }
-.inkrealm-admin input, .inkrealm-admin textarea, .inkrealm-admin select { background-color: hsl(var(--card)) !important; color: hsl(var(--foreground)) !important; border-color: hsl(var(--input)) !important; }
-
-/* Ensure legacy page-shell utility classes cannot override the selected palette. */
-html[data-theme="light"] .inkrealm-app,
-html[data-theme="system"]:not(.dark) .inkrealm-app,
-html[data-theme="dark"] .inkrealm-app,
-html.dark[data-theme="system"] .inkrealm-app {
-  background-color: hsl(var(--background)) !important;
-  color: hsl(var(--foreground)) !important;
-}
-html[data-theme="light"] .inkrealm-app > header,
-html[data-theme="system"]:not(.dark) .inkrealm-app > header,
-html[data-theme="dark"] .inkrealm-app > header,
-html.dark[data-theme="system"] .inkrealm-app > header {
-  background-color: hsl(var(--muted)) !important;
-  border-color: hsl(var(--border)) !important;
-  color: hsl(var(--foreground)) !important;
-}
-html[data-theme="light"] .inkrealm-app > footer,
-html[data-theme="system"]:not(.dark) .inkrealm-app > footer,
-html[data-theme="dark"] .inkrealm-app > footer,
-html.dark[data-theme="system"] .inkrealm-app > footer {
-  background-color: hsl(var(--muted)) !important;
-  border-color: hsl(var(--border)) !important;
-  color: hsl(var(--muted-foreground)) !important;
-}
-
-/* APPROVED INKREALM BRAND PALETTE — midnight violet, royal purple and antique gold.
-   This final layer intentionally unifies reader, author and owner interfaces. */
 html[data-theme="light"],
 html[data-theme="system"]:not(.dark) {
   color-scheme: light;
-  --background: 42 24% 95%;          /* soft parchment ivory */
-  --foreground: 250 20% 17%;         /* ink charcoal */
+  --background: 42 24% 95%;
+  --foreground: 250 20% 17%;
   --card: 40 24% 98%;
   --card-foreground: 250 20% 17%;
   --popover: 40 24% 98%;
@@ -509,11 +20,11 @@ html[data-theme="system"]:not(.dark) {
   --muted-foreground: 245 8% 45%;
   --border: 39 13% 83%;
   --input: 39 13% 83%;
-  --primary: 258 52% 48%;            /* royal violet */
+  --primary: 258 52% 48%;
   --primary-foreground: 0 0% 100%;
   --secondary: 264 42% 91%;
   --secondary-foreground: 258 38% 29%;
-  --accent: 42 63% 87%;              /* soft gold wash */
+  --accent: 42 63% 87%;
   --accent-foreground: 30 50% 25%;
   --ring: 258 52% 48%;
   --destructive: 0 58% 49%;
@@ -525,14 +36,29 @@ html[data-theme="system"]:not(.dark) {
   --sidebar-accent-foreground: 258 38% 29%;
   --sidebar-border: 39 13% 83%;
   --sidebar-ring: 258 52% 48%;
+  --chart-1: 258 58% 54%;
+  --chart-2: 43 72% 48%;
+  --chart-3: 226 65% 58%;
+  --chart-4: 275 42% 62%;
+  --chart-5: 154 38% 44%;
+  --brand-accent: #7050c8;
+  --brand-accent-soft: #8970dc;
+  --brand-highlight: #bd9140;
   --inkrealm-gold: #bd9140;
   --inkrealm-violet: #7050c8;
   --inkrealm-purple: #5635a8;
+  --inkrealm-crimson: #8d65c9;
+  --inkrealm-amber: #bd9140;
+  --inkrealm-jade: #658f78;
+  --inkrealm-blue: #7185bd;
+  --inkrealm-teal: #648f91;
+  --inkrealm-rose: #a17bbd;
+  --inkrealm-coral: #b98570;
 }
 html[data-theme="dark"],
 html.dark[data-theme="system"] {
   color-scheme: dark;
-  --background: 243 35% 7%;          /* midnight purple-black */
+  --background: 243 35% 7%;
   --foreground: 42 25% 95%;
   --card: 244 30% 12%;
   --card-foreground: 42 25% 95%;
@@ -542,7 +68,7 @@ html.dark[data-theme="system"] {
   --muted-foreground: 250 12% 72%;
   --border: 252 24% 25%;
   --input: 252 24% 25%;
-  --primary: 258 76% 68%;            /* luminous violet */
+  --primary: 258 76% 68%;
   --primary-foreground: 250 35% 10%;
   --secondary: 258 34% 24%;
   --secondary-foreground: 260 35% 94%;
@@ -558,73 +84,196 @@ html.dark[data-theme="system"] {
   --sidebar-accent-foreground: 260 35% 94%;
   --sidebar-border: 252 24% 25%;
   --sidebar-ring: 258 76% 68%;
+  --chart-1: 258 76% 68%;
+  --chart-2: 43 78% 62%;
+  --chart-3: 220 78% 68%;
+  --chart-4: 278 62% 72%;
+  --chart-5: 154 48% 58%;
+  --brand-accent: #a18af0;
+  --brand-accent-soft: #7651d2;
+  --brand-highlight: #e8bd65;
   --inkrealm-gold: #e8bd65;
   --inkrealm-violet: #a18af0;
   --inkrealm-purple: #7651d2;
-}
-html[data-theme="light"], html[data-theme="system"]:not(.dark) {
-  --inkrealm-crimson: #8d65c9;
-  --inkrealm-amber: #bd9140;
-  --inkrealm-jade: #658f78;
-  --inkrealm-blue: #7185bd;
-  --inkrealm-teal: #648f91;
-  --inkrealm-rose: #a17bbd;
-  --inkrealm-coral: #b98570;
-}
-html[data-theme="dark"], html.dark[data-theme="system"] {
   --inkrealm-crimson: #a18af0;
   --inkrealm-amber: #e8bd65;
   --inkrealm-jade: #79b99a;
-  --inkrealm-blue: #7ca9ef;
-  --inkrealm-teal: #72c2bc;
+  --inkrealm-blue: #819ef0;
+  --inkrealm-teal: #79b9b4;
   --inkrealm-rose: #c39be8;
   --inkrealm-coral: #e3a17e;
 }
-/* Consistent gold details and violet selection, matching the approved reference. */
+html[data-theme] body {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
 .inkrealm-app, .inkrealm-admin {
+  color: hsl(var(--foreground));
   --brand-gold: var(--inkrealm-gold);
   --brand-violet: var(--inkrealm-violet);
   --brand-purple: var(--inkrealm-purple);
 }
-.inkrealm-app a:hover, .inkrealm-admin a:hover { color: var(--inkrealm-gold); }
-.inkrealm-app button:focus-visible, .inkrealm-admin button:focus-visible,
-.inkrealm-app a:focus-visible, .inkrealm-admin a:focus-visible,
-.inkrealm-app input:focus-visible, .inkrealm-admin input:focus-visible,
-.inkrealm-app textarea:focus-visible, .inkrealm-admin textarea:focus-visible,
-.inkrealm-app select:focus-visible, .inkrealm-admin select:focus-visible {
-  outline-color: var(--inkrealm-violet) !important;
+.inkrealm-app button:focus-visible,
+.inkrealm-app a:focus-visible,
+.inkrealm-app input:focus-visible,
+.inkrealm-app textarea:focus-visible,
+.inkrealm-app select:focus-visible,
+.inkrealm-admin button:focus-visible,
+.inkrealm-admin a:focus-visible,
+.inkrealm-admin input:focus-visible,
+.inkrealm-admin textarea:focus-visible,
+.inkrealm-admin select:focus-visible {
+  outline: 2px solid var(--brand-violet);
+  outline-offset: 2px;
 }
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app,
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin {
-  background: #0d0a1c;
-  color: #f5f0ff;
+.inkrealm-app input, .inkrealm-app textarea, .inkrealm-app select,
+.inkrealm-admin input, .inkrealm-admin textarea, .inkrealm-admin select {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--input));
 }
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app header,
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app aside,
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin header,
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin aside {
-  background-color: #100d24 !important;
-  border-color: #382b5e !important;
+.inkrealm-app input::placeholder, .inkrealm-app textarea::placeholder {
+  color: hsl(var(--muted-foreground));
 }
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app [class*="bg-white"],
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app [class*="bg-stone-50"],
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin [class*="bg-white"] {
-  background-color: #1b1632 !important;
+.inkrealm-app .appearance-choice {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+}
+.inkrealm-app .appearance-choice:hover,
+.inkrealm-app .appearance-choice.is-selected {
+  border-color: var(--brand-violet);
+}
+.inkrealm-app .appearance-choice.is-selected {
+  box-shadow: 0 0 0 2px color-mix(in srgb,var(--brand-violet) 22%,transparent);
+}
+.inkrealm-app .appearance-check { color: var(--brand-gold); font-weight: 900; }
+.appearance-preview-light,
+.appearance-preview-system { background: #f3efe7; }
+.appearance-preview-light span,
+.appearance-preview-system span { background: #e6deef; }
+.appearance-preview-light span:first-child,
+.appearance-preview-system span:first-child { background: #7050c8; }
+.appearance-preview-light span:nth-child(2),
+.appearance-preview-system span:nth-child(2) { background: #fffaf0; }
+.appearance-preview-light span:nth-child(3),
+.appearance-preview-system span:nth-child(3) { background: #bd9140; }
+.appearance-preview-dark { background: #0a091e; }
+.appearance-preview-dark span { background: #211943; }
+.appearance-preview-dark span:first-child { background: #7651d2; }
+.appearance-preview-dark span:nth-child(2) { background: #151131; }
+.appearance-preview-dark span:nth-child(3) { background: #e8bd65; }
+.inkrealm-app .inkrealm-home-hero {
+  background: linear-gradient(112deg,#0a091e 0%,#100d29 48%,#211341 100%) !important;
   color: #f5f0ff !important;
 }
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-app [class*="border-"],
-:is(html[data-theme="dark"], html.dark[data-theme="system"]) .inkrealm-admin [class*="border-"] {
-  border-color: #382b5e;
+.inkrealm-app a:hover, .inkrealm-admin a:hover { color: var(--brand-gold); }
+.inkrealm-app .status-success { color: var(--inkrealm-jade); }
+.inkrealm-app .status-warning { color: var(--brand-gold); }
+.inkrealm-app .status-error { color: #d56a83; }
+.inkrealm-app .status-info { color: var(--inkrealm-blue); }
+
+/* Reader and author surfaces: legacy utility classes inherit the selected theme. */
+:is(html[data-theme="light"],html[data-theme="system"]:not(.dark)) .inkrealm-app [class*="bg-[#0"],
+:is(html[data-theme="light"],html[data-theme="system"]:not(.dark)) .inkrealm-app [class*="bg-[#1"],
+:is(html[data-theme="light"],html[data-theme="system"]:not(.dark)) .inkrealm-app [class*="bg-[#2"] {
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--card-foreground)) !important;
+  border-color: hsl(var(--border)) !important;
 }
-.inkrealm-app .inkrealm-home-hero {
-  background: linear-gradient(112deg, #100b29 0%, #1b1240 52%, #38205f 100%) !important;
-  border-color: #5b4388 !important;
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-white"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-[#faf"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-[#f5"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-[#f4"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-[#f0"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-[#eee"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-stone-50"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="bg-stone-100"] {
+  background-color: #151131 !important;
+  color: #f5f0ff !important;
 }
-.inkrealm-app .inkrealm-metric-card {
-  background: linear-gradient(135deg, #211743, #17122f) !important;
-  border-color: #45336f !important;
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="border-"] {
+  border-color: #39295f;
 }
-.inkrealm-app .inkrealm-metric-violet { --metric-accent: #a18af0; }
-.inkrealm-app .inkrealm-metric-gold { --metric-accent: #e8bd65; }
-.inkrealm-app .inkrealm-metric-blue { --metric-accent: #819ef0; }
-.inkrealm-app .inkrealm-metric-teal { --metric-accent: #79b99a; }
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="text-stone-"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app [class*="text-gray-"] {
+  color: #c7bfdc !important;
+}
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app input,
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app textarea,
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app select {
+  background: #100d29 !important;
+  color: #f5f0ff !important;
+  border-color: #49396f !important;
+}
+
+/* Sidebar and mobile navigation use the same violet/gold language. */
+.inkrealm-app .inkrealm-sidebar {
+  border-color: hsl(var(--border));
+}
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app .inkrealm-sidebar {
+  background: linear-gradient(180deg,#100d24,#0c0b19) !important;
+  border-right-color: #39295f !important;
+}
+.inkrealm-app .inkrealm-sidebar button:hover {
+  color: var(--brand-gold) !important;
+}
+.inkrealm-app .inkrealm-sidebar button[class*="bg-[#5D3FD3]"],
+.inkrealm-app button[class*="bg-[#5D3FD3]"],
+.inkrealm-app a[class*="bg-[#5D3FD3]"] {
+  background: linear-gradient(110deg,var(--brand-purple),var(--brand-violet)) !important;
+  color: #fff !important;
+}
+.inkrealm-app nav[aria-label="Mobile quick navigation"],
+.inkrealm-app .inkrealm-mobile-nav {
+  border-color: hsl(var(--border)) !important;
+}
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app nav[aria-label="Mobile quick navigation"],
+:is(html[data-theme="dark"],html.dark[data-theme="system"]) .inkrealm-app .inkrealm-mobile-nav {
+  background: rgb(14 13 37 / 96%) !important;
+  border-color: #39295f !important;
+}
+
+/* Owner console: reference-inspired midnight shell, with gold and violet branding.
+   Metric status colours remain differentiated for quick scanning. */
+.inkrealm-admin {
+  background:
+    radial-gradient(ellipse at 15% 0%,rgba(112,80,200,.22),transparent 38%),
+    radial-gradient(ellipse at 95% 90%,rgba(86,53,168,.18),transparent 40%),
+    linear-gradient(145deg,#0a091e,#110f2e 52%,#0c0a22) !important;
+}
+.inkrealm-admin > header {
+  background: rgba(10,9,30,.94) !important;
+  border-color: #39295f !important;
+}
+.inkrealm-admin section,
+.inkrealm-admin nav { border-color: #39295f !important; }
+.inkrealm-admin button[class*="bg-[#315da8]"] {
+  background: linear-gradient(110deg,#5635a8,#7651d2) !important;
+  color: #fff !important;
+}
+.inkrealm-admin #owner-metrics article:first-child {
+  background: linear-gradient(140deg,#35206f,#211341) !important;
+  border-color: #59408d !important;
+}
+.inkrealm-admin #owner-metrics article:nth-child(2) {
+  background: linear-gradient(140deg,#173a70,#15264a) !important;
+  border-color: #315b91 !important;
+}
+.inkrealm-admin #owner-metrics article:nth-child(3) {
+  background: linear-gradient(140deg,#174d49,#142f36) !important;
+  border-color: #276a61 !important;
+}
+.inkrealm-admin #owner-metrics article:nth-child(4) {
+  background: linear-gradient(140deg,#70431e,#3c281f) !important;
+  border-color: #91612f !important;
+}
+.inkrealm-admin #owner-metrics article:nth-child(5) {
+  background: linear-gradient(140deg,#762b49,#3a203c) !important;
+  border-color: #8e3c5a !important;
+}
+.inkrealm-admin #owner-metrics article p:first-child,
+.inkrealm-admin #owner-metrics article p:last-child { color: #fff !important; }
+.inkrealm-admin .inkrealm-admin-panel {
+  background: linear-gradient(145deg,#151131,#1d1f4e) !important;
+}
