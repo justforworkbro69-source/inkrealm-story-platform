@@ -874,3 +874,62 @@ export const submitMyNovelForReview = signedInFn({
  await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing private novel and confirmed publication rights.',decisionNotes:null,reviewedBy:null}});
  return {submitted:true};
 });
+
+
+export const listMyStoryAtlas = signedInFn({
+ method:'GET',description:'Lists private character relationships, knowledge, timeline and plot threads for an author project'
+}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
+ const filters={storyId:story.id,ownerUserId:context.user.id};
+ const [rels,knowledge,timeline,threads]=await Promise.all([
+ zite.storyCharacterRelationships.findAll({filters,limit:1000}),
+ zite.characterKnowledgeRecords.findAll({filters,limit:1000}),
+ zite.storyTimelineEvents.findAll({filters,sort:[{field:'chronologyOrder',direction:'asc'}],limit:1000}),
+ zite.storyPlotThreads.findAll({filters,sort:[{field:'createdAt',direction:'desc'}],limit:1000})
+ ]);
+ return {
+ relationships:rels.records.map(r=>({id:r.id,sourceId:r.sourceCharacterId??'',source:r.sourceCharacterName??'',targetId:r.targetCharacterId??'',target:r.targetCharacterName??'',type:r.relationshipType??'Other',details:r.relationshipDetails??'',status:r.relationshipStatus??'Current'})),
+ knowledge:knowledge.records.map(k=>({id:k.id,characterId:k.characterEntryId??'',character:k.characterName??'',detail:k.knowledgeDetail??'',chapterId:k.sourceChapterId??'',chapter:k.sourceChapterTitle??'',number:k.learnedAtChapter??0,state:k.knowledgeState??'Known',reviewed:Boolean(k.authorReviewed)})),
+ timeline:timeline.records.map(t=>({id:t.id,title:t.timelineEventTitle??'Event',chronology:t.chronologyOrder??0,storyOrder:t.storyOrder??0,description:t.eventDescription??'',chapterId:t.linkedChapterId??'',status:t.timelineStatus??'Planned'})),
+ threads:threads.records.map(t=>({id:t.id,title:t.plotThreadTitle??'Plot thread',type:t.threadType??'Subplot',status:t.threadStatus??'Open',opening:t.openingChapterId??'',resolution:t.resolutionChapterId??'',notes:t.threadNotes??''}))
+ };
+});
+
+export const createMyCharacterRelationship = signedInFn({
+ method:'POST',description:'Records a relationship between two canon characters in an author project'
+}).validator(z.object({storyId:z.string(),sourceId:z.string(),targetId:z.string(),type:z.enum(['Family','Ally','Rival','Romantic','Mentor','Enemy','Other']),details:z.string().max(5000).default(''),status:z.enum(['Current','Former','Secret']).default('Current')})).handler(async({data,context})=>{
+ if(data.sourceId===data.targetId)throw new ZiteError('BAD_REQUEST','Choose two different characters');
+ const story=await zite.stories.findOne({id:data.storyId});const [a,b]=await Promise.all([zite.storyKnowledge.findOne({id:data.sourceId}),zite.storyKnowledge.findOne({id:data.targetId})]);
+ if(!story||story.ownerUserId!==context.user.id||!a||!b||a.ownerUserId!==context.user.id||b.ownerUserId!==context.user.id||a.storyId!==story.id||b.storyId!==story.id||a.entryType!=='Character'||b.entryType!=='Character')throw new ZiteError('FORBIDDEN','Both characters must belong to your selected Story Bible');
+ await zite.storyCharacterRelationships.create({record:{relationshipName:(a.entryTitle??'Character')+' ↔ '+(b.entryTitle??'Character'),ownerUserId:context.user.id,storyId:story.id,sourceCharacterId:a.id,sourceCharacterName:a.entryTitle??'',targetCharacterId:b.id,targetCharacterName:b.entryTitle??'',relationshipType:data.type,relationshipDetails:data.details,relationshipStatus:data.status}});
+ return {created:true};
+});
+
+export const createMyCharacterKnowledge = signedInFn({
+ method:'POST',description:'Records what a character knows and where they learned it'
+}).validator(z.object({storyId:z.string(),characterId:z.string(),detail:z.string().trim().min(1).max(10000),chapterId:z.string().optional(),number:z.number().int().min(0).max(100000).default(0),state:z.enum(['Known','Secret','False belief','Unknown'])})).handler(async({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});const character=await zite.storyKnowledge.findOne({id:data.characterId});
+ if(!story||story.ownerUserId!==context.user.id||!character||character.ownerUserId!==context.user.id||character.storyId!==story.id||character.entryType!=='Character')throw new ZiteError('FORBIDDEN','Character is outside your selected Story Bible');
+ let chapterTitle='';if(data.chapterId){const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.authorId!==context.user.id||chapter.storyId!==story.id)throw new ZiteError('FORBIDDEN','Source chapter is outside this project');chapterTitle=chapter.chapterTitle??'';}
+ await zite.characterKnowledgeRecords.create({record:{knowledgeRecord:(character.entryTitle??'Character')+' knowledge',ownerUserId:context.user.id,storyId:story.id,characterEntryId:character.id,characterName:character.entryTitle??'',knowledgeDetail:data.detail,sourceChapterId:data.chapterId||null,sourceChapterTitle:chapterTitle,learnedAtChapter:data.number,knowledgeState:data.state,authorReviewed:true}});
+ return {created:true};
+});
+
+export const createMyTimelineEvent = signedInFn({
+ method:'POST',description:'Adds a private chronological or story-order timeline event'
+}).validator(z.object({storyId:z.string(),title:z.string().trim().min(1).max(180),chronology:z.number().int().min(0).max(1000000),storyOrder:z.number().int().min(0).max(1000000),description:z.string().max(10000).default(''),chapterId:z.string().optional(),status:z.enum(['Planned','Drafted','Canon','Retconned'])})).handler(async({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
+ if(data.chapterId){const ch=await zite.chapters.findOne({id:data.chapterId});if(!ch||ch.authorId!==context.user.id||ch.storyId!==story.id)throw new ZiteError('FORBIDDEN','Linked chapter is outside this project');}
+ await zite.storyTimelineEvents.create({record:{timelineEventTitle:data.title,ownerUserId:context.user.id,storyId:story.id,chronologyOrder:data.chronology,storyOrder:data.storyOrder,eventDescription:data.description,linkedChapterId:data.chapterId||null,timelineStatus:data.status}});
+ return {created:true};
+});
+
+export const createMyPlotThread = signedInFn({
+ method:'POST',description:'Creates and tracks a private story arc, mystery, clue or payoff'
+}).validator(z.object({storyId:z.string(),title:z.string().trim().min(1).max(180),type:z.enum(['Main Arc','Subplot','Mystery','Foreshadowing','Clue','Payoff']),status:z.enum(['Open','Resolved','Abandoned']),openingId:z.string().optional(),resolutionId:z.string().optional(),notes:z.string().max(10000).default('')})).handler(async({data,context})=>{
+ const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned project found');
+ for(const id of [data.openingId,data.resolutionId].filter(Boolean)){const ch=await zite.chapters.findOne({id:id!});if(!ch||ch.authorId!==context.user.id||ch.storyId!==story.id)throw new ZiteError('FORBIDDEN','Thread chapter link is outside this project');}
+ await zite.storyPlotThreads.create({record:{plotThreadTitle:data.title,ownerUserId:context.user.id,storyId:story.id,threadType:data.type,threadStatus:data.status,openingChapterId:data.openingId||null,resolutionChapterId:data.resolutionId||null,threadNotes:data.notes}});
+ return {created:true};
+});

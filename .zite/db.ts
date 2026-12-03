@@ -566,6 +566,123 @@ export type KnowledgeHubPagesRecordInput = {
   pageStatus: "Active" | "Archived" | string | null;
 };
 
+/** A record in the "Story Character Relationships" table, as it is read back. */
+export type StoryCharacterRelationshipsRecordType = {
+  id: string;
+  /** Primary field. "Relationship Name" */
+  relationshipName?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  sourceCharacterId?: string;
+  sourceCharacterName?: string;
+  targetCharacterId?: string;
+  targetCharacterName?: string;
+  relationshipType?: "Family" | "Ally" | "Rival" | "Romantic" | "Mentor" | "Enemy" | "Other" | string;
+  relationshipDetails?: string;
+  relationshipStatus?: "Current" | "Former" | "Secret" | string;
+};
+
+/** What you may write when creating or updating a record in the "Story Character Relationships" table. */
+export type StoryCharacterRelationshipsRecordInput = {
+  relationshipName: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  sourceCharacterId: string | null;
+  sourceCharacterName: string | null;
+  targetCharacterId: string | null;
+  targetCharacterName: string | null;
+  relationshipType: "Family" | "Ally" | "Rival" | "Romantic" | "Mentor" | "Enemy" | "Other" | string | null;
+  relationshipDetails: string | null;
+  relationshipStatus: "Current" | "Former" | "Secret" | string | null;
+};
+
+/** A record in the "Character Knowledge Records" table, as it is read back. */
+export type CharacterKnowledgeRecordsRecordType = {
+  id: string;
+  /** Primary field. "Knowledge Record" */
+  knowledgeRecord?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  characterEntryId?: string;
+  characterName?: string;
+  knowledgeDetail?: string;
+  sourceChapterId?: string;
+  sourceChapterTitle?: string;
+  /** "Learned At Chapter". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  learnedAtChapter?: number;
+  knowledgeState?: "Known" | "Secret" | "False belief" | "Unknown" | string;
+  authorReviewed?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Character Knowledge Records" table. */
+export type CharacterKnowledgeRecordsRecordInput = {
+  knowledgeRecord: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  characterEntryId: string | null;
+  characterName: string | null;
+  knowledgeDetail: string | null;
+  sourceChapterId: string | null;
+  sourceChapterTitle: string | null;
+  learnedAtChapter: string | number | null;
+  knowledgeState: "Known" | "Secret" | "False belief" | "Unknown" | string | null;
+  authorReviewed: string | boolean | null;
+};
+
+/** A record in the "Story Timeline Events" table, as it is read back. */
+export type StoryTimelineEventsRecordType = {
+  id: string;
+  /** Primary field. "Timeline Event Title" */
+  timelineEventTitle?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  /** "Chronology Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  chronologyOrder?: number;
+  /** "Story Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  storyOrder?: number;
+  eventDescription?: string;
+  linkedChapterId?: string;
+  timelineStatus?: "Planned" | "Drafted" | "Canon" | "Retconned" | string;
+};
+
+/** What you may write when creating or updating a record in the "Story Timeline Events" table. */
+export type StoryTimelineEventsRecordInput = {
+  timelineEventTitle: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  chronologyOrder: string | number | null;
+  storyOrder: string | number | null;
+  eventDescription: string | null;
+  linkedChapterId: string | null;
+  timelineStatus: "Planned" | "Drafted" | "Canon" | "Retconned" | string | null;
+};
+
+/** A record in the "Story Plot Threads" table, as it is read back. */
+export type StoryPlotThreadsRecordType = {
+  id: string;
+  /** Primary field. "Plot Thread Title" */
+  plotThreadTitle?: string;
+  ownerUserId?: string;
+  storyId?: string;
+  threadType?: "Main Arc" | "Subplot" | "Mystery" | "Foreshadowing" | "Clue" | "Payoff" | string;
+  threadStatus?: "Open" | "Resolved" | "Abandoned" | string;
+  openingChapterId?: string;
+  resolutionChapterId?: string;
+  threadNotes?: string;
+};
+
+/** What you may write when creating or updating a record in the "Story Plot Threads" table. */
+export type StoryPlotThreadsRecordInput = {
+  plotThreadTitle: string | null;
+  ownerUserId: string | null;
+  storyId: string | null;
+  threadType: "Main Arc" | "Subplot" | "Mystery" | "Foreshadowing" | "Clue" | "Payoff" | string | null;
+  threadStatus: "Open" | "Resolved" | "Abandoned" | string | null;
+  openingChapterId: string | null;
+  resolutionChapterId: string | null;
+  threadNotes: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -594,6 +711,10 @@ export const zite = {
   authorWritingGoals: createTableClient<AuthorWritingGoalsRecordType, AuthorWritingGoalsRecordInput>('AuthorWritingGoals'), // "Author Writing Goals"
   characterAppearances: createTableClient<CharacterAppearancesRecordType, CharacterAppearancesRecordInput>('CharacterAppearances'), // "Character Appearances"
   knowledgeHubPages: createTableClient<KnowledgeHubPagesRecordType, KnowledgeHubPagesRecordInput>('KnowledgeHubPages'), // "Knowledge Hub Pages"
+  storyCharacterRelationships: createTableClient<StoryCharacterRelationshipsRecordType, StoryCharacterRelationshipsRecordInput>('StoryCharacterRelationships'), // "Story Character Relationships"
+  characterKnowledgeRecords: createTableClient<CharacterKnowledgeRecordsRecordType, CharacterKnowledgeRecordsRecordInput>('CharacterKnowledgeRecords'), // "Character Knowledge Records"
+  storyTimelineEvents: createTableClient<StoryTimelineEventsRecordType, StoryTimelineEventsRecordInput>('StoryTimelineEvents'), // "Story Timeline Events"
+  storyPlotThreads: createTableClient<StoryPlotThreadsRecordType, StoryPlotThreadsRecordInput>('StoryPlotThreads'), // "Story Plot Threads"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

@@ -2204,6 +2204,539 @@
           }
         }
       ]
+    },
+    {
+      "id": "tneEQ9VkgAd",
+      "sdkName": "storyCharacterRelationships",
+      "name": "Story Character Relationships",
+      "primaryFieldId": "fk2BUwBKtRE",
+      "fields": [
+        {
+          "id": "fk2BUwBKtRE",
+          "sdkName": "relationshipName",
+          "definition": {
+            "name": "Relationship Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "feT4WEsFsYj",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fibuQkYDHaN",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpDx2GfKdvu",
+          "sdkName": "sourceCharacterId",
+          "definition": {
+            "name": "Source Character ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftpw1vrskat",
+          "sdkName": "sourceCharacterName",
+          "definition": {
+            "name": "Source Character Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhVGuLms8Fn",
+          "sdkName": "targetCharacterId",
+          "definition": {
+            "name": "Target Character ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frGoqtajSy1",
+          "sdkName": "targetCharacterName",
+          "definition": {
+            "name": "Target Character Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhnz8xJT2s3",
+          "sdkName": "relationshipType",
+          "definition": {
+            "name": "Relationship Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "wuYy",
+                  "label": "Family",
+                  "color": "purple"
+                },
+                {
+                  "value": "5Paa",
+                  "label": "Ally",
+                  "color": "green"
+                },
+                {
+                  "value": "hj5J",
+                  "label": "Rival",
+                  "color": "orange"
+                },
+                {
+                  "value": "mTUx",
+                  "label": "Romantic",
+                  "color": "pink"
+                },
+                {
+                  "value": "5zzj",
+                  "label": "Mentor",
+                  "color": "blue"
+                },
+                {
+                  "value": "qytc",
+                  "label": "Enemy",
+                  "color": "red"
+                },
+                {
+                  "value": "h5fK",
+                  "label": "Other",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "frRQPpM7Z9P",
+          "sdkName": "relationshipDetails",
+          "definition": {
+            "name": "Relationship Details",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frsUM3NDmUz",
+          "sdkName": "relationshipStatus",
+          "definition": {
+            "name": "Relationship Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "dKCH",
+                  "label": "Current",
+                  "color": "green"
+                },
+                {
+                  "value": "q31R",
+                  "label": "Former",
+                  "color": "gray"
+                },
+                {
+                  "value": "wjM3",
+                  "label": "Secret",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ta7LynSNtCQ",
+      "sdkName": "characterKnowledgeRecords",
+      "name": "Character Knowledge Records",
+      "primaryFieldId": "fvMGb9KUy6Z",
+      "fields": [
+        {
+          "id": "fvMGb9KUy6Z",
+          "sdkName": "knowledgeRecord",
+          "definition": {
+            "name": "Knowledge Record",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f69Nt6ZHe6V",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnBce1fZCmG",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6gEu7qr7LT",
+          "sdkName": "characterEntryId",
+          "definition": {
+            "name": "Character Entry ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5rCxjTWhxE",
+          "sdkName": "characterName",
+          "definition": {
+            "name": "Character Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7f7VakBuBr",
+          "sdkName": "knowledgeDetail",
+          "definition": {
+            "name": "Knowledge Detail",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3GTz939Rwd",
+          "sdkName": "sourceChapterId",
+          "definition": {
+            "name": "Source Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fr4bTg7FaFz",
+          "sdkName": "sourceChapterTitle",
+          "definition": {
+            "name": "Source Chapter Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxipJnnbYuY",
+          "sdkName": "learnedAtChapter",
+          "definition": {
+            "name": "Learned At Chapter",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f67QTzGVE29",
+          "sdkName": "knowledgeState",
+          "definition": {
+            "name": "Knowledge State",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "jGNi",
+                  "label": "Known",
+                  "color": "green"
+                },
+                {
+                  "value": "9Lxj",
+                  "label": "Secret",
+                  "color": "purple"
+                },
+                {
+                  "value": "iDcB",
+                  "label": "False belief",
+                  "color": "orange"
+                },
+                {
+                  "value": "13eG",
+                  "label": "Unknown",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "foUxk2CUz9p",
+          "sdkName": "authorReviewed",
+          "definition": {
+            "name": "Author Reviewed",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tqQQrpRMZaY",
+      "sdkName": "storyTimelineEvents",
+      "name": "Story Timeline Events",
+      "primaryFieldId": "ffMdb1Y8zZ4",
+      "fields": [
+        {
+          "id": "ffMdb1Y8zZ4",
+          "sdkName": "timelineEventTitle",
+          "definition": {
+            "name": "Timeline Event Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqGzW2Lh18W",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fehpVePGE2t",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcYcFTDXkw7",
+          "sdkName": "chronologyOrder",
+          "definition": {
+            "name": "Chronology Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f7mgepWbGnX",
+          "sdkName": "storyOrder",
+          "definition": {
+            "name": "Story Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fvCosQqS8nB",
+          "sdkName": "eventDescription",
+          "definition": {
+            "name": "Event Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqpxAJ1cAhx",
+          "sdkName": "linkedChapterId",
+          "definition": {
+            "name": "Linked Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiZqYgpCpEE",
+          "sdkName": "timelineStatus",
+          "definition": {
+            "name": "Timeline Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "wejX",
+                  "label": "Planned",
+                  "color": "gray"
+                },
+                {
+                  "value": "czYi",
+                  "label": "Drafted",
+                  "color": "blue"
+                },
+                {
+                  "value": "9d3P",
+                  "label": "Canon",
+                  "color": "green"
+                },
+                {
+                  "value": "vN7n",
+                  "label": "Retconned",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tvgpmgLw7JV",
+      "sdkName": "storyPlotThreads",
+      "name": "Story Plot Threads",
+      "primaryFieldId": "fq7prBYk1Z1",
+      "fields": [
+        {
+          "id": "fq7prBYk1Z1",
+          "sdkName": "plotThreadTitle",
+          "definition": {
+            "name": "Plot Thread Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmVBy7bGL1H",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdNc2xrLf6Z",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4j3iQ4DCG7",
+          "sdkName": "threadType",
+          "definition": {
+            "name": "Thread Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "igD8",
+                  "label": "Main Arc",
+                  "color": "purple"
+                },
+                {
+                  "value": "3LXK",
+                  "label": "Subplot",
+                  "color": "blue"
+                },
+                {
+                  "value": "pC7k",
+                  "label": "Mystery",
+                  "color": "orange"
+                },
+                {
+                  "value": "uy6a",
+                  "label": "Foreshadowing",
+                  "color": "gray"
+                },
+                {
+                  "value": "qUrk",
+                  "label": "Clue",
+                  "color": "green"
+                },
+                {
+                  "value": "qBoi",
+                  "label": "Payoff",
+                  "color": "pink"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fsBFKR3Tsv8",
+          "sdkName": "threadStatus",
+          "definition": {
+            "name": "Thread Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "cDbg",
+                  "label": "Open",
+                  "color": "orange"
+                },
+                {
+                  "value": "adsp",
+                  "label": "Resolved",
+                  "color": "green"
+                },
+                {
+                  "value": "wiVB",
+                  "label": "Abandoned",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f9R4ienrgqD",
+          "sdkName": "openingChapterId",
+          "definition": {
+            "name": "Opening Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f992fhy3C4k",
+          "sdkName": "resolutionChapterId",
+          "definition": {
+            "name": "Resolution Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmbzmAkMvHH",
+          "sdkName": "threadNotes",
+          "definition": {
+            "name": "Thread Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }
