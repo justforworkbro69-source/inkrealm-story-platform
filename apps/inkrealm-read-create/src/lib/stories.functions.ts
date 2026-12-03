@@ -1,6 +1,8 @@
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { z } from 'zod';
+import OpenAI from 'openai';
+import { integrations } from 'zitejs/integrations';
 
 export const listPublishedStories = publicFn({
   method: 'GET',
@@ -1039,4 +1041,20 @@ export const updateHeroBanner = signedInFn({method:'POST',description:'Sets the 
  else await zite.platformBranding.create({record:{brandKey:'hero_banner',assetUrl:data.url,altText:data.alt,updatedBy:context.user.id}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Branding',targetId:current?.id??'hero_banner',caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Administrator updated the public INKREALM hero banner.',decisionNotes:data.alt,reviewedBy:context.user.id}});
  return {saved:true};
+});
+
+export const generateAuthorWritingAssist = signedInFn({method:'POST',description:'Generates private writing assistance from the connected OpenAI account for the signed-in author'}).validator(z.object({storyId:z.string(),mode:z.enum(['brainstorm','outline','draft_scene','revise','continuity']),chapterTitle:z.string().trim().max(180).default(''),instruction:z.string().trim().min(3).max(4000),draftContext:z.string().max(12000).default('')})).handler(async({data,context})=>{
+ await requireAuthorFeature('ai_writing_assist');
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned manuscript was found');
+ const {accessToken}=await integrations.get('openai' as any);
+ const client=new OpenAI({apiKey:accessToken});
+ const modeGuide={brainstorm:'Offer 8 fresh, specific story possibilities. Avoid generic tropes; explain the dramatic promise of each.',outline:'Build a coherent scene/chapter outline with beats, conflict, turning point, and a strong ending hook.',draft_scene:'Write an original prose scene of about 600–900 words. Maintain the author’s POV, tense, character voice and established canon.',revise:'Give a brief diagnosis, then provide a revised passage that preserves the author’s intent, voice, POV and facts.',continuity:'Check the supplied passage against its own facts. List continuity risks and questions; do not invent canon.'};
+ const system='You are INKREALM Author Studio, a private writing partner. Manuscripts and notes are confidential. Do not claim to publish, save, or modify records. Respect author ownership and originality. '+modeGuide[data.mode];
+ const userPrompt='Novel: '+(story.storyTitle??'Untitled')+'\nSynopsis/canon context: '+(story.synopsis??'')+'\nChapter: '+data.chapterTitle+'\nAuthor instruction: '+data.instruction+'\nDraft/context (private; use only for this request):\n'+data.draftContext;
+ try{const response=await client.chat.completions.create({model:'gpt-4.1-mini',temperature:data.mode==='continuity'?0.2:0.8,max_tokens:data.mode==='draft_scene'?1800:1400,messages:[{role:'system',content:system},{role:'user',content:userPrompt}]});
+ const text=response.choices[0]?.message?.content;
+ if(!text)throw new Error('The writing service returned an empty result');
+ return {text,model:response.model};
+ }catch(error){console.error('Author writing assist failed',error);throw new ZiteError('The writing assistant could not complete this request. Check that INKREALM has an OpenAI connection and try again.','INTERNAL_ERROR');}
 });
