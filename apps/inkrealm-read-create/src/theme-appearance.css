@@ -147,3 +147,172 @@ html[data-theme="system"].dark .inkrealm-app [class*="bg-[#4a2d9c]"] { backgroun
 html[data-theme="system"] .inkrealm-app input,
 html[data-theme="system"] .inkrealm-app textarea,
 html[data-theme="system"] .inkrealm-app select { border-color: hsl(var(--border)) !important; }
+
+/* INKREALM premium fantasy UI — reader and author application surfaces.
+   The separate /admin Owner Control Center is intentionally not targeted. */
+:is(html[data-theme="dark"], html[data-theme="system"].dark) body {
+  background: #090711 !important;
+  color: #f5f0ff;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app {
+  --ink-bg: #0b0920;
+  --ink-panel: #100d29;
+  --ink-elevated: #191437;
+  --ink-card: #201942;
+  --ink-border: #34285a;
+  --ink-text: #f5f0ff;
+  --ink-muted: #b8afcc;
+  --ink-dim: #89819f;
+  --ink-gold: #e6bd68;
+  background: var(--ink-bg) !important;
+  color: var(--ink-text) !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app header,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app nav[aria-label],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section {
+  background: #100d26 !important;
+  border-color: #34285a !important;
+  color: #f5f0ff !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section button,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section a {
+  color: #c9c0df !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section button:hover,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app aside section a:hover {
+  background: #241b43 !important;
+  color: #f5d986 !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-white"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#fff"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#F5"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f5"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#faf"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f8"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f4"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f3"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#f0"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-[#eee"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-stone-50"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="bg-stone-100"] {
+  background-color: #191437 !important;
+  color: #f5f0ff !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-[#e"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-[#d"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-stone"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="border-gray"] {
+  border-color: #34285a !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#292"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#3"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#4"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#5"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#6"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#7"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-[#8"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-stone-"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app [class*="text-gray-"] {
+  color: #b8afcc !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app input,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app textarea,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app select {
+  background: #100d29 !important;
+  color: #f5f0ff !important;
+  border-color: #49396f !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app input::placeholder,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app textarea::placeholder {
+  color: #89819f !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app main > section,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app main > div > section {
+  border-color: #34285a !important;
+  box-shadow: 0 12px 32px rgb(3 2 14 / 22%);
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #f5f0ff;
+  background: #100d29;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app thead {
+  background: #201942 !important;
+  color: #e6bd68 !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app th {
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #49396f;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app td {
+  border-bottom: 1px solid #2b2347;
+  color: #e8e1f5;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app tbody tr:hover {
+  background: #211943;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app button[class*="bg-[#5D3FD3]"],
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app a[class*="bg-[#5D3FD3]"] {
+  background: linear-gradient(120deg, #6339b8, #8556d9) !important;
+  color: #fff !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app .inkrealm-home-hero {
+  background: linear-gradient(112deg, #0b0920 0%, #100d29 48%, #281849 100%) !important;
+  border-color: #49396f !important;
+}
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app button:focus-visible,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app a:focus-visible,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app input:focus-visible,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app textarea:focus-visible,
+:is(html[data-theme="dark"], html[data-theme="system"].dark) .inkrealm-app select:focus-visible {
+  outline-color: #a78bfa;
+}
+.inkrealm-app .inkrealm-home-hero h1 {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: .015em;
+}
+.inkrealm-app article,
+.inkrealm-app section {
+  scroll-margin-top: 6rem;
+}
+@media (max-width: 1023px) {
+  .inkrealm-app aside { display: none; }
+  .inkrealm-app main { min-width: 0; }
+  .inkrealm-app table { min-width: 680px; }
+}
+@media (max-width: 1023px) {
+  .inkrealm-app { padding-bottom: 5.25rem; }
+  .inkrealm-app nav[aria-label="Mobile quick navigation"] {
+    position: fixed !important;
+    top: auto !important;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 70;
+    display: flex;
+    justify-content: space-around;
+    gap: .35rem;
+    overflow: visible;
+    padding: .55rem max(.75rem, env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+    border-top: 1px solid #49396f !important;
+    border-bottom: 0 !important;
+    background: rgb(16 13 38 / 96%) !important;
+    box-shadow: 0 -12px 30px rgb(3 2 14 / 32%);
+    backdrop-filter: blur(18px);
+  }
+  .inkrealm-app nav[aria-label="Mobile quick navigation"] button {
+    flex: 1;
+    min-height: 2.8rem;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .inkrealm-app header { padding-top: .55rem; padding-bottom: .55rem; }
+}
+@media (min-width: 1024px) {
+  .inkrealm-app nav[aria-label="Mobile quick navigation"] { display: none; }
+}

@@ -99,7 +99,7 @@ function InkRealmHome() {
   const [scrollSpeed,setScrollSpeed]=useState(2);
   const readerContainerRef=useRef<HTMLElement|null>(null);
   const [readerTheme,setReaderTheme]=useState<'parchment'|'white'|'night'>('parchment');
-  const [appearance,setAppearance]=useState<'light'|'dark'|'system'>('light');
+  const [appearance,setAppearance]=useState<'light'|'dark'|'system'>('dark');
   const [appearanceMenu,setAppearanceMenu]=useState(false);
   const [accountRestriction,setAccountRestriction]=useState<Awaited<ReturnType<typeof listActiveAccountRestriction>>|null>(null);
   useEffect(()=>{if(!user){setAccountRestriction(null);return;}listActiveAccountRestriction().then(setAccountRestriction).catch(()=>setAccountRestriction({restricted:false}));},[user?.id]);
@@ -229,7 +229,7 @@ function InkRealmHome() {
       <div className="mx-auto max-w-[1440px] px-4 pb-3 md:hidden"><div className="relative"><Search className="absolute left-3 top-3 text-[#8c8196]" size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search stories, authors, genres…" className="h-10 w-full rounded-xl border border-[#ded4c4] bg-white pl-10 pr-3"/></div></div>
     </header>
 
-    <nav aria-label="Mobile quick navigation" className="sticky top-[68px] z-30 flex gap-2 overflow-x-auto border-b border-[#e4dacb] bg-[#fffdf8] px-3 py-2 lg:hidden">{[{label:'Home',key:'home'},{label:'Discover',key:'discover'},{label:'Trending',key:'trending'},{label:'Top Rated',key:'rated'},{label:'Fresh',key:'fresh'},{label:'Upcoming',key:'upcoming'},{label:'Series',key:'series'},{label:'Writer Studio',key:'studio'},{label:'Library',key:'library'}].map(item=><button key={item.key} onClick={()=>{setPage(item.key);setSelectedStory(null);setSelectedChapter(null);}} className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-black ${page===item.key?'bg-[#5D3FD3] text-white':'border border-[#ded4c4] bg-white text-[#554966]'}`}>{item.label}</button>)}</nav>
+    <nav aria-label="Mobile quick navigation" className="sticky top-[68px] z-30 flex gap-2 overflow-x-auto border-b border-[#e4dacb] bg-[#fffdf8] px-3 py-2 lg:hidden">{[{label:'Home',key:'home'},{label:'Library',key:'library'},{label:'Explore',key:'discover'},{label:'Profile',key:'profile'}].map(item=><button key={item.key} onClick={()=>{setPage(item.key);setSelectedStory(null);setSelectedChapter(null);}} className={`flex min-w-[64px] flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold ${page===item.key?'bg-[#2a2050] text-[#f5d986]':'text-[#c9c0df]'}`}>{item.label==='Home'?<Home size={18}/>:item.label==='Library'?<Library size={18}/>:item.label==='Explore'?<Compass size={18}/>:<UserRound size={18}/>}<span>{item.label}</span></button>)}</nav>
     {page==='home'&&!selectedStory&&!selectedChapter&&<div className="mx-auto max-w-[1440px] px-4 pt-4 lg:px-7"><BrandHeroBanner/></div>}
     {page==='home'&&!selectedStory&&!selectedChapter&&<AnnouncementStrip user={user}/>}
     <div className={`mx-auto grid ${page==='admin'?'max-w-none grid-cols-1 gap-0':'max-w-none gap-0 lg:grid-cols-[250px_minmax(0,1fr)] xl:gap-0'} px-4 py-5 lg:px-7`}> 
@@ -241,7 +241,7 @@ function InkRealmHome() {
       <main className={`min-w-0 space-y-5 ${page==='admin'?'w-full':''}`}> 
         {page==='home' && !selectedStory && !selectedChapter ? <>
           <section className="inkrealm-home-hero relative overflow-hidden rounded-[28px] border border-[#34285A] bg-[#0B0920] p-5 text-white shadow-[0_24px_70px_rgba(5,3,18,.55)] sm:p-7 md:p-10">
-            <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider"><Sparkles size={14}/> Your next world awaits</span><h1 className="mt-4 text-4xl font-black leading-tight md:text-5xl">Step into a story.<br/><span className="text-[#f5d986]">Stay for the realm.</span></h1><p className="mt-3 max-w-xl text-base text-white/85 md:text-lg">Discover unforgettable novels, follow your favorite authors, and build worlds of your own.</p>
+            <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider"><Sparkles size={14}/> Your next world awaits</span><h1 className="mt-4 text-4xl font-black leading-tight md:text-5xl">Welcome to<br/><span className="text-[#f5d986]">INKREALM</span></h1><p className="mt-3 max-w-xl text-base text-white/85 md:text-lg">Discover. Read. Write. Belong.</p>
               <div className="mt-6 flex flex-wrap gap-3"><button onClick={()=>setPage('discover')} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#D4AF37] px-5 font-extrabold text-[#342515] hover:bg-[#e7c95d]">Explore Stories <ArrowRight size={18}/></button><button onClick={()=>setPage('studio')} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 font-bold hover:bg-white/20"><PenLine size={18}/> Become an Author</button></div>
             </div>
           </section>
