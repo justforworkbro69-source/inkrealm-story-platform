@@ -1195,6 +1195,401 @@
           }
         }
       ]
+    },
+    {
+      "id": "ti1fdtg6TbL",
+      "sdkName": "platformInvitations",
+      "name": "Platform Invitations",
+      "primaryFieldId": "frDHeyvzhtn",
+      "fields": [
+        {
+          "id": "frDHeyvzhtn",
+          "sdkName": "inviteEmail",
+          "definition": {
+            "name": "Invite Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffDgn1CDLub",
+          "sdkName": "inviteTokenHash",
+          "definition": {
+            "name": "Invite Token Hash",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fs39qnV5WmC",
+          "sdkName": "inviteRole",
+          "definition": {
+            "name": "Invite Role",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "nXBm",
+                  "label": "Reader",
+                  "color": "purple"
+                },
+                {
+                  "value": "2Hoc",
+                  "label": "Author",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjW4dzR9Zb5",
+          "sdkName": "inviteStatus",
+          "definition": {
+            "name": "Invite Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "e1Zz",
+                  "label": "Pending",
+                  "color": "orange"
+                },
+                {
+                  "value": "pVbb",
+                  "label": "Accepted",
+                  "color": "green"
+                },
+                {
+                  "value": "iu8x",
+                  "label": "Revoked",
+                  "color": "red"
+                },
+                {
+                  "value": "sZ56",
+                  "label": "Expired",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fqxB4Cwdx61",
+          "sdkName": "invitedByUserId",
+          "definition": {
+            "name": "Invited By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1z9zgvosjk",
+          "sdkName": "expiresAt",
+          "definition": {
+            "name": "Expires At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fqHGzsZJ71A",
+          "sdkName": "acceptedUserId",
+          "definition": {
+            "name": "Accepted User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmGvQ7KsKoR",
+          "sdkName": "inviteSentAt",
+          "definition": {
+            "name": "Invite Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thD3UbJDJRV",
+      "sdkName": "platformNotifications",
+      "name": "Platform Notifications",
+      "primaryFieldId": "fsZjXutreos",
+      "fields": [
+        {
+          "id": "fsZjXutreos",
+          "sdkName": "notificationTitle",
+          "definition": {
+            "name": "Notification Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f11zaQbpQry",
+          "sdkName": "notificationMessage",
+          "definition": {
+            "name": "Notification Message",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fssvZetJyG4",
+          "sdkName": "recipientUserId",
+          "definition": {
+            "name": "Recipient User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f96zLLtZFJ3",
+          "sdkName": "notificationType",
+          "definition": {
+            "name": "Notification Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "gErm",
+                  "label": "Submission",
+                  "color": "purple"
+                },
+                {
+                  "value": "4Scw",
+                  "label": "Invite",
+                  "color": "orange"
+                },
+                {
+                  "value": "4kTx",
+                  "label": "Community",
+                  "color": "blue"
+                },
+                {
+                  "value": "mD22",
+                  "label": "System",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "forCGgdDaeD",
+          "sdkName": "targetUrl",
+          "definition": {
+            "name": "Target URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiXBKugZDZn",
+          "sdkName": "read",
+          "definition": {
+            "name": "Read",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgA5SUqzB66",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thgz9uRCD2C",
+      "sdkName": "guildHallPosts",
+      "name": "Guild Hall Posts",
+      "primaryFieldId": "fpQ9mof6xUz",
+      "fields": [
+        {
+          "id": "fpQ9mof6xUz",
+          "sdkName": "postTitle",
+          "definition": {
+            "name": "Post Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6FPb2VuVET",
+          "sdkName": "postContent",
+          "definition": {
+            "name": "Post Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbuQSFuTAsB",
+          "sdkName": "postAuthorUserId",
+          "definition": {
+            "name": "Post Author User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgpYxvEk4DU",
+          "sdkName": "postAuthorName",
+          "definition": {
+            "name": "Post Author Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkLfQiMkSHU",
+          "sdkName": "postCategory",
+          "definition": {
+            "name": "Post Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "fS5A",
+                  "label": "Reader Discussion",
+                  "color": "purple"
+                },
+                {
+                  "value": "azth",
+                  "label": "Author Q&A",
+                  "color": "orange"
+                },
+                {
+                  "value": "1XSq",
+                  "label": "Writing Advice",
+                  "color": "blue"
+                },
+                {
+                  "value": "hKqT",
+                  "label": "Community Event",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f15nmGcZLVF",
+          "sdkName": "postStatus",
+          "definition": {
+            "name": "Post Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "1hEy",
+                  "label": "Published",
+                  "color": "green"
+                },
+                {
+                  "value": "x6vA",
+                  "label": "Hidden",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t7Fh78bMPAs",
+      "sdkName": "guildHallReplies",
+      "name": "Guild Hall Replies",
+      "primaryFieldId": "fvsYVfEE8c9",
+      "fields": [
+        {
+          "id": "fvsYVfEE8c9",
+          "sdkName": "replyContent",
+          "definition": {
+            "name": "Reply Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6Jimzja2PA",
+          "sdkName": "replyPostId",
+          "definition": {
+            "name": "Reply Post ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6PCJNjRyHV",
+          "sdkName": "replyAuthorUserId",
+          "definition": {
+            "name": "Reply Author User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fo3wKBiEo27",
+          "sdkName": "replyAuthorName",
+          "definition": {
+            "name": "Reply Author Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsJWf16m6g3",
+          "sdkName": "replyStatus",
+          "definition": {
+            "name": "Reply Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "2vb4",
+                  "label": "Visible",
+                  "color": "green"
+                },
+                {
+                  "value": "mMCK",
+                  "label": "Hidden",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
     }
   ]
 }

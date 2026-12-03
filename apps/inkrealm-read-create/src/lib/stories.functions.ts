@@ -274,17 +274,21 @@ export const reviewSubmission = signedInFn({
 .handler(async ({data,context})=>{
  await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);
  const item=await zite.moderationAndAudit.findOne({id:data.caseId});
+ let recipientUserId:string|undefined;let targetTitle='your submission';
  if(!item||item.caseStatus!=='Open'||item.caseType!=='Story Submission')throw new ZiteError('NOT_FOUND','Pending submission case not found');
  if(item.targetType==='Story'&&item.targetId){
   const story=await zite.stories.findOne({id:item.targetId});
   if(!story||story.storyStatus!=='Submitted')throw new ZiteError('CONFLICT','This story is no longer pending review');
+  recipientUserId=story.ownerUserId;targetTitle=story.storyTitle??'your story';
   await zite.stories.update({id:story.id,record:{storyStatus:data.decision==='Approve'?'Approved':'Rejected'}});
  }else if(item.targetType==='Chapter'&&item.targetId){
   const chapter=await zite.chapters.findOne({id:item.targetId});
   if(!chapter||chapter.publicationStatus!=='Submitted')throw new ZiteError('CONFLICT','This chapter is no longer pending review');
+  recipientUserId=chapter.authorId;targetTitle=chapter.chapterTitle??'your chapter';
   await zite.chapters.update({id:chapter.id,record:{publicationStatus:data.decision==='Approve'?'Approved':'Draft'}});
  }else throw new ZiteError('BAD_REQUEST','Unsupported moderation target');
  await zite.moderationAndAudit.update({id:item.id,record:{caseStatus:'Actioned',decisionNotes:data.decision+': '+data.notes,reviewedBy:context.user.id}});
+ if(recipientUserId)await platformNotifications.create({record:{notificationTitle:'Submission '+(data.decision==='Approve'?'approved':'needs revision'),notificationMessage:'Your submission “'+targetTitle+'” was '+data.decision.toLowerCase()+'. Reviewer note: '+data.notes,recipientUserId,notificationType:'Submission',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
  return {reviewed:true,decision:data.decision};
 });
 
@@ -406,4 +410,204 @@ export const submitStoryReview = signedInFn({
  const average=rated.length?Math.round((rated.reduce((sum,r)=>sum+(r.rating??0),0)/rated.length)*100)/100:0;
  await zite.stories.update({id:story.id,record:{rating:average}});
  return {saved:true,average,count:rated.length};
+});
+
+
+// Platform invitations: invite links are single-use, expire after seven days,
+// and only grant the public Reader or Author role.
+import { createTableClient } from 'zitejs/runtime';
+import { Email } from 'zitejs/email';
+
+const platformInvitations = createTableClient<any, any>('PlatformInvitations');
+const hashInviteToken = async (token: string) => {
+  const bytes = new TextEncoder().encode(token);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+};
+const escapeInviteHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+
+export const createPlatformInvite = signedInFn({
+  method: 'POST',
+  description: 'Creates a secure INKREALM invitation and emails its single-use link',
+}).validator(z.object({
+  email: z.string().trim().email().max(254),
+  role: z.enum(['Reader','Author']).default('Reader'),
+}))
+.handler(async ({data,context}) => {
+  const email = data.email.trim().toLowerCase();
+  const {records:pending} = await platformInvitations.findAll({filters:{invitedByUserId:context.user.id,inviteStatus:'Pending'},limit:100});
+  const now=Date.now();
+  const active=pending.filter((i:any)=>new Date(i.expiresAt??0).getTime()>now);
+  if(active.length>=10)throw new ZiteError('RATE_LIMITED','You have reached the limit of 10 active invitations. Revoke or wait for one to expire.');
+  const existing=active.find((i:any)=>String(i.inviteEmail??'').toLowerCase()===email);
+  if(existing)throw new ZiteError('CONFLICT','You already have an active invitation for this email.');
+  const token=crypto.randomUUID()+'.'+crypto.randomUUID();
+  const expiresAt=new Date(now+7*24*60*60*1000).toISOString();
+  const created=await platformInvitations.create({record:{
+    inviteEmail:email,inviteTokenHash:await hashInviteToken(token),inviteRole:data.role,
+    inviteStatus:'Pending',invitedByUserId:context.user.id,expiresAt,acceptedUserId:null,inviteSentAt:null,
+  }});
+  const inviteUrl=process.env.ZITE_APP_URL+'/?invite='+encodeURIComponent(token);
+  let emailSent=false;let warnings:string[]=[];
+  try{
+    const result=await Email.send({to:created.inviteEmail,subject:'You’re invited to INKREALM',lang:'en',html:
+      '<h1 style="margin:0 0 12px;font-size:24px;">Your invitation to INKREALM</h1>'+
+      '<p style="margin:0 0 16px;">'+escapeInviteHtml(context.user.name||'An INKREALM member')+' invited you to join as a '+escapeInviteHtml(data.role)+'. This link expires in seven days and can be used once.</p>'+
+      '<a class="button" href="'+escapeInviteHtml(inviteUrl)+'">Accept your INKREALM invitation</a>'+
+      '<p style="margin:20px 0 0;font-size:13px;">If you weren’t expecting this invitation, you can ignore this email.</p>'});
+    emailSent=result.success;warnings=result.warnings??[];
+  }catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
+  if(emailSent)await platformInvitations.update({id:created.id,record:{inviteSentAt:new Date().toISOString()}});
+  return {created:true,emailSent,warnings,inviteUrl,expiresAt,role:data.role};
+});
+
+export const listMyPlatformInvites = signedInFn({
+  method:'GET',
+  description:'Lists invitations created by the signed-in INKREALM member',
+}).handler(async ({context})=>{
+  const {records}=await platformInvitations.findAll({filters:{invitedByUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:100});
+  return records.map((i:any)=>({id:i.id,email:i.inviteEmail??'',role:i.inviteRole??'Reader',status:new Date(i.expiresAt??0).getTime()<Date.now()&&i.inviteStatus==='Pending'?'Expired':i.inviteStatus??'Pending',expiresAt:i.expiresAt??'',sent:Boolean(i.inviteSentAt)}));
+});
+
+export const revokePlatformInvite = signedInFn({
+  method:'POST',
+  description:'Revokes a pending invitation created by the signed-in member',
+}).validator(z.object({inviteId:z.string()}))
+.handler(async ({data,context})=>{
+  const invite=await platformInvitations.findOne({id:data.inviteId});
+  if(!invite||invite.invitedByUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Invitation not found');
+  if(invite.inviteStatus!=='Pending')throw new ZiteError('CONFLICT','Only pending invitations can be revoked');
+  await platformInvitations.update({id:invite.id,record:{inviteStatus:'Revoked'}});
+  return {revoked:true};
+});
+
+export const acceptPlatformInvite = signedInFn({
+  method:'POST',
+  description:'Accepts a valid single-use INKREALM invitation for the signed-in email',
+}).validator(z.object({token:z.string().min(20).max(200)}))
+.handler(async ({data,context})=>{
+  const invite=await platformInvitations.findOne({filters:{inviteTokenHash:await hashInviteToken(data.token)}});
+  if(!invite||invite.inviteStatus!=='Pending')throw new ZiteError('NOT_FOUND','This invitation is invalid, already used, or revoked');
+  if(new Date(invite.expiresAt??0).getTime()<Date.now()){
+    await platformInvitations.update({id:invite.id,record:{inviteStatus:'Expired'}});
+    throw new ZiteError('CONFLICT','This invitation has expired');
+  }
+  if(!context.user.email||context.user.email.trim().toLowerCase()!==String(invite.inviteEmail??'').trim().toLowerCase())
+    throw new ZiteError('FORBIDDEN','Sign in using the email address this invitation was sent to');
+  const {records:roles}=await zite.platformRoles.findAll({filters:{userId:context.user.id,scope:'Platform',active:true},limit:20});
+  if(!roles.some(r=>r.role===invite.inviteRole)){
+    await zite.platformRoles.create({record:{userId:context.user.id,role:invite.inviteRole==='Author'?'Author':'Reader',scope:'Platform',active:true,grantedByUserId:invite.invitedByUserId,grantNotes:'Accepted verified single-use platform invitation.'}});
+  }
+  await platformInvitations.update({id:invite.id,record:{inviteStatus:'Accepted',acceptedUserId:context.user.id}});
+  await platformNotifications.create({record:{notificationTitle:'Invitation accepted',notificationMessage:(context.user.name||context.user.email)+' accepted your INKREALM invitation.',recipientUserId:invite.invitedByUserId,notificationType:'Invite',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
+  return {accepted:true,role:invite.inviteRole==='Author'?'Author':'Reader'};
+});
+
+
+const platformNotifications = createTableClient<any, any>('PlatformNotifications');
+export const listMyNotifications = signedInFn({
+  method:'GET',
+  description:'Lists notifications for the signed-in INKREALM account',
+}).handler(async ({context})=>{
+  const {records}=await platformNotifications.findAll({filters:{recipientUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:100});
+  return records.map((n:any)=>({id:n.id,title:n.notificationTitle??'INKREALM update',message:n.notificationMessage??'',type:n.notificationType??'System',targetUrl:n.targetUrl??'',read:Boolean(n.read),createdAt:n.createdAt??''}));
+});
+
+export const markNotificationRead = signedInFn({
+  method:'POST',
+  description:'Marks one of the signed-in reader’s notifications as read',
+}).validator(z.object({notificationId:z.string()}))
+.handler(async ({data,context})=>{
+  const item=await platformNotifications.findOne({id:data.notificationId});
+  if(!item||item.recipientUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Notification not found');
+  await platformNotifications.update({id:item.id,record:{read:true}});
+  return {read:true};
+});
+
+export const markAllNotificationsRead = signedInFn({
+  method:'POST',
+  description:'Marks all notifications belonging to the signed-in account as read',
+}).handler(async ({context})=>{
+  const {records}=await platformNotifications.findAll({filters:{recipientUserId:context.user.id,read:false},limit:1000});
+  for(const item of records)await platformNotifications.update({id:item.id,record:{read:true}});
+  return {updated:records.length};
+});
+
+
+export const listMyReadingHistory = signedInFn({
+  method:'GET',
+  description:'Returns the signed-in reader’s recent saved chapter positions',
+}).handler(async ({context})=>{
+  const {records:progress}=await zite.readingProgress.findAll({filters:{readerId:context.user.id},sort:[{field:'updatedAt',direction:'desc'}],limit:100});
+  const result:any[]=[];
+  for(const p of progress){
+    const chapter=await zite.chapters.findOne({id:p.chapterId??''});
+    const story=await zite.stories.findOne({id:p.storyId??''});
+    if(chapter&&story&&chapter.publicationStatus==='Published'&&story.storyStatus==='Published')
+      result.push({storyId:story.id,storyTitle:story.storyTitle??'Untitled',chapterId:chapter.id,chapterTitle:chapter.chapterTitle??'Chapter',chapterNumber:chapter.chapterNumber??0,position:p.lastReadingPosition??0,updatedAt:p.updatedAt??''});
+  }
+  return result;
+});
+
+export const listMyAuthorAnalytics = signedInFn({
+  method:'GET',
+  description:'Calculates live reading and publication metrics for the signed-in author',
+}).handler(async ({context})=>{
+  const {records:stories}=await zite.stories.findAll({filters:{ownerUserId:context.user.id},limit:200});
+  const rows:any[]=[];
+  for(const story of stories){
+    const {records:chapters}=await zite.chapters.findAll({filters:{storyId:story.id},limit:2000});
+    rows.push({id:story.id,title:story.storyTitle??'Untitled',status:story.storyStatus??'Draft',chapterCount:chapters.filter(c=>c.publicationStatus==='Published').length,chapterOpens:chapters.reduce((n,c)=>n+(c.chapterOpens??0),0),storyOpens:story.totalChapterOpens??0,ratings:story.rating??0});
+  }
+  return {stories:rows,totalStories:rows.length,publishedStories:rows.filter(s=>s.status==='Published').length,totalPublishedChapters:rows.reduce((n,s)=>n+s.chapterCount,0),totalChapterOpens:rows.reduce((n,s)=>n+s.chapterOpens,0),totalStoryOpens:rows.reduce((n,s)=>n+s.storyOpens,0)};
+});
+
+
+export const recordPublishedChapterOpen = publicFn({
+  method:'POST',
+  description:'Records a chapter open for public reading analytics',
+}).validator(z.object({chapterId:z.string()}))
+.handler(async ({data})=>{
+  const chapter=await zite.chapters.findOne({id:data.chapterId});
+  if(!chapter||chapter.publicationStatus!=='Published')return {recorded:false};
+  const story=await zite.stories.findOne({id:chapter.storyId??''});
+  if(!story||story.storyStatus!=='Published')return {recorded:false};
+  await zite.chapters.update({id:chapter.id,record:{chapterOpens:(chapter.chapterOpens??0)+1}});
+  await zite.stories.update({id:story.id,record:{totalChapterOpens:(story.totalChapterOpens??0)+1}});
+  return {recorded:true};
+});
+
+
+const guildPosts=createTableClient<any,any>('GuildHallPosts');
+const guildReplies=createTableClient<any,any>('GuildHallReplies');
+export const listGuildHallPosts=publicFn({
+ method:'GET',description:'Lists published community discussions in the INKREALM Guild Hall',
+}).handler(async()=>{
+ const {records}=await guildPosts.findAll({filters:{postStatus:'Published'},sort:[{field:'createdAt',direction:'desc'}],limit:100});
+ return records.map((p:any)=>({id:p.id,title:p.postTitle??'Community post',content:p.postContent??'',author:p.postAuthorName??'INKREALM Member',authorId:p.postAuthorUserId??'',category:p.postCategory??'Reader Discussion',createdAt:p.createdAt??''}));
+});
+export const createGuildHallPost=signedInFn({
+ method:'POST',description:'Publishes a community discussion in the INKREALM Guild Hall',
+}).validator(z.object({title:z.string().trim().min(4).max(180),content:z.string().trim().min(10).max(6000),category:z.enum(['Reader Discussion','Author Q&A','Writing Advice','Community Event'])}))
+.handler(async({data,context})=>{
+ const created=await guildPosts.create({record:{postTitle:data.title,postContent:data.content,postAuthorUserId:context.user.id,postAuthorName:context.user.name||context.user.email,postCategory:data.category,postStatus:'Published'}});
+ return {created:true,id:created.id};
+});
+export const listGuildHallReplies=publicFn({
+ method:'GET',description:'Lists visible replies to a published Guild Hall discussion',
+}).validator(z.object({postId:z.string()}))
+.handler(async({data})=>{
+ const post=await guildPosts.findOne({id:data.postId});
+ if(!post||post.postStatus!=='Published')return [];
+ const {records}=await guildReplies.findAll({filters:{replyPostId:data.postId,replyStatus:'Visible'},sort:[{field:'createdAt',direction:'asc'}],limit:250});
+ return records.map((r:any)=>({id:r.id,content:r.replyContent??'',author:r.replyAuthorName??'Member',authorId:r.replyAuthorUserId??'',createdAt:r.createdAt??''}));
+});
+export const createGuildHallReply=signedInFn({
+ method:'POST',description:'Adds a reply to a published Guild Hall discussion',
+}).validator(z.object({postId:z.string(),content:z.string().trim().min(2).max(3000)}))
+.handler(async({data,context})=>{
+ const post=await guildPosts.findOne({id:data.postId});
+ if(!post||post.postStatus!=='Published')throw new ZiteError('NOT_FOUND','Discussion not found');
+ const created=await guildReplies.create({record:{replyContent:data.content,replyPostId:data.postId,replyAuthorUserId:context.user.id,replyAuthorName:context.user.name||context.user.email,replyStatus:'Visible'}});
+ return {created:true,id:created.id};
 });

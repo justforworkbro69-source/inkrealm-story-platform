@@ -13,6 +13,10 @@
     "gmail": {
       "type": "gmail",
       "connectionId": "svc_593815"
+    },
+    "email": {
+      "type": "email",
+      "provider": "zite_email"
     }
   }
 }

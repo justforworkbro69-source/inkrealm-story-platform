@@ -327,6 +327,100 @@ export type PlatformRolesRecordInput = {
   grantNotes: string | null;
 };
 
+/** A record in the "Platform Invitations" table, as it is read back. */
+export type PlatformInvitationsRecordType = {
+  id: string;
+  /** Primary field. "Invite Email" */
+  inviteEmail?: string;
+  inviteTokenHash?: string;
+  inviteRole?: "Reader" | "Author" | string;
+  inviteStatus?: "Pending" | "Accepted" | "Revoked" | "Expired" | string;
+  invitedByUserId?: string;
+  /** "Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  expiresAt?: string;
+  acceptedUserId?: string;
+  /** "Invite Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  inviteSentAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Invitations" table. */
+export type PlatformInvitationsRecordInput = {
+  inviteEmail: string | null;
+  inviteTokenHash: string | null;
+  inviteRole: "Reader" | "Author" | string | null;
+  inviteStatus: "Pending" | "Accepted" | "Revoked" | "Expired" | string | null;
+  invitedByUserId: string | null;
+  expiresAt: string | Date | null;
+  acceptedUserId: string | null;
+  inviteSentAt: string | Date | null;
+};
+
+/** A record in the "Platform Notifications" table, as it is read back. */
+export type PlatformNotificationsRecordType = {
+  id: string;
+  /** Primary field. "Notification Title" */
+  notificationTitle?: string;
+  notificationMessage?: string;
+  recipientUserId?: string;
+  notificationType?: "Submission" | "Invite" | "Community" | "System" | string;
+  targetUrl?: string;
+  read?: boolean;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Notifications" table. */
+export type PlatformNotificationsRecordInput = {
+  notificationTitle: string | null;
+  notificationMessage: string | null;
+  recipientUserId: string | null;
+  notificationType: "Submission" | "Invite" | "Community" | "System" | string | null;
+  targetUrl: string | null;
+  read: string | boolean | null;
+};
+
+/** A record in the "Guild Hall Posts" table, as it is read back. */
+export type GuildHallPostsRecordType = {
+  id: string;
+  /** Primary field. "Post Title" */
+  postTitle?: string;
+  postContent?: string;
+  postAuthorUserId?: string;
+  postAuthorName?: string;
+  postCategory?: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | string;
+  postStatus?: "Published" | "Hidden" | string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Hall Posts" table. */
+export type GuildHallPostsRecordInput = {
+  postTitle: string | null;
+  postContent: string | null;
+  postAuthorUserId: string | null;
+  postAuthorName: string | null;
+  postCategory: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | string | null;
+  postStatus: "Published" | "Hidden" | string | null;
+};
+
+/** A record in the "Guild Hall Replies" table, as it is read back. */
+export type GuildHallRepliesRecordType = {
+  id: string;
+  /** Primary field. "Reply Content" */
+  replyContent?: string;
+  replyPostId?: string;
+  replyAuthorUserId?: string;
+  replyAuthorName?: string;
+  replyStatus?: "Visible" | "Hidden" | string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Hall Replies" table. */
+export type GuildHallRepliesRecordInput = {
+  replyContent: string | null;
+  replyPostId: string | null;
+  replyAuthorUserId: string | null;
+  replyAuthorName: string | null;
+  replyStatus: "Visible" | "Hidden" | string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -346,6 +440,10 @@ export const zite = {
   storyKnowledge: createTableClient<StoryKnowledgeRecordType, StoryKnowledgeRecordInput>('StoryKnowledge'), // "Story Knowledge"
   moderationAndAudit: createTableClient<ModerationAndAuditRecordType, ModerationAndAuditRecordInput>('ModerationAndAudit'), // "Moderation and Audit"
   platformRoles: createTableClient<PlatformRolesRecordType, PlatformRolesRecordInput>('PlatformRoles'), // "Platform Roles"
+  platformInvitations: createTableClient<PlatformInvitationsRecordType, PlatformInvitationsRecordInput>('PlatformInvitations'), // "Platform Invitations"
+  platformNotifications: createTableClient<PlatformNotificationsRecordType, PlatformNotificationsRecordInput>('PlatformNotifications'), // "Platform Notifications"
+  guildHallPosts: createTableClient<GuildHallPostsRecordType, GuildHallPostsRecordInput>('GuildHallPosts'), // "Guild Hall Posts"
+  guildHallReplies: createTableClient<GuildHallRepliesRecordType, GuildHallRepliesRecordInput>('GuildHallReplies'), // "Guild Hall Replies"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
