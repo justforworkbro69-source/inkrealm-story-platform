@@ -455,7 +455,7 @@ export const grantPlatformRole = signedInFn({
 export const listOwnerStaffDirectory = signedInFn({method:'GET',description:'Lists registered platform accounts and staff roles ordered by protected hierarchy'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Admin']);
- const [users,roles,profiles,storyRecords]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000}),zite.stories.findAll({limit:3000})]);
+ const [users,roles,profiles,storyRecords]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000}),zite.stories.findAll({limit:2000})]);
  const authorIds=new Set(storyRecords.records.map(st=>st.ownerUserId??'').filter(Boolean));
  const roleByUser=new Map<string,string[]>();for(const row of roles.records){const arr=roleByUser.get(row.userId??'')??[];arr.push(row.role??'Reader');roleByUser.set(row.userId??'',arr);}
  const profileByEmail=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
