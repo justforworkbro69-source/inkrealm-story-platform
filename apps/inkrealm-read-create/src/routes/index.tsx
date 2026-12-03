@@ -156,6 +156,7 @@ function InkRealmHome() {
       <div className="mx-auto max-w-[1440px] px-4 pb-3 md:hidden"><div className="relative"><Search className="absolute left-3 top-3 text-[#8c8196]" size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search stories, authors, genres…" className="h-10 w-full rounded-xl border border-[#ded4c4] bg-white pl-10 pr-3"/></div></div>
     </header>
 
+    {page==='home'&&!selectedStory&&!selectedChapter&&<div className="mx-auto max-w-[1440px] px-4 pt-4 lg:px-7"><BrandHeroBanner/></div>}
     <div className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:px-7">
       <aside className="space-y-4">
         <section className="rounded-2xl border border-[#e4dacb] bg-white p-3 shadow-sm">
@@ -174,7 +175,6 @@ function InkRealmHome() {
 
       <main className="min-w-0 space-y-5">
         {page==='home' && !selectedStory && !selectedChapter ? <>
-          <BrandHeroBanner/>
           <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#34206f] via-[#5D3FD3] to-[#8e6ce7] p-6 text-white shadow-lg md:p-9">
             <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10"/><div className="absolute right-16 top-20 h-24 w-24 rounded-full bg-[#D4AF37]/20 blur-xl"/>
             <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider"><Sparkles size={14}/> Your next world awaits</span><h1 className="mt-4 text-4xl font-black leading-tight md:text-5xl">Step into a story.<br/><span className="text-[#f5d986]">Stay for the realm.</span></h1><p className="mt-3 max-w-xl text-base text-white/85 md:text-lg">Discover unforgettable novels, follow your favorite authors, and build worlds of your own.</p>
