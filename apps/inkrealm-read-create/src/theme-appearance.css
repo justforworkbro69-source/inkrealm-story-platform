@@ -316,3 +316,22 @@ html[data-theme="system"] .inkrealm-app select { border-color: hsl(var(--border)
 @media (min-width: 1024px) {
   .inkrealm-app nav[aria-label="Mobile quick navigation"] { display: none; }
 }
+.inkrealm-app .inkrealm-metric-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 118px;
+  background: #191437;
+  border-color: #34285a;
+  box-shadow: 0 10px 24px rgb(3 2 14 / 18%);
+}
+.inkrealm-app .inkrealm-metric-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--metric-accent, #8556d9);
+}
+.inkrealm-app .inkrealm-metric-violet { --metric-accent: #a78bfa; }
+.inkrealm-app .inkrealm-metric-gold { --metric-accent: #e6bd68; }
+.inkrealm-app .inkrealm-metric-blue { --metric-accent: #60a5fa; }
+.inkrealm-app .inkrealm-metric-teal { --metric-accent: #39b982; }
