@@ -460,7 +460,7 @@ export const listOwnerStaffDirectory = signedInFn({method:'GET',description:'Lis
  const roleByUser=new Map<string,string[]>();for(const row of roles.records){const arr=roleByUser.get(row.userId??'')??[];arr.push(row.role??'Reader');roleByUser.set(row.userId??'',arr);}
  const profileByEmail=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
  const level=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Admin')?1:rs.includes('Moderator')?2:rs.includes('Editor')?3:rs.includes('Author')?4:5;
- return users.records.map(u=>{const assigned=roleByUser.get(u.id)??['Reader'];return {id:u.id,email:u.email??'',name:u.name??profileByEmail.get((u.email??'').toLowerCase())??'Account',roles:assigned.length===1&&assigned[0]==='Reader'&&authorIds.has(u.id)?['Author']:assigned};}).sort((a,b)=>level(a.roles)-level(b.roles)||a.email.localeCompare(b.email));
+ return users.records.map(u=>{const assigned=roleByUser.get(u.id)??['Reader'];const email=(u.email??'').toLowerCase();const profileName=profileByEmail.get(email);const authName=[u.firstName,u.lastName].filter(Boolean).join(' ').trim();const rawName=String(u.name??'').trim();const safeAuthName=rawName&&rawName!==u.id&&!/^\d+$/.test(rawName)?rawName:'';const name=profileName||authName||safeAuthName||email||'Unnamed account';return {id:u.id,email:u.email??'',name,roles:assigned.length===1&&assigned[0]==='Reader'&&authorIds.has(u.id)?['Author']:assigned};}).sort((a,b)=>level(a.roles)-level(b.roles)||a.name.localeCompare(b.name));
 });
 
 export const revokePlatformRole = signedInFn({method:'POST',description:'Removes a platform role without touching protected ownership'}).validator(z.object({userId:z.string(),role:z.enum(['Admin','Moderator','Editor','Author','Reader']),notes:z.string().trim().min(3).max(1000)})).handler(async({data,context})=>{
@@ -643,6 +643,7 @@ export const createPlatformInvite = signedInFn({
 }).validator(z.object({
   email: z.string().trim().email().max(254),
   role: z.enum(['Reader','Author','Moderator','Editor','Admin']).default('Reader'),
+  purpose: z.enum(['Join INKREALM','Collaborate on a story','Try INKREALM']).default('Join INKREALM'),
 }))
 .handler(async ({data,context}) => {
  await requireAccountNotRestricted(context.user.id);
@@ -666,14 +667,16 @@ export const createPlatformInvite = signedInFn({
   const inviteUrl=process.env.ZITE_APP_URL+'/?invite='+encodeURIComponent(token);
   let emailSent=false;let warnings:string[]=[];
   try{
-    const result=await Email.send({to:created.inviteEmail,subject:'You’re invited to INKREALM',lang:'en',html:
+    const result=await Email.send({to:created.inviteEmail,subject:'INKREALM invitation: '+data.purpose,lang:'en',html:
       '<h1 style="margin:0 0 12px;font-size:24px;">Your invitation to INKREALM</h1>'+
-      '<p style="margin:0 0 16px;">'+escapeInviteHtml(context.user.name||'An INKREALM member')+' invited you to join as a '+escapeInviteHtml(data.role)+'. This link expires in seven days and can be used once.</p>'+
+      '<p style="margin:0 0 16px;">'+escapeInviteHtml(context.user.name||'An INKREALM member')+' invited you to '+escapeInviteHtml(data.purpose.toLowerCase())+' as a '+escapeInviteHtml(data.role)+'. This link expires in seven days and can be used once.</p>'+
       '<a class="button" href="'+escapeInviteHtml(inviteUrl)+'">Accept your INKREALM invitation</a>'+
       '<p style="margin:20px 0 0;font-size:13px;">If you weren’t expecting this invitation, you can ignore this email.</p>'});
     emailSent=result.success;warnings=result.warnings??[];
   }catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
   if(emailSent)await platformInvitations.update({id:created.id,record:{inviteSentAt:new Date().toISOString()}});
+  const matched=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});const invitedAccount=matched.records.find(u=>(u.email??'').toLowerCase()===email);if(invitedAccount){await platformNotifications.create({record:{notificationTitle:'You have an INKREALM invitation',notificationMessage:(context.user.name||'An INKREALM member')+' invited you to '+data.purpose.toLowerCase()+' as '+data.role+'. Check your email or open the invitation page to accept.',recipientUserId:invitedAccount.id,notificationType:'Invite',targetUrl:process.env.ZITE_APP_URL+'/?invite='+encodeURIComponent(token),read:false}});}
+  await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:created.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation created for '+email,decisionNotes:'Purpose '+data.purpose+'; role '+data.role+'; email sent '+emailSent,reviewedBy:context.user.id}});
   return {created:true,emailSent,warnings,inviteUrl,expiresAt,role:data.role};
 });
 
@@ -1277,7 +1280,8 @@ export const listMyAnnouncements = signedInFn({method:'GET',description:'Lists I
 export const createPlatformAnnouncement = signedInFn({method:'POST',description:'Creates a real INKREALM announcement visible to its selected audience'}).validator(z.object({title:z.string().trim().min(3).max(180),body:z.string().trim().min(5).max(10000),audience:z.enum(['Everyone','Authors','Staff']),publishNow:z.boolean().default(true),expiresAt:z.string().datetime().optional()})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Admin']);const record=await zite.platformAnnouncements.create({record:{announcementTitle:data.title,announcementBody:data.body,audience:data.audience,status:data.publishNow?'Published':'Draft',publishedAt:data.publishNow?new Date().toISOString():null,expiresAt:data.expiresAt??null,createdByUserId:context.user.id}});
- await zite.moderationAndAudit.create({record:{targetType:'Platform Announcement',targetId:record.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff created platform announcement.',decisionNotes:data.title,reviewedBy:context.user.id}});return {created:true,id:record.id};
+ let notified=0,emailSent=0;const warnings:string[]=[];if(data.publishNow){const [users,roles,stories]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:3000}),zite.stories.findAll({limit:3000})]);const staffIds=new Set(roles.records.filter(r=>['Owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>r.userId??''));const authorIds=new Set([...roles.records.filter(r=>r.role==='Author').map(r=>r.userId??''),...stories.records.map(r=>r.ownerUserId??'')]);const recipients=users.records.filter(u=>data.audience==='Everyone'||data.audience==='Staff'&&staffIds.has(u.id)||data.audience==='Authors'&&authorIds.has(u.id));for(const recipient of recipients){try{await zite.platformNotifications.create({record:{notificationTitle:data.title,notificationMessage:data.body,recipientUserId:recipient.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});notified++;}catch(e){warnings.push('In-app notification failed for '+recipient.id);}if(recipient.email){try{const sent=await Email.send({to:recipient.email,subject:data.title,lang:'en',html:'<h1>'+escapeInviteHtml(data.title)+'</h1><p>'+escapeInviteHtml(data.body).replace(/\n/g,'<br/>')+'</p><p>INKREALM platform announcement</p>'});if(sent.success)emailSent++;else warnings.push('Email delivery not confirmed for '+recipient.email);}catch{warnings.push('Email delivery failed for '+recipient.email);}}}}
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Announcement',targetId:record.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff created platform announcement.',decisionNotes:data.title+'; audience '+data.audience+'; in-app notifications '+notified+'; email sent '+emailSent,reviewedBy:context.user.id}});return {created:true,id:record.id,notified,emailSent,warnings};
 });
 
 export const getOwnerDashboardOverview = signedInFn({method:'GET',description:'Returns verified live database totals for the owner dashboard'}).handler(async({context})=>{
@@ -1424,6 +1428,26 @@ export const listMyFollowedAuthors = signedInFn({method:'GET',description:'Lists
  return [...ids].flatMap(id=>{const works=stories.filter(s=>s.ownerUserId===id);if(!works.length)return [];return [{authorId:id!,name:works[0].author??'INKREALM Author',storyCount:works.length,stories:works.map(s=>({id:s.id,title:s.storyTitle??'Untitled',cover:s.coverImage?.[0]?.url??null}))}];});
 });
 
+
+export const listStaffHierarchy = signedInFn({method:'GET',description:'Returns the live INKREALM staff family tree in authority order for staff portals'}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requirePlatformRole(context.user.id,['Owner','Admin','Moderator','Editor']);
+ const [users,roles,profiles]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:3000}),zite.readerProfiles.findAll({limit:3000})]);
+ const names=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
+ const level=(role:string)=>({Owner:0,Admin:1,Moderator:2,Editor:3}[role]??9);
+ return roles.records.filter(r=>['Owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>{const u=users.records.find(x=>x.id===r.userId);const email=u?.email??'';const raw=String(u?.name??'').trim();return {userId:r.userId??'',name:names.get(email.toLowerCase())||[u?.firstName,u?.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u?.id&&!/^\d+$/.test(raw)?raw:'Staff member'),email,role:r.role??'Staff'};}).sort((a,b)=>level(a.role)-level(b.role)||a.name.localeCompare(b.name));
+});
+
+export const listStaffEnforcementTargets = signedInFn({method:'GET',description:'Lists lower-authority accounts and their active restriction timers for the current staff role'}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const actor=await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);
+ const [users,roles,restrictions,profiles]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:3000}),zite.accountEnforcement.findAll({filters:{status:'Active'},limit:3000}),zite.readerProfiles.findAll({limit:3000})]);
+ const names=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
+ const roleMap=new Map<string,string[]>();for(const r of roles.records){const list=roleMap.get(r.userId??'')??[];list.push(r.role??'Reader');roleMap.set(r.userId??'',list);}
+ const rank=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Admin')?1:rs.includes('Moderator')?2:rs.includes('Editor')?3:rs.includes('Author')?4:5;
+ const now=Date.now();
+ return users.records.map(u=>{const rs=roleMap.get(u.id)??['Reader'];const highest=Math.min(...rs.map(x=>rank([x])));const allowed=actor==='Owner'?highest>0:actor==='Admin'?highest>1:highest>2;const active=restrictions.records.filter(x=>x.targetUserId===u.id&&['Suspension','Temporary Ban','Permanent Ban'].includes(x.enforcementType??'')&&(x.enforcementType==='Permanent Ban'||!x.expiresAt||new Date(x.expiresAt).getTime()>now)).sort((a,b)=>new Date(b.startedAt??0).getTime()-new Date(a.startedAt??0).getTime())[0];const raw=String(u.name??'').trim();return {id:u.id,name:names.get((u.email??'').toLowerCase())||[u.firstName,u.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u.id&&!/^\d+$/.test(raw)?raw:'Account'),email:u.email??'',roles:rs,canAct:allowed&&u.id!==context.user.id,restriction:active?{type:active.enforcementType??'',expiresAt:active.expiresAt??'',status:active.status??''}:null};}).filter(u=>u.canAct).sort((a,b)=>Math.min(...a.roles.map(x=>rank([x])))-Math.min(...b.roles.map(x=>rank([x])))||a.name.localeCompare(b.name));
+});
 
 export const getEnforcementDashboardStats = signedInFn({method:'GET',description:'Calculates enforcement and appeal dashboard totals from live database records'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
