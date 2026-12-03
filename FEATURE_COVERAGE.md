@@ -23,6 +23,8 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Existing database tables are reused; no parallel story engine or duplicate authentication was created.
 
 ## Implemented in this update — validate before release
+- Manuscript editor upgraded from a plain textarea to the shared structured Markdown editor with an always-visible formatting toolbar: paragraph reset, heading levels, bold, italic, underline, strike-through, lists, blockquote, horizontal rule, text alignment, insertable tables, undo and redo.
+- Added Clean Paste to normalize excess blank lines when pasting plain text; the preference is remembered on the current device. Chapter imports and exports remain available, and the editor continues saving the manuscript as Markdown.
 - Explicit Sign out action in the account menu.
 - Chapter-level bookmarks stored in the existing Library and Follows table; private bookmark shelf and remove/read actions.
 - Published-chapter conversation using the existing Reviews and Comments table, with server-side published-content checks.

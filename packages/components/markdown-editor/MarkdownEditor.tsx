@@ -4,6 +4,12 @@ import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
 import Typography from '@tiptap/extension-typography';
 import Image from '@tiptap/extension-image';
+import { TableKit } from '@tiptap/extension-table';
+
+
+
+import Underline from '@tiptap/extension-underline';
+import TextAlign from '@tiptap/extension-text-align';
 import { Markdown, type MarkdownStorage } from 'tiptap-markdown';
 import { cn } from '../lib/utils';
 import { MarkdownEditorToolbar } from './MarkdownEditorToolbar';
@@ -30,6 +36,8 @@ export interface MarkdownEditorProps {
    * @default true
    */
   editable?: boolean;
+  /** Normalize pasted plain text by removing excess empty lines. */
+  cleanPaste?: boolean;
   /** Hide the bold button from the toolbar. */
   hideBold?: boolean;
   /** Hide the italic button from the toolbar. */
@@ -105,6 +113,7 @@ export function MarkdownEditor({
   className,
   editorClassName,
   editable = true,
+  cleanPaste = false,
   hideBold,
   hideItalic,
   hideStrikethrough,
@@ -122,9 +131,22 @@ export function MarkdownEditor({
   const editor = useEditor({
     // The first page can render on the server, where tiptap won't build an editor.
     immediatelyRender: false,
-    extensions: [StarterKit, Highlight, Typography, Image, Markdown],
+    extensions: [StarterKit, Highlight, Typography, Image, Underline, TextAlign.configure({ types: ['paragraph', 'heading'] }), TableKit.configure({ table: { resizable: true } }), Markdown],
     content,
     editable,
+    editorProps: {
+      handlePaste: (_view, event) => {
+        if (!cleanPaste) return false;
+        const clipboard = event.clipboardData?.getData('text/plain');
+        if (!clipboard) return false;
+        const normalized = clipboard
+          .replace(/\\r\\n?/g, '\\n')
+          .replace(/\\n[ \\t]*\\n(?:[ \\t]*\\n)+/g, '\\n\\n');
+        if (normalized === clipboard) return false;
+        _view.pasteText(normalized);
+        return true;
+      },
+    },
     onUpdate: ({ editor }) => {
       const markdown = editor.storage.markdown.getMarkdown();
       valueRef.current = markdown;

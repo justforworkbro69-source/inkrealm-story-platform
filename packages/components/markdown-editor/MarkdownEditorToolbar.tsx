@@ -14,6 +14,13 @@ import {
   Undo,
   Redo,
   Highlighter,
+  Underline as UnderlineIcon,
+  Table2,
+  Pilcrow,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
 } from 'lucide-react';
 import { Toggle } from '../ui/toggle';
 import { Separator } from '../ui/separator';
@@ -127,6 +134,8 @@ export function MarkdownEditorToolbar({
         isCode: ctx.editor.isActive('code') ?? false,
         canCode: ctx.editor.can().chain().toggleCode().run() ?? false,
         isHighlight: ctx.editor.isActive('highlight') ?? false,
+        isUnderline: ctx.editor.isActive('underline') ?? false,
+        align: ctx.editor.getAttributes('paragraph').textAlign ?? 'left',
         canHighlight: ctx.editor.can().chain().toggleHighlight().run() ?? false,
 
         // Block types
@@ -175,6 +184,7 @@ export function MarkdownEditorToolbar({
     <div className="flex flex-wrap items-center gap-0.5 border-b border-input p-1 px-[max(calc(var(--radius)-1.5rem),0.25rem)]">
       {showInlineSection && (
         <>
+          <ToolbarToggle pressed={editorState.isUnderline} onPressedChange={() => editor.chain().focus().toggleUnderline().run()} title="Underline"><UnderlineIcon className="size-4" /></ToolbarToggle>
           {!hideBold && (
             <ToolbarToggle
               pressed={editorState.isBold}
@@ -239,6 +249,10 @@ export function MarkdownEditorToolbar({
       )}
 
       {showHeadingsSection && (
+        <ToolbarButton onClick={() => editor.chain().focus().setParagraph().run()} title="Normal paragraph"><Pilcrow className="size-4" /></ToolbarButton>
+      )}
+
+      {showHeadingsSection && (
         <>
           <ToolbarToggle
             pressed={editorState.isHeading1}
@@ -272,6 +286,12 @@ export function MarkdownEditorToolbar({
           </ToolbarToggle>
         </>
       )}
+
+      <ToolbarButton onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title="Insert table"><Table2 className="size-4" /></ToolbarButton>
+      <ToolbarToggle pressed={editorState.align === 'left'} onPressedChange={() => editor.chain().focus().setTextAlign('left').run()} title="Align left"><AlignLeft className="size-4" /></ToolbarToggle>
+      <ToolbarToggle pressed={editorState.align === 'center'} onPressedChange={() => editor.chain().focus().setTextAlign('center').run()} title="Align center"><AlignCenter className="size-4" /></ToolbarToggle>
+      <ToolbarToggle pressed={editorState.align === 'right'} onPressedChange={() => editor.chain().focus().setTextAlign('right').run()} title="Align right"><AlignRight className="size-4" /></ToolbarToggle>
+      <ToolbarToggle pressed={editorState.align === 'justify'} onPressedChange={() => editor.chain().focus().setTextAlign('justify').run()} title="Justify"><AlignJustify className="size-4" /></ToolbarToggle>
 
       {(showInlineSection || showHeadingsSection) && showBlockSection && (
         <Separator orientation="vertical" className="mx-1 h-6" />
