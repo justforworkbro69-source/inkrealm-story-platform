@@ -267,19 +267,20 @@ function InkRealmHome() {
 }
 
 function AppearanceSettingsPanel({appearance,onChange,user}:{appearance:'light'|'dark'|'system';onChange:(value:'light'|'dark'|'system')=>void;user:any}) {
- const options=[{key:'light' as const,label:'Light',detail:'Soft ivory surfaces, charcoal text and refined indigo accents',Icon:Sun},{key:'dark' as const,label:'Dark',detail:'Midnight charcoal, blue-grey panels and restrained violet accents',Icon:Moon},{key:'system' as const,label:'System',detail:'Automatically follows your device; uses a restrained crimson publishing accent',Icon:Monitor}];
+ const options=[{key:'light' as const,label:'Light Mode',detail:'Soft ivory, warm off-white surfaces and refined indigo-violet accents',Icon:Sun},{key:'dark' as const,label:'Dark Mode',detail:'Midnight charcoal, layered blue-grey surfaces and elegant violet accents',Icon:Moon},{key:'system' as const,label:'System Mode',detail:'Follows your device automatically; uses InkRealm crimson publishing accents in both device appearances',Icon:Monitor}];
  return <section className="min-w-0 border-y border-[hsl(var(--border))] py-6 md:py-8">
   <p className="text-xs font-black uppercase tracking-[.18em] text-[var(--inkrealm-gold)]">Your Realm · Preferences</p>
   <h1 className="mt-2 text-3xl font-black">Settings & Appearance</h1>
-  <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Choose how INKREALM looks across reading, publishing, community and administration. Your preference is saved on this device and applied to the shared app shell.</p>
-  <div className="mt-6 max-w-3xl divide-y divide-[hsl(var(--border))] border-y border-[hsl(var(--border))]">
-   {options.map(option=><button key={option.key} onClick={()=>onChange(option.key)} aria-pressed={appearance===option.key} className={'flex w-full items-center gap-4 py-5 text-left '+(appearance===option.key?'text-foreground':'text-muted-foreground')}>
-    <span className="grid h-12 w-12 shrink-0 place-items-center border border-[hsl(var(--border))] bg-[hsl(var(--card))]"><option.Icon size={22}/></span>
-    <span className="min-w-0 flex-1"><span className="block font-black">{option.label}{appearance===option.key?' · Selected':''}</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">{option.detail}</span></span>
-    <span className={'grid h-5 w-5 shrink-0 place-items-center rounded-full border '+(appearance===option.key?'border-primary bg-primary text-primary-foreground':'border-[hsl(var(--border))]')}>{appearance===option.key?'✓':''}</span>
+  <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Choose the appearance used across reading, discovery, Writer Studio, Story Vault, community and the Owner Control Center. Your selection is saved on this device.</p>
+  <div className="mt-6 grid max-w-5xl gap-3 lg:grid-cols-3">
+   {options.map(option=><button key={option.key} onClick={()=>onChange(option.key)} aria-pressed={appearance===option.key} className={'appearance-choice text-left '+(appearance===option.key?'is-selected':'')}>
+    <span className={'appearance-preview appearance-preview-'+option.key} aria-hidden="true"><span/><span/><span/><span/></span>
+    <span className="mt-4 flex items-center justify-between gap-3"><span className="font-black">{option.label}</span><span className="appearance-check">{appearance===option.key?'✓':'○'}</span></span>
+    <span className="mt-2 block text-sm leading-6 text-muted-foreground">{option.detail}</span>
+    <span className="mt-3 flex items-center gap-2 text-xs font-bold text-muted-foreground"><option.Icon size={15}/>{appearance===option.key?'Currently selected':'Select appearance'}</span>
    </button>)}
   </div>
-  <p className="mt-4 text-xs leading-5 text-muted-foreground">System mode updates when your operating-system appearance changes. The reader's separate parchment/white/night reading palette remains independently configurable.</p>
+  <p className="mt-4 text-xs leading-5 text-muted-foreground">System Mode responds immediately when your operating-system light/dark preference changes. Your separate reader palette (parchment, white or night) remains independently configurable.</p>
   <UserSafetyControlsPanel user={user}/>
  </section>;
 }
