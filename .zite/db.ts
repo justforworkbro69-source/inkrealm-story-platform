@@ -724,6 +724,24 @@ export type AuthorFeatureFlagsRecordInput = {
   adminNotes: string | null;
 };
 
+/** A record in the "Platform Branding" table, as it is read back. */
+export type PlatformBrandingRecordType = {
+  id: string;
+  /** Primary field. "Brand Key" */
+  brandKey?: string;
+  assetUrl?: string;
+  altText?: string;
+  updatedBy?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Branding" table. */
+export type PlatformBrandingRecordInput = {
+  brandKey: string | null;
+  assetUrl: string | null;
+  altText: string | null;
+  updatedBy: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -758,6 +776,7 @@ export const zite = {
   storyPlotThreads: createTableClient<StoryPlotThreadsRecordType, StoryPlotThreadsRecordInput>('StoryPlotThreads'), // "Story Plot Threads"
   authorSeries: createTableClient<AuthorSeriesRecordType, AuthorSeriesRecordInput>('AuthorSeries'), // "Author Series"
   authorFeatureFlags: createTableClient<AuthorFeatureFlagsRecordType, AuthorFeatureFlagsRecordInput>('AuthorFeatureFlags'), // "Author Feature Flags"
+  platformBranding: createTableClient<PlatformBrandingRecordType, PlatformBrandingRecordInput>('PlatformBranding'), // "Platform Branding"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

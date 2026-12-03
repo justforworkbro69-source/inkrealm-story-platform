@@ -1026,3 +1026,17 @@ export const updateAuthorFeatureFlag = signedInFn({method:'POST',description:'Up
  await zite.moderationAndAudit.create({record:{targetType:'Author Feature Flag',targetId:existing.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Administrator changed feature availability: '+data.featureKey,decisionNotes:'Enabled='+data.enabled+'; '+data.notes,reviewedBy:context.user.id}});
  return {saved:true};
 });
+
+export const getHeroBanner = publicFn({method:'GET',description:'Returns the public INKREALM hero artwork configured by platform administrators'}).handler(async()=>{
+ const banner=await zite.platformBranding.findOne({filters:{brandKey:'hero_banner'}});
+ return {url:banner?.assetUrl??'',alt:banner?.altText??'INKREALM fantasy-literary banner'};
+});
+
+export const updateHeroBanner = signedInFn({method:'POST',description:'Sets the public INKREALM hero banner after administrator upload'}).validator(z.object({url:z.string().url(),alt:z.string().trim().min(3).max(240)})).handler(async({data,context})=>{
+ await requirePlatformRole(context.user.id,['Owner','Admin']);
+ const current=await zite.platformBranding.findOne({filters:{brandKey:'hero_banner'}});
+ if(current)await zite.platformBranding.update({id:current.id,record:{assetUrl:data.url,altText:data.alt,updatedBy:context.user.id}});
+ else await zite.platformBranding.create({record:{brandKey:'hero_banner',assetUrl:data.url,altText:data.alt,updatedBy:context.user.id}});
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Branding',targetId:current?.id??'hero_banner',caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Administrator updated the public INKREALM hero banner.',decisionNotes:data.alt,reviewedBy:context.user.id}});
+ return {saved:true};
+});

@@ -2865,6 +2865,50 @@
           }
         }
       ]
+    },
+    {
+      "id": "t7Xg18JVm8F",
+      "sdkName": "platformBranding",
+      "name": "Platform Branding",
+      "primaryFieldId": "fguY5s8x4YQ",
+      "fields": [
+        {
+          "id": "fguY5s8x4YQ",
+          "sdkName": "brandKey",
+          "definition": {
+            "name": "Brand Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgCeZwa1zhr",
+          "sdkName": "assetUrl",
+          "definition": {
+            "name": "Asset URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "faFXn11voH7",
+          "sdkName": "altText",
+          "definition": {
+            "name": "Alt Text",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f556PZpYVh3",
+          "sdkName": "updatedBy",
+          "definition": {
+            "name": "Updated By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }
