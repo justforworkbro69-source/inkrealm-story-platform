@@ -48,7 +48,8 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 ### Creator and publishing
 - Author profile, creator-mode access, complete book workspace and cover/metadata editor.
 - Drafts, autosave status, word/character count, preview, revision history, chapter reorder, submission status and revision feedback.
-- Reliable chapter scheduling only after a supported scheduler/automation is tested.
+- Chapter scheduling now stores an author-selected publication timestamp on approved chapters and a published UTC automation checks every 5 minutes; live execution still requires Zite Business-plan schedule support and must be verified from its first production run.
+- Moderation queue displays the 48-hour review target as a service goal, never automatic approval or a guaranteed deadline.
 - Announcements, author Q&A, follower messages, comments/review response and reader engagement.
 - Writing helper is the existing StoryVault/INKREALM AI integration; do not rebuild it. AI assistance requires the connected provider and remains private until the author saves/chooses to use output.
 - Manuscript import with file validation, size limits, preview, encoding checks and explicit author confirmation.
