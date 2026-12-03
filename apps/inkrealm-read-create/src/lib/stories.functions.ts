@@ -94,3 +94,68 @@ export const listMyStories = signedInFn({
   });
   return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0 }));
 });
+
+export const listMyChapters = signedInFn({
+  method: 'GET',
+  description: 'Lists chapters for a story owned by the signed-in author',
+}).validator(z.object({ storyId: z.string() }))
+.handler(async ({ data, context }) => {
+  const story = await zite.stories.findOne({ id: data.storyId });
+  if (!story || story.ownerUserId !== context.user.id) throw new ZiteError('NOT_FOUND', 'No such author work');
+  const { records } = await zite.chapters.findAll({
+    filters: { storyId: data.storyId, authorId: context.user.id },
+    sort: [{ field: 'chapterNumber', direction: 'asc' }],
+    limit: 500,
+  });
+  return records.map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'' }));
+});
+
+export const saveChapterDraft = signedInFn({
+  method: 'POST',
+  description: 'Creates or updates a private chapter draft owned by the author',
+}).validator(z.object({
+  storyId: z.string(),
+  chapterId: z.string().optional(),
+  title: z.string().trim().min(1).max(180),
+  body: z.string().max(100000),
+}))
+.handler(async ({ data, context }) => {
+  const story = await zite.stories.findOne({ id: data.storyId });
+  if (!story || story.ownerUserId !== context.user.id) throw new ZiteError('NOT_FOUND', 'No such author work');
+  if (data.chapterId) {
+    const chapter = await zite.chapters.findOne({ id: data.chapterId });
+    if (!chapter || chapter.storyId !== data.storyId || chapter.authorId !== context.user.id || chapter.publicationStatus !== 'Draft') {
+      throw new ZiteError('FORBIDDEN', 'This chapter is not an editable draft you own');
+    }
+    await zite.chapters.update({ id: chapter.id, record: {
+      chapterTitle:data.title, chapterBody:data.body, wordCount:data.body.trim()?data.body.trim().split(/\\s+/).length:0,
+    }});
+    return { id:chapter.id, saved:true };
+  }
+  const { records: existing } = await zite.chapters.findAll({ filters:{storyId:data.storyId}, limit:2000 });
+  const number = existing.reduce((max,ch)=>Math.max(max,ch.chapterNumber??0),0)+1;
+  const created = await zite.chapters.create({ record:{
+    chapterTitle:data.title, storyId:data.storyId, authorId:context.user.id, chapterNumber:number,
+    chapterBody:data.body, publicationStatus:'Draft', chapterOpens:0,
+    publishedAt:null, wordCount:data.body.trim()?data.body.trim().split(/\\s+/).length:0,
+  }});
+  return { id:created.id, saved:true };
+});
+
+export const submitChapterForReview = signedInFn({
+  method: 'POST',
+  description: 'Submits an author-owned chapter draft for moderation review',
+}).validator(z.object({ chapterId:z.string() }))
+.handler(async ({ data, context }) => {
+  const chapter = await zite.chapters.findOne({ id:data.chapterId });
+  if (!chapter || chapter.authorId!==context.user.id || chapter.publicationStatus!=='Draft') throw new ZiteError('NOT_FOUND','No editable chapter draft found');
+  const story = await zite.stories.findOne({ id:chapter.storyId ?? '' });
+  if (!story || story.ownerUserId!==context.user.id) throw new ZiteError('FORBIDDEN','You do not own this story');
+  await zite.chapters.update({ id:chapter.id, record:{ publicationStatus:'Submitted' }});
+  await zite.moderationAndAudit.create({ record:{
+    targetType:'Chapter', targetId:chapter.id, caseType:'Story Submission', caseStatus:'Open',
+    reasonAndEvidence:'Author submitted a chapter for review before publication.',
+    decisionNotes:null, reviewedBy:null,
+  }});
+  return { submitted:true };
+});
