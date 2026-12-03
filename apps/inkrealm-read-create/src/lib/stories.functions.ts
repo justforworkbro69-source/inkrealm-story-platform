@@ -1207,7 +1207,8 @@ export const getOwnerDashboardOverview = signedInFn({method:'GET',description:'R
  const pendingChapters=chapters.records.filter(r=>['Submitted','Under Review'].includes(r.publicationStatus??'')).length;
  const roleRows=await zite.platformRoles.findAll({filters:{active:true},limit:2000});
  const authors=new Set(roleRows.records.filter(r=>['Author','Verified Author'].includes(r.role??'')).map(r=>r.userId));
- const trackedOpens=stories.records.reduce((sum,r)=>sum+(Number(r.totalChapterOpens)||0),0)+chapters.records.reduce((sum,r)=>sum+(Number(r.chapterOpens)||0),0);
+ const chapterOpensByStory=new Map<string,number>();for(const ch of chapters.records){const id=ch.storyId??'';chapterOpensByStory.set(id,(chapterOpensByStory.get(id)??0)+(Number(ch.chapterOpens)||0));}
+ const trackedOpens=stories.records.reduce((sum,r)=>sum+Math.max(Number(r.totalChapterOpens)||0,chapterOpensByStory.get(r.id)??0),0);
  return {
   registeredAccounts:users.records.length,
   activeAccounts:profiles.records.length,
