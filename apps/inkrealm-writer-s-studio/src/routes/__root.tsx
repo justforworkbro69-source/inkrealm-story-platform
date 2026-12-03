@@ -1,0 +1,9 @@
+import {createRootRouteWithContext,HeadContent,Outlet,Scripts,useRouterState} from '@tanstack/react-router';
+import {useEffect,useState,type ReactNode} from 'react';
+import type {ZiteRouterContext} from 'zitejs/start';
+import {Toaster} from '@project/components/ui/sonner';
+import appCss from '../index.css?url';
+export const Route=createRootRouteWithContext<ZiteRouterContext>()({head:()=>({meta:[{charSet:'utf-8'},{name:'viewport',content:'width=device-width, initial-scale=1'},{title:'INKREALM Writer\'s Studio'}],links:[{rel:'stylesheet',href:appCss}]}),component:Outlet,shellComponent:RootDocument});
+function RootDocument({children}:{children:ReactNode}){useEffect(()=>{const root=document.documentElement;let mode='system';try{mode=localStorage.getItem('inkrealm-studio-theme')||'system'}catch{}root.dataset.theme=mode==='system'?'monokai':mode;root.classList.toggle('dark',mode==='dark')},[]);return <html lang="en"><head><HeadContent/></head><body><NavigationProgress/>{children}<Toaster/><Scripts/></body></html>}
+const phases={idle:'scale-x-0 opacity-0',running:'scale-x-90 opacity-100',done:'scale-x-100 opacity-0'} as const;
+function NavigationProgress(){const navigating=useRouterState({select:s=>s.status==='pending'});const[phase,setPhase]=useState<keyof typeof phases>('idle');useEffect(()=>{if(navigating){const t=setTimeout(()=>setPhase('running'),150);return()=>clearTimeout(t)}setPhase(p=>p==='running'?'done':'idle');const t=setTimeout(()=>setPhase('idle'),500);return()=>clearTimeout(t)},[navigating]);return <div aria-hidden className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-[var(--gold)] transition-all ${phases[phase]}`}/>}
