@@ -1175,13 +1175,13 @@ export const uploadMyNovelManuscript = signedInFn({
 });
 
 export const submitMyNovelForReview = signedInFn({
- method:'POST',description:'Submits an existing private author novel to moderation for publication'
+ method:'POST',description:'Submits an author-owned unpublished story project to moderation for publication'
 }).validator(z.object({storyId:z.string(),rightsConfirmed:z.literal(true)})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requireAuthorFeature('publishing_bridge');
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned novel found');
- if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','Only a private draft or rejected novel can be submitted again');
+ if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','Only an unpublished or rejected story project can be submitted again');
  const {records:manuscripts}=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
  if(!manuscripts.some(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))throw new ZiteError('BAD_REQUEST','Upload the complete novel manuscript in Writer Studio before submitting it for approval.');
  const {records:openCases}=await zite.moderationAndAudit.findAll({filters:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open'},limit:10});
@@ -1189,7 +1189,7 @@ export const submitMyNovelForReview = signedInFn({
  await recordAuthorRightsDeclaration(context.user.id, story.id, story.storyStatus==='Rejected'?'Resubmission':'Novel Submission');
  await zite.stories.update({id:story.id,record:{storyStatus:'Submitted'}});
  for(const manuscript of manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))await zite.novelManuscriptSubmissions.update({id:manuscript.id,record:{submissionStatus:'Submitted'}});
- await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing private novel and confirmed publication rights. Manuscript file attached in Novel Manuscript Submissions.',decisionNotes:null,reviewedBy:null}});
+ await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing unpublished story project and confirmed publication rights. Manuscript file attached in Novel Manuscript Submissions.',decisionNotes:null,reviewedBy:null}});
  return {submitted:true};
 });
 
