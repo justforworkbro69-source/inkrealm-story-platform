@@ -173,7 +173,7 @@ export const listMyChapters = signedInFn({
 
 export const saveChapterDraft = signedInFn({
   method: 'POST',
-  description: 'Creates or updates a private chapter draft owned by the author',
+  description: 'Creates or updates an author-owned chapter in the shared writing workspace',
 }).validator(z.object({
   storyId: z.string(),
   chapterId: z.string().optional(),
@@ -190,8 +190,8 @@ export const saveChapterDraft = signedInFn({
   if (!story || story.ownerUserId !== context.user.id) throw new ZiteError('NOT_FOUND', 'No such author work');
   if (data.chapterId) {
     const chapter = await zite.chapters.findOne({ id: data.chapterId });
-    if (!chapter || chapter.storyId !== data.storyId || chapter.authorId !== context.user.id || chapter.publicationStatus !== 'Draft') {
-      throw new ZiteError('FORBIDDEN', 'This chapter is not an editable draft you own');
+    if (!chapter || chapter.storyId !== data.storyId || chapter.authorId !== context.user.id || chapter.publicationStatus === 'Removed') {
+      throw new ZiteError('FORBIDDEN', 'This chapter is not an editable chapter in your workspace');
     }
     // Preserve the prior manuscript before changing it. A failed snapshot prevents
     // the update, so the author never loses the previous saved draft.
@@ -707,6 +707,8 @@ export const revokePlatformInvite = signedInFn({
   return {revoked:true};
 });
 
+export const deletePlatformInvite = signedInFn({method:'POST',description:'Permanently deletes an invitation created by the signed-in member'}).validator(z.object({inviteId:z.string()})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);const invite=await platformInvitations.findOne({id:data.inviteId});if(!invite||invite.invitedByUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Invitation not found');if(invite.inviteStatus==='Accepted')throw new ZiteError('CONFLICT','Accepted invitations are retained for account-security records');await platformInvitations.delete({id:invite.id});return{deleted:true};});
+
 export const acceptPlatformInvite = signedInFn({
   method:'POST',
   description:'Accepts a valid single-use INKREALM invitation for the signed-in email',
@@ -904,14 +906,14 @@ export const listChapterDraftVersions = signedInFn({
 
 export const createChapterDraftVersion = signedInFn({
   method:'POST',
-  description:'Creates a named snapshot of the current private chapter draft',
+  description:'Creates a named snapshot of an author-owned chapter',
 }).validator(z.object({chapterId:z.string(),label:z.string().trim().min(1).max(120)}))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requireAuthorFeature('chapter_workshop');
   const chapter=await zite.chapters.findOne({id:data.chapterId});
-  if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus!=='Draft')
-    throw new ZiteError('FORBIDDEN','Only your private draft can be snapshotted');
+  if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus==='Removed')
+    throw new ZiteError('FORBIDDEN','Only an active chapter in your workspace can be snapshotted');
   const story=await zite.stories.findOne({id:chapter.storyId??''});
   if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This chapter is outside your workspace');
   const record=await zite.chapterDraftVersions.create({record:{
@@ -925,7 +927,7 @@ export const createChapterDraftVersion = signedInFn({
 
 export const restoreChapterDraftVersion = signedInFn({
   method:'POST',
-  description:'Restores a preserved version into the author-owned private draft',
+  description:'Restores a preserved version into an author-owned chapter',
 }).validator(z.object({versionId:z.string(),confirmation:z.literal(true)}))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
@@ -933,8 +935,8 @@ export const restoreChapterDraftVersion = signedInFn({
   const version=await zite.chapterDraftVersions.findOne({id:data.versionId});
   if(!version||version.authorUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Saved version not found');
   const chapter=await zite.chapters.findOne({id:version.chapterId??''});
-  if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus!=='Draft')
-    throw new ZiteError('FORBIDDEN','Only a private draft you own can be restored');
+  if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus==='Removed')
+    throw new ZiteError('FORBIDDEN','Only an active chapter you own can be restored');
   const story=await zite.stories.findOne({id:chapter.storyId??''});
   if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This chapter is outside your workspace');
   await zite.chapterDraftVersions.create({record:{
