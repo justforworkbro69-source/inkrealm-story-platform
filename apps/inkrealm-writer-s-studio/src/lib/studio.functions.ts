@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { z } from 'zod';
 import { createTableClient } from 'zitejs/runtime';
 const storyVolumes=createTableClient<any,any>('StoryVolumes');
-const chapterOpenEvents=createTableClient<any,any>('Chapter Open Events');
+const chapterOpenEvents=createTableClient<any,any>('ChapterOpenEvents');
 const chapterPollVotes=createTableClient<any,any>('ChapterPollVotes');
 
 async function allowed(userId:string){const roles=await zite.platformRoles.findAll({filters:{userId,active:true},limit:30});if(roles.records.some(r=>r.role==='Owner'))return;const {records}=await zite.accountEnforcement.findAll({filters:{targetUserId:userId,status:'Active'},limit:100});const now=Date.now();if(records.some(r=>['Suspension','Temporary Ban','Permanent Ban'].includes(r.enforcementType??'')&&(r.enforcementType==='Permanent Ban'||!r.expiresAt||new Date(r.expiresAt).getTime()>now)))throw new ZiteError('FORBIDDEN','Your INKREALM account is restricted. Please use the account notice to submit an appeal.');}

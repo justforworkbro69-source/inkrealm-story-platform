@@ -4,7 +4,7 @@ import { z } from 'zod';
 import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 
-const chapterOpenEvents = createTableClient<any,any>('Chapter Open Events');
+const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
 
 const publicAccountName = (name: unknown, fallback: string) => {
  const candidate = String(name ?? '').trim();
