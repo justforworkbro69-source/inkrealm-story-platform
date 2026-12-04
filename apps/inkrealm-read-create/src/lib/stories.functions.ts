@@ -4,6 +4,8 @@ import { z } from 'zod';
 import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 
+const chapterOpenEvents = createTableClient<any,any>('Chapter Open Events');
+
 const publicAccountName = (name: unknown, fallback: string) => {
  const candidate = String(name ?? '').trim();
  return candidate && !candidate.includes('@') ? candidate : fallback;
@@ -809,9 +811,11 @@ export const recordPublishedChapterOpen = publicFn({
   if(!chapter||chapter.publicationStatus!=='Published')return {recorded:false};
   const story=await zite.stories.findOne({id:chapter.storyId??''});
   if(!story||story.storyStatus!=='Published')return {recorded:false};
+  const openedAt=new Date().toISOString();
+  await chapterOpenEvents.create({record:{eventReference:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),storyId:story.id,chapterId:chapter.id,openedAt}});
   await zite.chapters.update({id:chapter.id,record:{chapterOpens:(chapter.chapterOpens??0)+1}});
   await zite.stories.update({id:story.id,record:{totalChapterOpens:(story.totalChapterOpens??0)+1}});
-  return {recorded:true};
+  return {recorded:true,openedAt};
 });
 
 

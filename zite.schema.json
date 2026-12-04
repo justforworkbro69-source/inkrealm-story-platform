@@ -5704,6 +5704,55 @@
           }
         }
       ]
+    },
+    {
+      "id": "tgmX6Z1jnPW",
+      "sdkName": "chapterOpenEvents",
+      "name": "Chapter Open Events",
+      "primaryFieldId": "f5XGrG4nGXx",
+      "fields": [
+        {
+          "id": "f5XGrG4nGXx",
+          "sdkName": "eventReference",
+          "definition": {
+            "name": "Event Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3CTXLejJRt",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fafDzfwY53v",
+          "sdkName": "chapterId",
+          "definition": {
+            "name": "Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2bJ1WPh6c2",
+          "sdkName": "openedAt",
+          "definition": {
+            "name": "Opened At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
     }
   ]
 }

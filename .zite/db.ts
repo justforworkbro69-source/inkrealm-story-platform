@@ -1294,6 +1294,25 @@ export type StoryVolumesRecordInput = {
   volumeStatus: "Active" | "Archived" | string | null;
 };
 
+/** A record in the "Chapter Open Events" table, as it is read back. */
+export type ChapterOpenEventsRecordType = {
+  id: string;
+  /** Primary field. "Event Reference" */
+  eventReference?: string;
+  storyId?: string;
+  chapterId?: string;
+  /** "Opened At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  openedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Chapter Open Events" table. */
+export type ChapterOpenEventsRecordInput = {
+  eventReference: string | null;
+  storyId: string | null;
+  chapterId: string | null;
+  openedAt: string | Date | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1346,6 +1365,7 @@ export const zite = {
   repeatInfringerRecords: createTableClient<RepeatInfringerRecordsRecordType, RepeatInfringerRecordsRecordInput>('RepeatInfringerRecords'), // "Repeat Infringer Records"
   chapterPollVotes: createTableClient<ChapterPollVotesRecordType, ChapterPollVotesRecordInput>('ChapterPollVotes'), // "Chapter Poll Votes"
   storyVolumes: createTableClient<StoryVolumesRecordType, StoryVolumesRecordInput>('StoryVolumes'), // "Story Volumes"
+  chapterOpenEvents: createTableClient<ChapterOpenEventsRecordType, ChapterOpenEventsRecordInput>('ChapterOpenEvents'), // "Chapter Open Events"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
