@@ -5,7 +5,7 @@ import { listMyUserSafetyControls } from '../lib/help.functions';
 
 type CommentRow = Awaited<ReturnType<typeof listChapterDiscussion>>[number];
 
-export default function ChapterDiscussion({ chapterId, user }: { chapterId: string; user: any }) {
+export default function ChapterDiscussion({ chapterId, user, onCountChange }: { chapterId: string; user: any; onCountChange?: (count:number)=>void }) {
   const [rows, setRows] = useState<CommentRow[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -14,7 +14,7 @@ export default function ChapterDiscussion({ chapterId, user }: { chapterId: stri
     const comments = await listChapterDiscussion({ data: { chapterId } });
     const controls = user ? await listMyUserSafetyControls() : [];
     const hidden = new Set(controls.filter(c => ['Block','Mute'].includes(c.type)).map(c => c.targetUserId));
-    setRows(comments.filter(c => !hidden.has(c.authorId)));
+    const visible=comments.filter(c => !hidden.has(c.authorId));setRows(visible);onCountChange?.(visible.length);
   };
   useEffect(() => { refresh().catch(e => setMessage(e instanceof Error ? e.message : 'Comments could not load')); }, [chapterId,user?.id]);
   const submit = async (e: React.FormEvent) => {
