@@ -273,6 +273,51 @@ html[data-theme] body { background: hsl(var(--background)); color: hsl(var(--for
 .inkrealm-app .inkrealm-sidebar-section { background: transparent !important; box-shadow: none !important; }
 .inkrealm-app .inkrealm-sidebar button { border-radius: 4px !important; }
 .inkrealm-app .inkrealm-sidebar button[class*="bg-[#5D3FD3]"] { background: linear-gradient(90deg,#4c2a9e,#30205f) !important; color: #f7e9b9 !important; }
+
+/* INKSTONE DASHBOARD — deep navy, slate panels and clear blue actions */
+html[data-theme="dashboard"] {
+ color-scheme:dark;
+ --background:228 17% 11%;--foreground:215 24% 94%;
+ --card:225 18% 17%;--card-foreground:215 24% 94%;
+ --popover:225 18% 16%;--popover-foreground:215 24% 94%;
+ --muted:222 17% 22%;--muted-foreground:218 13% 69%;
+ --border:220 15% 28%;--input:220 15% 28%;
+ --primary:211 82% 57%;--primary-foreground:0 0% 100%;
+ --secondary:222 17% 23%;--secondary-foreground:215 24% 94%;
+ --accent:212 45% 25%;--accent-foreground:210 45% 94%;
+ --ring:211 82% 57%;--sidebar-background:225 20% 14%;
+ --sidebar-foreground:215 24% 94%;--sidebar-primary:211 82% 57%;
+ --sidebar-primary-foreground:0 0% 100%;--sidebar-accent:222 17% 23%;
+ --sidebar-accent-foreground:215 24% 94%;--sidebar-border:220 15% 28%;
+ --brand-accent:#3188e8;--brand-accent-soft:#5ba4f2;--brand-highlight:#9bc9f8;
+ --inkrealm-blue:#5ba4f2;--inkrealm-gold:#8bbcf0;--inkrealm-violet:#4b96eb;
+}
+html[data-theme="dashboard"] body {background:#171b25;color:#edf1f7}
+html[data-theme="dashboard"] .inkrealm-app {background:#171b25!important;color:#edf1f7}
+html[data-theme="dashboard"] .inkrealm-app > header,
+html[data-theme="dashboard"] .inkrealm-admin > header {background:#202532!important;border-color:#394252!important;color:#edf1f7!important}
+html[data-theme="dashboard"] .inkrealm-sidebar {background:#202532!important;border-color:#394252!important}
+html[data-theme="dashboard"] .inkrealm-sidebar-section {border-color:#394252!important}
+html[data-theme="dashboard"] .inkrealm-sidebar button {color:#c2cad6!important}
+html[data-theme="dashboard"] .inkrealm-sidebar button[class*="bg-[#5D3FD3]"],
+html[data-theme="dashboard"] .inkrealm-app button[class*="bg-[#5D3FD3]"],
+html[data-theme="dashboard"] .inkrealm-app a[class*="bg-[#5D3FD3]"] {background:linear-gradient(110deg,#2877d1,#3994ed)!important;color:#fff!important}
+html[data-theme="dashboard"] .inkrealm-app .inkrealm-home-hero {background:linear-gradient(112deg,#171e2b,#202c3e 55%,#263e5a)!important;color:#f2f6fc!important}
+html[data-theme="dashboard"] .inkrealm-app [class*="bg-[#0"],
+html[data-theme="dashboard"] .inkrealm-app [class*="bg-[#1"],
+html[data-theme="dashboard"] .inkrealm-app [class*="bg-[#2"],
+html[data-theme="dashboard"] .inkrealm-app [class*="bg-[#3"] {background:#202532!important;color:#edf1f7!important;border-color:#394252!important}
+html[data-theme="dashboard"] .inkrealm-app [class*="text-[#"] {color:#c4ccd8!important}
+html[data-theme="dashboard"] .inkrealm-app input,
+html[data-theme="dashboard"] .inkrealm-app textarea,
+html[data-theme="dashboard"] .inkrealm-app select {background:#171d28!important;color:#edf1f7!important;border-color:#394252!important}
+html[data-theme="dashboard"] .inkrealm-app .appearance-choice {background:#202532!important;border-color:#394252!important;color:#edf1f7!important}
+.appearance-preview-dashboard {background:#171b25}
+.appearance-preview-dashboard span {background:#394252}
+.appearance-preview-dashboard span:first-child {background:#3188e8}
+.appearance-preview-dashboard span:nth-child(2) {background:#202532}
+.appearance-preview-dashboard span:nth-child(3) {background:#5ba4f2}
+
 .inkrealm-app .inkrealm-sidebar button:not([class*="bg-[#5D3FD3]"]) { background: transparent !important; color: #c7bfdc !important; }
 .inkrealm-app .inkrealm-sidebar button:not([class*="bg-[#5D3FD3]"]):hover { background: #21183c !important; color: #f3d98d !important; }
 .inkrealm-app .inkrealm-brand-hero { border-radius: 5px !important; }

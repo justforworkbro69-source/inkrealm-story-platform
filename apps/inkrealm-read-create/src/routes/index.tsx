@@ -120,19 +120,19 @@ function InkRealmHome() {
   const [scrollSpeed,setScrollSpeed]=useState(2);
   const readerContainerRef=useRef<HTMLElement|null>(null);
   const [readerTheme,setReaderTheme]=useState<'parchment'|'white'|'night'|'warm-gray'|'soft-green'|'sepia'|'slate'|'lavender'|'inkstone'>('parchment');
-  const [appearance,setAppearance]=useState<'light'|'dark'|'system'>('dark');
+  const [appearance,setAppearance]=useState<'light'|'dark'|'system'|'dashboard'>('dashboard');
   const [appearanceMenu,setAppearanceMenu]=useState(false);
   const [accountRestriction,setAccountRestriction]=useState<Awaited<ReturnType<typeof listActiveAccountRestriction>>|null>(null);
   useEffect(()=>{if(!user){setAccountRestriction(null);return;}listActiveAccountRestriction().then(setAccountRestriction).catch(()=>setAccountRestriction({restricted:false}));},[user?.id]);
 
   useEffect(()=>{
-    try { const saved=localStorage.getItem('inkrealm-appearance'); if(saved==='light'||saved==='dark'||saved==='system')setAppearance(saved); const reader=JSON.parse(localStorage.getItem('inkrealm-reader-settings')||'{}'); if(Number.isFinite(reader.fontSize))setReaderFontSize(Math.min(30,Math.max(15,reader.fontSize))); if(Number.isFinite(reader.lineSpacing))setReaderLineSpacing(Math.min(2.6,Math.max(1.3,reader.lineSpacing))); if(Number.isFinite(reader.width))setReaderWidth(Math.min(1100,Math.max(480,reader.width))); if(['parchment','white','night','warm-gray','soft-green','sepia','slate','lavender','inkstone'].includes(reader.theme))setReaderTheme(reader.theme); } catch {}
+    try { const saved=localStorage.getItem('inkrealm-appearance'); if(saved==='light'||saved==='dark'||saved==='system'||saved==='dashboard')setAppearance(saved); const reader=JSON.parse(localStorage.getItem('inkrealm-reader-settings')||'{}'); if(Number.isFinite(reader.fontSize))setReaderFontSize(Math.min(30,Math.max(15,reader.fontSize))); if(Number.isFinite(reader.lineSpacing))setReaderLineSpacing(Math.min(2.6,Math.max(1.3,reader.lineSpacing))); if(Number.isFinite(reader.width))setReaderWidth(Math.min(1100,Math.max(480,reader.width))); if(['parchment','white','night','warm-gray','soft-green','sepia','slate','lavender','inkstone'].includes(reader.theme))setReaderTheme(reader.theme); } catch {}
   },[]);
   useEffect(()=>{try{localStorage.setItem('inkrealm-reader-settings',JSON.stringify({fontSize:readerFontSize,lineSpacing:readerLineSpacing,width:readerWidth,theme:readerTheme}));}catch{}},[readerFontSize,readerLineSpacing,readerWidth,readerTheme]);
   useEffect(()=>{if(!selectedChapter||!autoScroll)return;const timer=window.setInterval(()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-8){setAutoScroll(false);return;}window.scrollBy({top:scrollSpeed*0.45,behavior:'auto'});},100);return()=>window.clearInterval(timer);},[selectedChapter?.id,autoScroll,scrollSpeed]);
   useEffect(()=>{
     const root=document.documentElement;
-    const apply=()=>{const effective=appearance==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'system'):appearance;root.dataset.theme=appearance;root.classList.toggle('dark',effective==='dark');};
+    const apply=()=>{const effective=appearance==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'system'):appearance;root.dataset.theme=appearance;root.classList.toggle('dark',effective==='dark'||effective==='dashboard');};
     apply();
     let media:MediaQueryList|undefined;
     if(appearance==='system'){media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener('change',apply);}
@@ -231,7 +231,7 @@ function InkRealmHome() {
           </button>
           {appearanceMenu&&<div className="absolute right-0 top-14 z-50 w-44 rounded-2xl border border-[#e3d9ca] bg-white p-2 shadow-xl">
             <p className="px-3 py-2 text-xs font-black uppercase tracking-wider text-[#8a785f]">Appearance</p>
-            {([{key:'light',label:'Light',Icon:Sun},{key:'dark',label:'Dark',Icon:Moon},{key:'system',label:'System',Icon:Monitor}] as const).map(option=><button key={option.key} onClick={()=>{setAppearance(option.key);setAppearanceMenu(false)}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold ${appearance===option.key?'bg-[#eee7fb] text-[#4c30b6]':'hover:bg-stone-100'}`}><option.Icon size={17}/>{option.label}{appearance===option.key&&<span className="ml-auto">✓</span>}</button>)}
+            {([{key:'dashboard',label:'Inkstone dashboard',Icon:Moon},{key:'light',label:'Light',Icon:Sun},{key:'dark',label:'Dark',Icon:Moon},{key:'system',label:'System',Icon:Monitor}] as const).map(option=><button key={option.key} onClick={()=>{setAppearance(option.key);setAppearanceMenu(false)}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold ${appearance===option.key?'bg-[#eee7fb] text-[#4c30b6]':'hover:bg-stone-100'}`}><option.Icon size={17}/>{option.label}{appearance===option.key&&<span className="ml-auto">✓</span>}</button>)}
           </div>}
         </div>
         <button onClick={()=>setPage('notifications')} className="relative grid h-11 w-11 place-items-center rounded-xl border border-[#ded4c4] bg-white hover:border-[#5D3FD3]" aria-label="Notifications"><Bell size={19}/><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#D4AF37]"/></button>
@@ -280,8 +280,8 @@ function InkRealmHome() {
   </div>;
 }
 
-function AppearanceSettingsPanel({appearance,onChange,user}:{appearance:'light'|'dark'|'system';onChange:(value:'light'|'dark'|'system')=>void;user:any}) {
- const options=[{key:'light' as const,label:'Light Mode',detail:'Soft ivory, warm off-white surfaces and refined indigo-violet accents',Icon:Sun},{key:'dark' as const,label:'Dark Mode',detail:'Midnight charcoal, layered blue-grey surfaces and elegant violet accents',Icon:Moon},{key:'system' as const,label:'System Mode',detail:'Follows your device automatically; uses InkRealm crimson publishing accents in both device appearances',Icon:Monitor}];
+function AppearanceSettingsPanel({appearance,onChange,user}:{appearance:'light'|'dark'|'system'|'dashboard';onChange:(value:'light'|'dark'|'system'|'dashboard')=>void;user:any}) {
+ const options=[{key:'dashboard' as const,label:'Inkstone Dashboard',detail:'Deep navy, slate-blue panels, cool gray text and bright blue highlights inspired by the Inkstone author dashboard',Icon:Moon},{key:'light' as const,label:'Light Mode',detail:'Soft ivory, warm off-white surfaces and refined indigo-violet accents',Icon:Sun},{key:'dark' as const,label:'Dark Mode',detail:'Midnight charcoal, layered blue-grey surfaces and elegant violet accents',Icon:Moon},{key:'system' as const,label:'System Mode',detail:'Follows your device automatically; uses InkRealm crimson publishing accents in both device appearances',Icon:Monitor}];
  return <section className="min-w-0 border-y border-[hsl(var(--border))] py-6 md:py-8">
   <p className="text-xs font-black uppercase tracking-[.18em] text-[var(--inkrealm-gold)]">Your Realm · Preferences</p>
   <h1 className="mt-2 text-3xl font-black">Settings & Appearance</h1>
@@ -294,7 +294,7 @@ function AppearanceSettingsPanel({appearance,onChange,user}:{appearance:'light'|
     <span className="mt-3 flex items-center gap-2 text-xs font-bold text-muted-foreground"><option.Icon size={15}/>{appearance===option.key?'Currently selected':'Select appearance'}</span>
    </button>)}
   </div>
-  <p className="mt-4 text-xs leading-5 text-muted-foreground">System Mode follows your device appearance. The reader palette is independently configurable with parchment, ivory, warm grey, soft green, sepia, slate, night and lavender.</p>
+  <p className="mt-4 text-xs leading-5 text-muted-foreground">Inkstone Dashboard is the navy-and-slate platform appearance. System Mode follows your device appearance. The reader palette remains independently configurable with parchment, ivory, warm grey, soft green, sepia, slate, night, lavender and inkstone blue.</p>
   <UserSafetyControlsPanel user={user}/>
  </section>;
 }
