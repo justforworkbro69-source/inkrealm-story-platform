@@ -33,7 +33,7 @@ type ContentWarning = 'Profanity'|'Violence'|'Graphic Violence'|'Disturbing Them
 
 const readerPalettes = {
  parchment:{background:'#F7F0E3',ink:'#342D27',shell:'#EDE3D2',panel:'#F8F2E8',border:'#D8CBB6',accent:'#8A6735'},
- white:{background:'#FAFAF8',ink:'#292A2D',shell:'#F1F1EE',panel:'#FFFFFF',border:'#DDDFE1',accent:'#6256C7'},
+ white:{background:'#F1F0EC',ink:'#292A2D',shell:'#E8E7E2',panel:'#F6F5F1',border:'#D3D2CC',accent:'#6256C7'},
  'warm-gray':{background:'#E9E8E4',ink:'#303238',shell:'#DEDED9',panel:'#F1F0EC',border:'#C9C9C2',accent:'#6256C7'},
  'soft-green':{background:'#E7EEE8',ink:'#29382F',shell:'#DCE7DE',panel:'#F0F5F0',border:'#C7D6C9',accent:'#47785D'},
  sepia:{background:'#F0E2C8',ink:'#493A27',shell:'#E5D4B6',panel:'#F7EBD5',border:'#D3BE99',accent:'#8B6533'},
