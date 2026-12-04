@@ -420,6 +420,29 @@
             "type": "long_text",
             "template": {}
           }
+        },
+        {
+          "id": "f4sYdvat5S2",
+          "sdkName": "trashPreviousStatus",
+          "definition": {
+            "name": "Trash Previous Status",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foupoQ8V6fG",
+          "sdkName": "nextReleaseAt",
+          "definition": {
+            "name": "Next Release At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
         }
       ]
     },
@@ -680,6 +703,113 @@
               ],
               "disableColors": false
             }
+          }
+        },
+        {
+          "id": "f2PjR3YHcT9",
+          "sdkName": "preChapterAuthorNote",
+          "definition": {
+            "name": "Pre-Chapter Author Note",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6rFuUKiJZM",
+          "sdkName": "postChapterAuthorNote",
+          "definition": {
+            "name": "Post-Chapter Author Note",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fggMt1c3HJQ",
+          "sdkName": "pollQuestion",
+          "definition": {
+            "name": "Poll Question",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffdm2epMcNq",
+          "sdkName": "pollOptions",
+          "definition": {
+            "name": "Poll Options",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fprnBgVE68g",
+          "sdkName": "pollPosition",
+          "definition": {
+            "name": "Poll Position",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "fQYg",
+                  "label": "Above chapter",
+                  "color": "blue"
+                },
+                {
+                  "value": "ok7i",
+                  "label": "Below chapter",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f4DZfwEqf1A",
+          "sdkName": "pollMaximumAnswers",
+          "definition": {
+            "name": "Poll Maximum Answers",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fmrsAYnLwgA",
+          "sdkName": "pollResultsPublic",
+          "definition": {
+            "name": "Poll Results Public",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhfzANG4Lxb",
+          "sdkName": "pollClosed",
+          "definition": {
+            "name": "Poll Closed",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fa7B3jP8Mrf",
+          "sdkName": "trashPreviousStatus",
+          "definition": {
+            "name": "Trash Previous Status",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhe6QKzCF2X",
+          "sdkName": "volumeId",
+          "definition": {
+            "name": "Volume ID",
+            "type": "single_line_text",
+            "template": {}
           }
         }
       ]
@@ -5425,6 +5555,152 @@
             "name": "Review Notes",
             "type": "long_text",
             "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tjCK1spdnix",
+      "sdkName": "chapterPollVotes",
+      "name": "Chapter Poll Votes",
+      "primaryFieldId": "fvyfZKXE89n",
+      "fields": [
+        {
+          "id": "fvyfZKXE89n",
+          "sdkName": "voteReference",
+          "definition": {
+            "name": "Vote Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8uUTohchzc",
+          "sdkName": "chapterId",
+          "definition": {
+            "name": "Chapter ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "faCtfN9oDKF",
+          "sdkName": "voterUserId",
+          "definition": {
+            "name": "Voter User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fabk8W1URwM",
+          "sdkName": "selectedOptions",
+          "definition": {
+            "name": "Selected Options",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnWSngE1yaR",
+          "sdkName": "votedAt",
+          "definition": {
+            "name": "Voted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tdP46FUWQ3A",
+      "sdkName": "storyVolumes",
+      "name": "Story Volumes",
+      "primaryFieldId": "fa9xgyxACmB",
+      "fields": [
+        {
+          "id": "fa9xgyxACmB",
+          "sdkName": "volumeTitle",
+          "definition": {
+            "name": "Volume Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1ALU27jGPm",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6RrBvQGE7V",
+          "sdkName": "ownerUserId",
+          "definition": {
+            "name": "Owner User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbSyjqczApK",
+          "sdkName": "volumeNumber",
+          "definition": {
+            "name": "Volume Number",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "fdWJxurSMFX",
+          "sdkName": "volumeSynopsis",
+          "definition": {
+            "name": "Volume Synopsis",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fa43xHgdvia",
+          "sdkName": "volumeCover",
+          "definition": {
+            "name": "Volume Cover",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2Jwdo5SjSs",
+          "sdkName": "volumeStatus",
+          "definition": {
+            "name": "Volume Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "67jo",
+                  "label": "Active",
+                  "color": "green"
+                },
+                {
+                  "value": "eJho",
+                  "label": "Archived",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
           }
         }
       ]

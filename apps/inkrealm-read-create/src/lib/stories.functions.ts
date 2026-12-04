@@ -70,14 +70,18 @@ export const listPublishedChapters = publicFn({
     sort: [{ field: 'chapterNumber', direction: 'asc' }],
     limit: 500,
   });
+  const volumes=await createTableClient<any,any>('StoryVolumes').findAll({filters:{storyId:data.storyId,volumeStatus:'Active'},limit:200});const volumeMap=new Map<string,{title:string;number:number}>();for(const v of volumes.records)volumeMap.set(v.id,{title:v.volumeTitle??'Volume',number:v.volumeNumber??0});
   return records.map((chapter) => ({
     id: chapter.id,
     title: chapter.chapterTitle ?? 'Chapter',
     number: chapter.chapterNumber ?? 0,
+    volumeId:chapter.volumeId??'',volumeTitle:volumeMap.get(chapter.volumeId??'')?.title??'',volumeNumber:volumeMap.get(chapter.volumeId??'')?.number??0,
     audienceRating:chapter.audienceRating??'General Audience',
     contentWarnings:chapter.contentWarnings??[],
     body: chapter.chapterBody ?? '',
     opens: chapter.chapterOpens ?? 0,
+    preNote:chapter.preChapterAuthorNote??'',postNote:chapter.postChapterAuthorNote??'',
+    pollQuestion:chapter.pollQuestion??'',pollOptions:chapter.pollOptions??'',pollPosition:chapter.pollPosition??'Below chapter',pollMaxAnswers:chapter.pollMaximumAnswers??1,pollPublic:Boolean(chapter.pollResultsPublic),pollClosed:Boolean(chapter.pollClosed),
   }));
 });
 
@@ -88,7 +92,7 @@ export const createStorySubmission = signedInFn({
   title: z.string().trim().min(2).max(160),
   synopsis: z.string().trim().min(30).max(6000),
   genres: z.array(z.string()).min(1).max(5),
-  tags: z.array(z.string()).max(20),
+  tags: z.array(z.string()).max(40),
   coverUrl: z.string().url().optional().or(z.literal('')),
   rightsConfirmed: z.literal(true),
   audienceRating: z.enum(['General Audience','Teen']).default('General Audience'),
@@ -585,7 +589,8 @@ export const listPublicStoryReviews = publicFn({
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.storyStatus!=='Published')return [];
  const {records}=await zite.reviewsAndComments.findAll({filters:{targetStoryOrChapterId:data.storyId,moderationStatus:'Visible'},sort:[{field:'createdAt',direction:'desc'}],limit:100});
- return records.map(r=>({id:r.id,rating:r.rating??0,content:r.content??'',authorId:r.authorUserId??'',createdAt:r.createdAt??''}));
+ const ids=[...new Set(records.map(r=>r.authorUserId).filter((id):id is string=>Boolean(id)))];const users=ids.length?await zite.auth.findAllUsers({filters:{id:{in:ids}},limit:200}):{records:[]};const names=new Map<string,string>(users.records.map(u=>[u.id,String(u.name||[u.firstName,u.lastName].filter(Boolean).join(' ')||'INKREALM Reader')] as [string,string]));
+ return records.map(r=>({id:r.id,rating:r.rating??0,content:r.content??'',authorId:r.authorUserId??'',authorName:names.get(r.authorUserId??'')??'INKREALM Reader',createdAt:r.createdAt??''}));
 });
 
 export const submitStoryReview = signedInFn({
@@ -1395,7 +1400,8 @@ export const listChapterDiscussion = publicFn({method:'GET',description:'Lists v
  const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.publicationStatus!=='Published')return [];
  const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.storyStatus!=='Published')return [];
  const {records}=await zite.reviewsAndComments.findAll({filters:{targetStoryOrChapterId:chapter.id,moderationStatus:'Visible'},sort:[{field:'createdAt',direction:'asc'}],limit:150});
- return records.filter(r=>!r.parentCommentId&&!r.rating).map(r=>({id:r.id,content:r.content??'',authorId:r.authorUserId??'',createdAt:r.createdAt??''}));
+ const comments=records.filter(r=>!r.parentCommentId&&!r.rating);const ids=[...new Set(comments.map(r=>r.authorUserId).filter((id):id is string=>Boolean(id)))];const users=ids.length?await zite.auth.findAllUsers({filters:{id:{in:ids}},limit:200}):{records:[]};const names=new Map<string,string>(users.records.map(u=>[u.id,String(u.name||[u.firstName,u.lastName].filter(Boolean).join(' ')||'INKREALM Reader')] as [string,string]));
+ return comments.map(r=>({id:r.id,content:r.content??'',authorId:r.authorUserId??'',authorName:names.get(r.authorUserId??'')??'INKREALM Reader',createdAt:r.createdAt??''}));
 });
 
 export const postChapterComment = signedInFn({method:'POST',description:'Posts a reader comment on a published chapter'}).validator(z.object({chapterId:z.string(),content:z.string().trim().min(2).max(2500)})).handler(async({data,context})=>{
@@ -1405,6 +1411,18 @@ export const postChapterComment = signedInFn({method:'POST',description:'Posts a
  if(story.ownerUserId&&await hasBlockBetween(context.user.id,story.ownerUserId))throw new ZiteError('FORBIDDEN','Comments are unavailable between these accounts because a block is active');
  const created=await zite.reviewsAndComments.create({record:{targetStoryOrChapterId:chapter.id,authorUserId:context.user.id,content:data.content,parentCommentId:null,rating:null,moderationStatus:'Visible'}});
  return {posted:true,id:created.id};
+});
+
+
+const chapterPollVotesTable=createTableClient<any,any>('ChapterPollVotes');
+export const getChapterPoll=publicFn({method:'GET',description:'Loads poll options and permitted aggregate results for a published chapter'}).validator(z.object({chapterId:z.string()})).handler(async({data,context})=>{
+ const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.publicationStatus!=='Published')return null;const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.storyStatus!=='Published'||!chapter.pollQuestion)return null;
+ const options=(chapter.pollOptions??'').split('\n').map((x:string)=>x.trim()).filter(Boolean).slice(0,10);if(!options.length)return null;
+ const {records}=await chapterPollVotesTable.findAll({filters:{chapterId:chapter.id},limit:2000});const counts=options.map((option:string)=>({option,count:records.filter((r:any)=>{try{return (JSON.parse(r.selectedOptions??'[]') as string[]).includes(option)}catch{return false}}).length}));
+ const previous=context.user?await chapterPollVotesTable.findAll({filters:{chapterId:chapter.id,voterUserId:context.user.id},limit:1}):{records:[]};return {question:chapter.pollQuestion,options,position:chapter.pollPosition??'Below chapter',maxAnswers:Math.max(1,Math.min(options.length,chapter.pollMaximumAnswers??1)),closed:Boolean(chapter.pollClosed),publicResults:Boolean(chapter.pollResultsPublic),resultsVisible:Boolean(chapter.pollResultsPublic)||context.user?.id===chapter.authorId,totalVotes:records.length,hasVoted:previous.records.length>0,results:(chapter.pollResultsPublic||context.user?.id===chapter.authorId)?counts:[]};
+});
+export const voteChapterPoll=signedInFn({method:'POST',description:'Records one reader vote in a published chapter poll'}).validator(z.object({chapterId:z.string(),options:z.array(z.string()).min(1).max(10)})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.publicationStatus!=='Published'||!chapter.pollQuestion)throw new ZiteError('NOT_FOUND','This chapter poll is unavailable.');const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','Published story not found.');if(chapter.authorId===context.user.id)throw new ZiteError('FORBIDDEN','Authors cannot vote in their own chapter poll.');if(chapter.pollClosed)throw new ZiteError('CONFLICT','This poll is closed.');const allowed=(chapter.pollOptions??'').split('\n').map((x:string)=>x.trim()).filter(Boolean);const unique=[...new Set(data.options)];if(unique.some(x=>!allowed.includes(x)))throw new ZiteError('BAD_REQUEST','Choose only the poll answers shown.');if(unique.length>Math.max(1,Math.min(allowed.length,chapter.pollMaximumAnswers??1)))throw new ZiteError('BAD_REQUEST','You selected more answers than this poll allows.');const existing=await chapterPollVotesTable.findAll({filters:{chapterId:chapter.id,voterUserId:context.user.id},limit:1});if(existing.records.length)throw new ZiteError('CONFLICT','You have already voted in this poll.');await chapterPollVotesTable.create({record:{voteReference:'POLL-'+crypto.randomUUID().slice(0,8).toUpperCase(),chapterId:chapter.id,voterUserId:context.user.id,selectedOptions:JSON.stringify(unique),votedAt:new Date().toISOString()}});return {voted:true};
 });
 
 export const toggleAuthorFollow = signedInFn({method:'POST',description:'Follows or unfollows a public INKREALM author'}).validator(z.object({authorUserId:z.string()})).handler(async({data,context})=>{

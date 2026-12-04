@@ -35,7 +35,8 @@ export default createAutomation({
         if (!latest || latest.publicationStatus !== 'Scheduled' || !latest.scheduledPublishAt || new Date(latest.scheduledPublishAt).getTime() > Date.now()) return;
         await zite.chapters.update({ id: latest.id, record: { publicationStatus: 'Published', publishedAt: new Date().toISOString(), scheduledPublishAt: null } });
         const publishedChapters = (await zite.chapters.findAll({ filters: { storyId: story.id, publicationStatus: 'Published' }, limit: 2000 })).records;
-        await zite.stories.update({ id: story.id, record: { chapterCount: publishedChapters.length } });
+        const upcoming = (await zite.chapters.findAll({ filters: { storyId: story.id, publicationStatus: 'Scheduled' }, limit: 2000 })).records.filter(item => item.scheduledPublishAt).sort((a,b) => new Date(a.scheduledPublishAt!).getTime() - new Date(b.scheduledPublishAt!).getTime())[0];
+        await zite.stories.update({ id: story.id, record: { chapterCount: publishedChapters.length, nextReleaseAt: upcoming?.scheduledPublishAt ?? null } });
         return { published: true };
       });
       published++;

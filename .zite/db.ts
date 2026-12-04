@@ -115,6 +115,9 @@ export type StoriesRecordType = {
   language?: string;
   aiAssisted?: boolean;
   aiDisclosure?: string;
+  trashPreviousStatus?: string;
+  /** "Next Release At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  nextReleaseAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Stories" table. */
@@ -138,6 +141,8 @@ export type StoriesRecordInput = {
   language: string | null;
   aiAssisted: string | boolean | null;
   aiDisclosure: string | null;
+  trashPreviousStatus: string | null;
+  nextReleaseAt: string | Date | null;
 };
 
 /** A record in the "Chapters" table, as it is read back. */
@@ -163,6 +168,17 @@ export type ChaptersRecordType = {
   scheduledPublishAt?: string;
   audienceRating?: "General Audience" | "Teen" | string;
   contentWarnings?: ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[];
+  preChapterAuthorNote?: string;
+  postChapterAuthorNote?: string;
+  pollQuestion?: string;
+  pollOptions?: string;
+  pollPosition?: "Above chapter" | "Below chapter" | string;
+  /** "Poll Maximum Answers". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  pollMaximumAnswers?: number;
+  pollResultsPublic?: boolean;
+  pollClosed?: boolean;
+  trashPreviousStatus?: string;
+  volumeId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Chapters" table. */
@@ -179,6 +195,16 @@ export type ChaptersRecordInput = {
   scheduledPublishAt: string | Date | null;
   audienceRating: "General Audience" | "Teen" | string | null;
   contentWarnings: "Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string | ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[] | null;
+  preChapterAuthorNote: string | null;
+  postChapterAuthorNote: string | null;
+  pollQuestion: string | null;
+  pollOptions: string | null;
+  pollPosition: "Above chapter" | "Below chapter" | string | null;
+  pollMaximumAnswers: string | number | null;
+  pollResultsPublic: string | boolean | null;
+  pollClosed: string | boolean | null;
+  trashPreviousStatus: string | null;
+  volumeId: string | null;
 };
 
 /** A record in the "Reader Profiles" table, as it is read back. */
@@ -1222,6 +1248,52 @@ export type RepeatInfringerRecordsRecordInput = {
   reviewNotes: string | null;
 };
 
+/** A record in the "Chapter Poll Votes" table, as it is read back. */
+export type ChapterPollVotesRecordType = {
+  id: string;
+  /** Primary field. "Vote Reference" */
+  voteReference?: string;
+  chapterId?: string;
+  voterUserId?: string;
+  selectedOptions?: string;
+  /** "Voted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  votedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Chapter Poll Votes" table. */
+export type ChapterPollVotesRecordInput = {
+  voteReference: string | null;
+  chapterId: string | null;
+  voterUserId: string | null;
+  selectedOptions: string | null;
+  votedAt: string | Date | null;
+};
+
+/** A record in the "Story Volumes" table, as it is read back. */
+export type StoryVolumesRecordType = {
+  id: string;
+  /** Primary field. "Volume Title" */
+  volumeTitle?: string;
+  storyId?: string;
+  ownerUserId?: string;
+  /** "Volume Number". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  volumeNumber?: number;
+  volumeSynopsis?: string;
+  volumeCover?: ZiteAttachment[];
+  volumeStatus?: "Active" | "Archived" | string;
+};
+
+/** What you may write when creating or updating a record in the "Story Volumes" table. */
+export type StoryVolumesRecordInput = {
+  volumeTitle: string | null;
+  storyId: string | null;
+  ownerUserId: string | null;
+  volumeNumber: string | number | null;
+  volumeSynopsis: string | null;
+  volumeCover: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  volumeStatus: "Active" | "Archived" | string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1272,6 +1344,8 @@ export const zite = {
   userSafetyControls: createTableClient<UserSafetyControlsRecordType, UserSafetyControlsRecordInput>('UserSafetyControls'), // "User Safety Controls"
   plagiarismInvestigations: createTableClient<PlagiarismInvestigationsRecordType, PlagiarismInvestigationsRecordInput>('PlagiarismInvestigations'), // "Plagiarism Investigations"
   repeatInfringerRecords: createTableClient<RepeatInfringerRecordsRecordType, RepeatInfringerRecordsRecordInput>('RepeatInfringerRecords'), // "Repeat Infringer Records"
+  chapterPollVotes: createTableClient<ChapterPollVotesRecordType, ChapterPollVotesRecordInput>('ChapterPollVotes'), // "Chapter Poll Votes"
+  storyVolumes: createTableClient<StoryVolumesRecordType, StoryVolumesRecordInput>('StoryVolumes'), // "Story Volumes"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
