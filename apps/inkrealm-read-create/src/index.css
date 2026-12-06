@@ -534,3 +534,22 @@ html.dark[data-theme="system"] .inkrealm-app {
 .inkrealm-admin #owner-metrics article:nth-child(5) { background: linear-gradient(140deg,#762b49,#3a203c) !important; border-color: #8e3c5a !important; }
 .inkrealm-admin #owner-metrics article p:first-child,
 .inkrealm-admin #owner-metrics article p:last-child { color: #fff !important; }
+
+/* SPACE-FIRST NAVIGATION: menus stay in compact, contained panels while content gets the room. */
+@media (min-width: 1024px) {
+  .inkrealm-app .inkrealm-sidebar {
+    position: sticky;
+    top: 84px;
+    align-self: start;
+    height: max-content;
+    max-height: calc(100vh - 104px);
+    margin-right: 14px;
+    overflow-y: auto;
+    border: 1px solid hsl(var(--border)) !important;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgb(0 0 0 / .14);
+  }
+  .inkrealm-app .inkrealm-sidebar button { border-radius: 10px !important; }
+  .inkrealm-app .inkrealm-main { width: 100%; max-width: none; }
+}
+.inkrealm-app #reader-chapter-text { box-sizing: border-box; }
