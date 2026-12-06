@@ -110,13 +110,14 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Expanded Guild Hall with Genre Club, Reading Challenge and Book Recommendations categories, plus category filtering so readers can find the kind of discussion they want.
 - Added browser-native chapter text-to-speech with listen, pause/resume and stop controls.
 - Added a shared Reader Preferences table and signed-in save/load endpoints so theme, typeface, text size, line spacing, reading width, wide-page choice and auto-scroll speed sync across devices; local-device preferences remain available for guests.
+- Added installable-app detection and a dismissible install prompt with platform-specific instructions. INKREALM’s owner must still enable Progressive Web App under the app’s Settings → Mobile and upload the app icon before the platform serves its manifest.
 
 ## Still required before INKREALM can claim feature parity with major platforms
 - Stable, shareable story/chapter pages and public author profiles are implemented with per-page metadata. Sitemap generation, canonical URL generation and richer author social/collection features remain outstanding. Hash-based in-app navigation remains for the app shell, while dedicated public URLs provide crawlable entry points.
 - More advanced personalized recommendations, explicit new-author exposure controls and recommendation-quality measurement. The current For You feature is a transparent genre/tag baseline, not collaborative filtering.
 - Verified reader/session deduplication, rate-limited view accounting, time-windowed trending and unique-reader/read-through analytics. Current open counts are raw recorded events and must not be presented as unique readers.
 - Retention, chapter completion/drop-off and cohort analytics based on reliable event definitions and sufficient real usage data. Tracked progress is now available for signed-in readers, but it is not a substitute for completion/read-through measurement.
-- A full accessibility audit, expanded keyboard navigation, and offline/PWA reading. Atkinson Hyperlegible, cross-device reading preferences and browser-native text-to-speech are now implemented, but the full accessibility programme remains outstanding.
+- A full accessibility audit, expanded keyboard navigation and offline reading/cache support. The install prompt is implemented, but the owner must enable PWA and upload an icon in app settings; offline chapter caching is still outstanding. Atkinson Hyperlegible, cross-device reading preferences and browser-native text-to-speech are now implemented, but the full accessibility programme remains outstanding.
 - Reader collections/recommendation lists, expanded guild/genre communities, editorial features and a public author development programme.
 - Dedicated mobile and desktop QA with real accounts, published stories, accessibility checks and load testing.
 - Public legal/policy review, reliable account verification and regional payment/payout eligibility before any monetization activation.

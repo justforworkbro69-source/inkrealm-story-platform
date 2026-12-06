@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { ZiteRouterContext } from 'zitejs/start';
 import { Toaster } from '@project/components/ui/sonner';
 import appCss from '../index.css?url';
+import InstallAppPrompt from '../components/InstallAppPrompt';
 
 export const Route = createRootRouteWithContext<ZiteRouterContext>()({
   head: () => ({
@@ -52,6 +53,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <body>
         <NavigationProgress />
         {children}
+        <InstallAppPrompt />
         <Toaster />
         <Scripts />
       </body>
