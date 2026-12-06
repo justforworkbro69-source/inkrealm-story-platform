@@ -34,7 +34,7 @@ function PublicStoryPage() {
         <div>
           <div className="flex flex-wrap gap-2">{story.genres.map(g=><span key={g} className="rounded-full bg-[#302451] px-3 py-1 text-xs font-bold text-[#e8dcff]">{g}</span>)}</div>
           <h1 className="mt-3 text-3xl font-black">{story.title}</h1>
-          <p className="mt-2 text-sm text-[#b9adcf]">By {story.author}</p>
+          <p className="mt-2 text-sm text-[#b9adcf]">By {story.author} {story.authorId ? <Link to="/author/$authorId" params={{authorId:story.authorId}} className="ml-2 font-bold text-[#e8c879]">View author profile →</Link> : null}</p>
           <p className="mt-3 text-xs font-bold text-[#e8c879]">{story.audienceRating} · {story.language} · {story.status}</p>
           {story.contentWarnings.length>0&&<p className="mt-2 text-xs text-[#d8bf76]">Content notices: {story.contentWarnings.join(', ')}</p>}
           <p className="mt-5 whitespace-pre-wrap leading-7 text-[#e6def2]">{story.synopsis || 'A new story waiting to be explored.'}</p>

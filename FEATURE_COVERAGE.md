@@ -99,14 +99,14 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Added dedicated working catalogue views for Discover Stories, Genres & Tags, Most Read, Top Rated, Fresh Stories, Upcoming Releases, Fantasy Zone and Rankings. These routes now show real published catalogue results and usable search/genre/tag/status filters instead of generic placeholder copy.
 - Top Rated now sorts by actual stored ratings; Most Read and Rankings explicitly use recorded chapter opens and do not claim to measure a time-windowed trend.
 - Removed the redundant full-catalogue request that was being triggered for every search keystroke. Search now filters the already-loaded published catalogue without repeatedly downloading the same catalogue.
+- Added server-side catalogue search across story title, author, synopsis, genres and tags, with genre/tag/status filters, rating/fantasy/upcoming views, stable sorting and 24-story pagination. Search results are counted and paginated in the database rather than relying on a browser-only slice of the first 1,000 stories.
 - Story chapter lists now return chapter metadata without sending every chapter manuscript to the browser. The selected chapter body is fetched only when a reader opens that chapter, with request-race protection and a visible loading state.
 - Bookmark-based chapter opening now uses the same verified chapter-loading path as normal chapter navigation.
 - Added baseline site title, description, theme colour and Open Graph/Twitter site metadata to the public reader document.
 - Added stable public `/story/:storyId` and `/chapter/:chapterId` pages with published-content checks, chapter navigation and story/chapter-specific title, description and social preview metadata. Story detail now links to its shareable public page. These routes provide crawlable page URLs; sitemap and canonical URL generation remain outstanding.
 
 ## Still required before INKREALM can claim feature parity with major platforms
-- Server-side catalogue search and cursor/page pagination beyond the current 1,000-story initial catalogue cap.
-- Dedicated public author profile pages and stable, shareable story/chapter URLs with per-story metadata, canonical URLs and sitemap support. Hash-based in-app navigation is not a substitute for indexable routes.
+- Stable, shareable story/chapter pages and public author profiles are implemented with per-page metadata. Sitemap generation, canonical URL generation and richer author social/collection features remain outstanding. Hash-based in-app navigation remains for the app shell, while dedicated public URLs provide crawlable entry points.
 - A real personalized recommendation model and new-author exposure controls; current shelves are catalogue sorts, not collaborative or behaviour-based recommendations.
 - Verified reader/session deduplication, rate-limited view accounting, time-windowed trending and unique-reader/read-through analytics. Current open counts are raw recorded events and must not be presented as unique readers.
 - Retention, chapter completion/drop-off and cohort analytics based on reliable event definitions and sufficient real usage data.

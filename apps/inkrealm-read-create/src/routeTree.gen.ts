@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdministratorRouteImport } from './routes/administrator'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as ModeratorRouteImport } from './routes/moderator'
+import { Route as AuthorAuthorIdRouteImport } from './routes/author.$authorId'
 import { Route as ChapterChapterIdRouteImport } from './routes/chapter.$chapterId'
 import { Route as StoryStoryIdRouteImport } from './routes/story.$storyId'
 
@@ -42,6 +43,11 @@ const ModeratorRoute = ModeratorRouteImport.update({
   path: '/moderator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthorAuthorIdRoute = AuthorAuthorIdRouteImport.update({
+  id: '/author/$authorId',
+  path: '/author/$authorId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChapterChapterIdRoute = ChapterChapterIdRouteImport.update({
   id: '/chapter/$chapterId',
   path: '/chapter/$chapterId',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/administrator': typeof AdministratorRoute
   '/editor': typeof EditorRoute
   '/moderator': typeof ModeratorRoute
+  '/author/$authorId': typeof AuthorAuthorIdRoute
   '/chapter/$chapterId': typeof ChapterChapterIdRoute
   '/story/$storyId': typeof StoryStoryIdRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/administrator': typeof AdministratorRoute
   '/editor': typeof EditorRoute
   '/moderator': typeof ModeratorRoute
+  '/author/$authorId': typeof AuthorAuthorIdRoute
   '/chapter/$chapterId': typeof ChapterChapterIdRoute
   '/story/$storyId': typeof StoryStoryIdRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/administrator': typeof AdministratorRoute
   '/editor': typeof EditorRoute
   '/moderator': typeof ModeratorRoute
+  '/author/$authorId': typeof AuthorAuthorIdRoute
   '/chapter/$chapterId': typeof ChapterChapterIdRoute
   '/story/$storyId': typeof StoryStoryIdRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/administrator'
     | '/editor'
     | '/moderator'
+    | '/author/$authorId'
     | '/chapter/$chapterId'
     | '/story/$storyId'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/administrator'
     | '/editor'
     | '/moderator'
+    | '/author/$authorId'
     | '/chapter/$chapterId'
     | '/story/$storyId'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/administrator'
     | '/editor'
     | '/moderator'
+    | '/author/$authorId'
     | '/chapter/$chapterId'
     | '/story/$storyId'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   AdministratorRoute: typeof AdministratorRoute
   EditorRoute: typeof EditorRoute
   ModeratorRoute: typeof ModeratorRoute
+  AuthorAuthorIdRoute: typeof AuthorAuthorIdRoute
   ChapterChapterIdRoute: typeof ChapterChapterIdRoute
   StoryStoryIdRoute: typeof StoryStoryIdRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModeratorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/author/$authorId': {
+      id: '/author/$authorId'
+      path: '/author/$authorId'
+      fullPath: '/author/$authorId'
+      preLoaderRoute: typeof AuthorAuthorIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chapter/$chapterId': {
       id: '/chapter/$chapterId'
       path: '/chapter/$chapterId'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdministratorRoute: AdministratorRoute,
   EditorRoute: EditorRoute,
   ModeratorRoute: ModeratorRoute,
+  AuthorAuthorIdRoute: AuthorAuthorIdRoute,
   ChapterChapterIdRoute: ChapterChapterIdRoute,
   StoryStoryIdRoute: StoryStoryIdRoute,
 }

@@ -54,6 +54,107 @@ export const listPublishedStories = publicFn({
   }));
 });
 
+export const searchPublishedStories = publicFn({
+  method: 'GET',
+  description: 'Searches and paginates the published story catalogue on the server',
+}).validator(z.object({
+  query: z.string().trim().max(120).default(''),
+  genre: z.string().trim().max(100).default(''),
+  tag: z.string().trim().max(100).default(''),
+  status: z.enum(['', 'Ongoing', 'Completed', 'Hiatus']).default(''),
+  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read']).default('all'),
+  sort: z.enum(['popular', 'rating', 'newest', 'title']).default('popular'),
+  page: z.number().int().min(1).max(10000).default(1),
+})).handler(async ({ data }) => {
+  const pageSize = 24;
+  const offset = (data.page - 1) * pageSize;
+  const where = `
+    s."storyStatus" = 'Published'
+    AND ($1 = '' OR LOWER(COALESCE(s."storyTitle",'')) LIKE '%' || LOWER($1) || '%'
+      OR LOWER(COALESCE(s."author",'')) LIKE '%' || LOWER($1) || '%'
+      OR LOWER(COALESCE(s."synopsis",'')) LIKE '%' || LOWER($1) || '%'
+      OR LOWER(COALESCE(s."genres"::text,'')) LIKE '%' || LOWER($1) || '%'
+      OR LOWER(COALESCE(s."tags"::text,'')) LIKE '%' || LOWER($1) || '%')
+    AND ($2 = '' OR s."genres" ? $2)
+    AND ($3 = '' OR s."tags" ? $3)
+    AND ($4 = '' OR s."publicationType" = $4)
+    AND ($5 <> 'rated' OR COALESCE(s."rating",0) >= 4.5)
+    AND ($5 <> 'upcoming' OR EXISTS (
+      SELECT 1 FROM "Chapters" c WHERE c."storyId" = s.id::text
+      AND c."publicationStatus" = 'Scheduled' AND c."scheduledPublishAt" > now()))
+    AND ($5 <> 'fantasy' OR s."genres" ?| ARRAY['Fantasy','Lord','Cultivation','System'])
+  `;
+  const effectiveSort = data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'newest' : data.sort;
+  const orderBy = effectiveSort === 'rating'
+    ? 'COALESCE(s."rating",0) DESC, s.created_at DESC, s.id ASC'
+    : effectiveSort === 'newest'
+      ? 's.created_at DESC, s.id ASC'
+      : effectiveSort === 'title'
+        ? 'LOWER(s."storyTitle") ASC, s.id ASC'
+        : effectiveSort === 'upcoming'
+          ? `(SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
+          : 'COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC';
+  const params = [data.query, data.genre, data.tag, data.status, data.view];
+  const [countResult, pageResult] = await Promise.all([
+    zite.sql({ query: 'SELECT COUNT(*) AS total FROM "Stories" s WHERE ' + where, params }),
+    zite.sql({
+      query: `
+        SELECT s.id, s."storyTitle" AS title, s."ownerUserId" AS "authorId",
+          s.created_at AS "createdAt", COALESCE(s."author",'INKREALM Author') AS author,
+          COALESCE(s."synopsis",'') AS synopsis, COALESCE(s."genres",'[]'::jsonb) AS genres,
+          COALESCE(s."tags",'[]'::jsonb) AS tags, COALESCE(s."rating",0) AS rating,
+          COALESCE(s."chapterCount",0) AS "chapterCount", COALESCE(s."totalChapterOpens",0) AS opens,
+          COALESCE(s."coverImage"->0->>'url','') AS cover,
+          COALESCE(s."publicationType",'Ongoing') AS status,
+          COALESCE(s."audienceRating",'General Audience') AS "audienceRating",
+          COALESCE(s."contentWarnings",'[]'::jsonb) AS "contentWarnings",
+          COALESCE(s."language",'English') AS language,
+          COALESCE(s."aiAssisted",false) AS "aiAssisted",
+          COALESCE(s."aiDisclosure",'') AS "aiDisclosure",
+          COALESCE(a."seriesTitle",'') AS "seriesName", COALESCE(s."seriesOrder",0) AS "seriesOrder",
+          (SELECT COALESCE(c."publishedAt",c.created_at)::text FROM "Chapters" c
+            WHERE c."storyId"=s.id::text AND c."publicationStatus"='Published'
+            ORDER BY c."publishedAt" DESC NULLS LAST,c.created_at DESC LIMIT 1) AS "lastUpdatedAt",
+          (SELECT c."scheduledPublishAt"::text FROM "Chapters" c
+            WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now()
+            ORDER BY c."scheduledPublishAt" ASC LIMIT 1) AS "nextReleaseAt"
+        FROM "Stories" s
+        LEFT JOIN "AuthorSeries" a ON a.id::text=s."seriesId" AND a."seriesStatus"='Published'
+        WHERE ${where}
+        ORDER BY ${orderBy}
+        LIMIT $6 OFFSET $7
+      `,
+      params: [...params, pageSize, offset],
+    }),
+  ]);
+  const total = Number(countResult.rows[0]?.total ?? 0);
+  const stories = pageResult.rows.map((row: any) => ({
+    id: String(row.id),
+    title: String(row.title ?? 'Untitled story'),
+    authorId: String(row.authorId ?? ''),
+    createdAt: String(row.createdAt ?? ''),
+    lastUpdatedAt: String(row.lastUpdatedAt ?? row.createdAt ?? ''),
+    nextReleaseAt: String(row.nextReleaseAt ?? ''),
+    author: String(row.author ?? 'INKREALM Author'),
+    synopsis: String(row.synopsis ?? ''),
+    genres: Array.isArray(row.genres) ? row.genres : [],
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    rating: Number(row.rating ?? 0),
+    chapterCount: Number(row.chapterCount ?? 0),
+    opens: Number(row.opens ?? 0),
+    cover: String(row.cover ?? '') || null,
+    status: String(row.status ?? 'Ongoing'),
+    seriesName: String(row.seriesName ?? ''),
+    seriesOrder: Number(row.seriesOrder ?? 0),
+    audienceRating: String(row.audienceRating ?? 'General Audience'),
+    contentWarnings: Array.isArray(row.contentWarnings) ? row.contentWarnings : [],
+    language: String(row.language ?? 'English'),
+    aiAssisted: Boolean(row.aiAssisted),
+    aiDisclosure: String(row.aiDisclosure ?? ''),
+  }));
+  return { stories, total, page: data.page, pageSize, hasMore: offset + stories.length < total };
+});
+
 export const listPublishedSeries = publicFn({method:'GET',description:'Lists published series and only their published novels for reader discovery'}).handler(async()=>{
  const {records:series}=await zite.authorSeries.findAll({filters:{seriesStatus:'Published'},sort:[{field:'createdAt',direction:'desc'}],limit:200});
  const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
@@ -113,6 +214,7 @@ export const getPublishedStoryPage = publicFn({
   const series = story.seriesId ? await zite.authorSeries.findOne({ id: story.seriesId }) : undefined;
   return {
     id: story.id,
+    authorId: story.ownerUserId ?? '',
     title: story.storyTitle ?? 'Untitled story',
     author: story.author ?? 'INKREALM Author',
     synopsis: story.synopsis ?? '',
@@ -130,6 +232,42 @@ export const getPublishedStoryPage = publicFn({
     language: story.language ?? 'English',
     aiAssisted: Boolean(story.aiAssisted),
     aiDisclosure: story.aiDisclosure ?? '',
+  };
+});
+
+export const getPublicAuthorProfile = publicFn({
+  method: 'GET',
+  description: 'Loads a public author profile and that author’s published stories',
+}).validator(z.object({ authorId: z.string() }))
+.handler(async ({ data }) => {
+  const users = await zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], filters: { id: data.authorId }, limit: 1 });
+  const authorUser = users.records[0];
+  if (!authorUser) throw new ZiteError('NOT_FOUND', 'This author profile is not available.');
+  const profile = authorUser.email
+    ? (await zite.readerProfiles.findAll({ filters: { accountEmail: authorUser.email }, limit: 1 })).records[0]
+    : undefined;
+  const stories = await zite.stories.findAll({
+    filters: { ownerUserId: data.authorId, storyStatus: 'Published' },
+    sort: [{ field: 'createdAt', direction: 'desc' }],
+    limit: 100,
+  });
+  const rawName = String(authorUser.name ?? '').trim();
+  const name = String(profile?.displayName ?? '').trim() || [authorUser.firstName, authorUser.lastName].filter(Boolean).join(' ').trim() || (rawName && rawName !== authorUser.id ? rawName : 'INKREALM Author');
+  return {
+    id: authorUser.id,
+    name,
+    image: profile?.profilePicture?.[0]?.url ?? authorUser.image ?? null,
+    bio: profile?.bio ?? '',
+    stories: stories.records.map(story => ({
+      id: story.id,
+      title: story.storyTitle ?? 'Untitled story',
+      synopsis: story.synopsis ?? '',
+      cover: story.coverImage?.[0]?.url ?? null,
+      genres: story.genres ?? [],
+      rating: story.rating ?? 0,
+      chapterCount: story.chapterCount ?? 0,
+      status: story.publicationType ?? 'Ongoing',
+    })),
   };
 });
 
