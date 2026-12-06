@@ -560,4 +560,5 @@ html, body, #root { min-width: 320px; width: 100%; }
 img { max-width: 100%; }
 .inkrealm-main { min-width: 0; }
 @media (max-width: 1023px) { .inkrealm-main { width: 100%; } }
-@media (max-width: 640px) { .inkrealm-main { font-size: 15px; } }
+/* Keep the normal readable type scale on phones; responsive layout must not shrink text. */
+@media (max-width: 640px) { .inkrealm-main { font-size: 16px; } }
