@@ -100,6 +100,7 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Top Rated now sorts by actual stored ratings; Most Read and Rankings explicitly use recorded chapter opens and do not claim to measure a time-windowed trend.
 - Removed the redundant full-catalogue request that was being triggered for every search keystroke. Search now filters the already-loaded published catalogue without repeatedly downloading the same catalogue.
 - Added server-side catalogue search across story title, author, synopsis, genres and tags, with genre/tag/status filters, rating/fantasy/upcoming views, stable sorting and 24-story pagination. Search results are counted and paginated in the database rather than relying on a browser-only slice of the first 1,000 stories.
+- Added a first transparent For You recommender: it learns genre/tag preferences from the signed-in reader’s reading history and saved library, then ranks unseen published stories using interest overlap, reader ratings and recorded opens. With no history it shows clearly labelled popular starting points; it does not claim to be AI or collaborative filtering.
 - Story chapter lists now return chapter metadata without sending every chapter manuscript to the browser. The selected chapter body is fetched only when a reader opens that chapter, with request-race protection and a visible loading state.
 - Bookmark-based chapter opening now uses the same verified chapter-loading path as normal chapter navigation.
 - Added baseline site title, description, theme colour and Open Graph/Twitter site metadata to the public reader document.
@@ -107,7 +108,7 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 
 ## Still required before INKREALM can claim feature parity with major platforms
 - Stable, shareable story/chapter pages and public author profiles are implemented with per-page metadata. Sitemap generation, canonical URL generation and richer author social/collection features remain outstanding. Hash-based in-app navigation remains for the app shell, while dedicated public URLs provide crawlable entry points.
-- A real personalized recommendation model and new-author exposure controls; current shelves are catalogue sorts, not collaborative or behaviour-based recommendations.
+- More advanced personalized recommendations, explicit new-author exposure controls and recommendation-quality measurement. The current For You feature is a transparent genre/tag baseline, not collaborative filtering.
 - Verified reader/session deduplication, rate-limited view accounting, time-windowed trending and unique-reader/read-through analytics. Current open counts are raw recorded events and must not be presented as unique readers.
 - Retention, chapter completion/drop-off and cohort analytics based on reliable event definitions and sufficient real usage data.
 - Cross-device reader preference sync, accessibility audit, keyboard navigation, dyslexia-friendly type options, text-to-speech and offline/PWA reading.
