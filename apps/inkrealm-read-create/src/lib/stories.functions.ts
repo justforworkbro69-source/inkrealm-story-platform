@@ -62,7 +62,7 @@ export const searchPublishedStories = publicFn({
   genre: z.string().trim().max(100).default(''),
   tag: z.string().trim().max(100).default(''),
   status: z.enum(['', 'Ongoing', 'Completed', 'Hiatus']).default(''),
-  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read']).default('all'),
+  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read', 'new_voices']).default('all'),
   sort: z.enum(['popular', 'rating', 'newest', 'title']).default('popular'),
   page: z.number().int().min(1).max(10000).default(1),
 })).handler(async ({ data }) => {
@@ -84,13 +84,15 @@ export const searchPublishedStories = publicFn({
       AND c."publicationStatus" = 'Scheduled' AND c."scheduledPublishAt" > now()))
     AND ($5 <> 'fantasy' OR s."genres" ?| ARRAY['Fantasy','Lord','Cultivation','System'])
   `;
-  const effectiveSort = data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'newest' : data.sort;
+  const effectiveSort = data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'newest' : data.view === 'new_voices' ? 'new_voices' : data.sort;
   const orderBy = effectiveSort === 'rating'
     ? 'COALESCE(s."rating",0) DESC, s.created_at DESC, s.id ASC'
     : effectiveSort === 'newest'
       ? 's.created_at DESC, s.id ASC'
       : effectiveSort === 'title'
         ? 'LOWER(s."storyTitle") ASC, s.id ASC'
+         : effectiveSort === 'new_voices'
+          ? 'COALESCE(s."totalChapterOpens",0) ASC, s.created_at DESC, s.id ASC'
         : effectiveSort === 'upcoming'
           ? `(SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
           : 'COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC';
