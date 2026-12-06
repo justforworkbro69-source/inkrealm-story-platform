@@ -107,6 +107,7 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Added stable public `/story/:storyId` and `/chapter/:chapterId` pages with published-content checks, chapter navigation and story/chapter-specific title, description and social preview metadata. Story detail now links to its shareable public page. These routes provide crawlable page URLs; sitemap and canonical URL generation remain outstanding.
 - Added Atkinson Hyperlegible as a reader typeface option, alongside sans-serif and serif choices. Typeface preference persists on the device and the shareable chapter page uses the accessible typeface by default.
 - Reworked author analytics to aggregate at the database rather than loading every chapter in a loop. Added tracked signed-in readers, active tracked readers over the last 30 days, and chapters with saved progress per story. The dashboard labels these as tracked readers—not all visitors, verified completions or read-through.
+- Expanded Guild Hall with Genre Club, Reading Challenge and Book Recommendations categories, plus category filtering so readers can find the kind of discussion they want.
 
 ## Still required before INKREALM can claim feature parity with major platforms
 - Stable, shareable story/chapter pages and public author profiles are implemented with per-page metadata. Sitemap generation, canonical URL generation and richer author social/collection features remain outstanding. Hash-based in-app navigation remains for the app shell, while dedicated public URLs provide crawlable entry points.

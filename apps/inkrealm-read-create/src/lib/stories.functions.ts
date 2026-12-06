@@ -1149,7 +1149,7 @@ export const listGuildHallPosts=publicFn({
 });
 export const createGuildHallPost=signedInFn({
  method:'POST',description:'Publishes a community discussion in the INKREALM Guild Hall',
-}).validator(z.object({title:z.string().trim().min(4).max(180),content:z.string().trim().min(10).max(6000),category:z.enum(['Reader Discussion','Author Q&A','Writing Advice','Community Event'])}))
+}).validator(z.object({title:z.string().trim().min(4).max(180),content:z.string().trim().min(10).max(6000),category:z.enum(['Reader Discussion','Author Q&A','Writing Advice','Community Event','Genre Club','Reading Challenge','Book Recommendations'])}))
 .handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  const created=await guildPosts.create({record:{postTitle:data.title,postContent:data.content,postAuthorUserId:context.user.id,postAuthorName:publicAccountName(context.user.name,'INKREALM Member'),postCategory:data.category,postStatus:'Published'}});
