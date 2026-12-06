@@ -17,6 +17,10 @@
     "email": {
       "type": "email",
       "provider": "zite_email"
+    },
+    "github": {
+      "type": "github",
+      "connectionId": "svc_595431"
     }
   }
 }
