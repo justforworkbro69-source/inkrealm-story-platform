@@ -154,7 +154,7 @@ export const listMyStories = signedInFn({
   const seriesNames=new Map(seriesRows.map(s=>[s.id,s.seriesTitle??'Series']));
   const manuscripts=(await zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})).records;
   const uploadedStories=new Set(manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded','Submitted','Under Review'].includes(m.submissionStatus??'')).map(m=>m.storyId).filter(Boolean));
-  return records.map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id), audienceRating:s.audienceRating??'General Audience', contentWarnings:s.contentWarnings??[], language:s.language??'English', aiAssisted:Boolean(s.aiAssisted), aiDisclosure:s.aiDisclosure??'' }));
+  return records.filter(s => s.storyStatus !== 'Archived').map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id), audienceRating:s.audienceRating??'General Audience', contentWarnings:s.contentWarnings??[], language:s.language??'English', aiAssisted:Boolean(s.aiAssisted), aiDisclosure:s.aiDisclosure??'' }));
 });
 
 export const listMyChapters = signedInFn({
@@ -170,7 +170,7 @@ export const listMyChapters = signedInFn({
     sort: [{ field: 'chapterNumber', direction: 'asc' }],
     limit: 500,
   });
-  return records.map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'', scheduledAt:ch.scheduledPublishAt??'', audienceRating:ch.audienceRating??'General Audience', contentWarnings:ch.contentWarnings??[] }));
+  return records.filter(ch => ch.publicationStatus !== 'Removed').map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'', scheduledAt:ch.scheduledPublishAt??'', audienceRating:ch.audienceRating??'General Audience', contentWarnings:ch.contentWarnings??[] }));
 });
 
 export const saveChapterDraft = signedInFn({
@@ -192,8 +192,8 @@ export const saveChapterDraft = signedInFn({
   if (!story || story.ownerUserId !== context.user.id) throw new ZiteError('NOT_FOUND', 'No such author work');
   if (data.chapterId) {
     const chapter = await zite.chapters.findOne({ id: data.chapterId });
-    if (!chapter || chapter.storyId !== data.storyId || chapter.authorId !== context.user.id || chapter.publicationStatus === 'Removed') {
-      throw new ZiteError('FORBIDDEN', 'This chapter is not an editable chapter in your workspace');
+    if (!chapter || chapter.storyId !== data.storyId || chapter.authorId !== context.user.id || !['Draft','Approved'].includes(chapter.publicationStatus ?? '')) {
+      throw new ZiteError('FORBIDDEN', 'Only draft or approved chapters can be edited here. Published chapters are protected; create a draft copy in Writer Studio to revise them, and submit that copy for review.');
     }
     // Preserve the prior manuscript before changing it. A failed snapshot prevents
     // the update, so the author never loses the previous saved draft.
@@ -209,6 +209,7 @@ export const saveChapterDraft = signedInFn({
     await zite.chapters.update({ id: chapter.id, record: {
       chapterTitle:data.title, chapterBody:data.body, wordCount:data.body.trim()?data.body.trim().split(/\\s+/).length:0,
       audienceRating:data.audienceRating, contentWarnings:data.contentWarnings,
+      ...(chapter.publicationStatus === 'Approved' ? { publicationStatus:'Draft' } : {}),
     }});
     return { id:chapter.id, saved:true };
   }
