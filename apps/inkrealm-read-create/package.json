@@ -7,5 +7,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "typecheck": "zitejs check"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1"
   }
 }
