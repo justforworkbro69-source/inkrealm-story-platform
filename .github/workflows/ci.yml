@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps
+      - name: Install Zite type-check compiler
+        run: npm install --global @typescript/native-preview
       - name: Type-check Read & Create
         run: npm run typecheck --workspace=@project/inkrealm-read-create
       - name: Type-check Writer's Studio
