@@ -562,3 +562,10 @@ img { max-width: 100%; }
 @media (max-width: 1023px) { .inkrealm-main { width: 100%; } }
 /* Keep the normal readable type scale on phones; responsive layout must not shrink text. */
 @media (max-width: 640px) { .inkrealm-main { font-size: 16px; } }
+
+
+/* Reader workspace: reclaim the full canvas for story details and chapter reading. */
+@media (min-width: 1024px) {
+  .inkrealm-app .inkrealm-sidebar { margin-right: 0; }
+  .inkrealm-app .inkrealm-main { min-width: 0; width: 100%; max-width: none; }
+}
