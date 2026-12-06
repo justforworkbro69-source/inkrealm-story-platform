@@ -553,3 +553,11 @@ html.dark[data-theme="system"] .inkrealm-app {
   .inkrealm-app .inkrealm-main { width: 100%; max-width: none; }
 }
 .inkrealm-app #reader-chapter-text { box-sizing: border-box; }
+
+
+/* Responsive workspace scale: preserve readable type; never rely on browser zoom. */
+html, body, #root { min-width: 320px; width: 100%; }
+img { max-width: 100%; }
+.inkrealm-main { min-width: 0; }
+@media (max-width: 1023px) { .inkrealm-main { width: 100%; } }
+@media (max-width: 640px) { .inkrealm-main { font-size: 15px; } }
