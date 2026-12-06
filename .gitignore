@@ -4,3 +4,4 @@ dist
 .tsbuildinfo
 __zite__*
 .npmrc
+.wrangler/

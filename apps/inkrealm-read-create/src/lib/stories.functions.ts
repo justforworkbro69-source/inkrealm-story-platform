@@ -413,18 +413,25 @@ export const listModerationQueue = signedInFn({
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);
- const {records}=await zite.moderationAndAudit.findAll({filters:{caseStatus:'Open',caseType:'Story Submission'},sort:[{field:'createdAt',direction:'asc'}],limit:100});
- const rows:Array<{caseId:string;targetType:'Story'|'Chapter';targetId:string;title:string;content:string;status:string;author:string;createdAt:string}>=[];
- for(const item of records){
+ const records:any[]=[];let offset=0;
+ for(;;){
+  const page=await zite.moderationAndAudit.findAll({filters:{caseStatus:'Open',caseType:'Story Submission'},sort:[{field:'createdAt',direction:'asc'}],limit:2000,offset});
+  records.push(...page.records);
+  if(!page.hasMore||!page.records.length)break;
+  offset+=page.records.length;
+ }
+ const rows=await Promise.all(records.map(async item=>{
   if(item.targetType==='Story'&&item.targetId){
    const story=await zite.stories.findOne({id:item.targetId});
-   if(story)rows.push({caseId:item.id,targetType:'Story',targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:item.createdAt??''});
-  }else if(item.targetType==='Chapter'&&item.targetId){
-   const chapter=await zite.chapters.findOne({id:item.targetId});
-   if(chapter)rows.push({caseId:item.id,targetType:'Chapter',targetId:chapter.id,title:chapter.chapterTitle??'Chapter',content:chapter.chapterBody??'',status:chapter.publicationStatus??'Submitted',author:chapter.authorId??'',createdAt:item.createdAt??''});
+   return story?{caseId:item.id,targetType:'Story' as const,targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:item.createdAt??''}:null;
   }
- }
- return rows;
+  if(item.targetType==='Chapter'&&item.targetId){
+   const chapter=await zite.chapters.findOne({id:item.targetId});
+   return chapter?{caseId:item.id,targetType:'Chapter' as const,targetId:chapter.id,title:chapter.chapterTitle??'Chapter',content:chapter.chapterBody??'',status:chapter.publicationStatus??'Submitted',author:chapter.authorId??'',createdAt:item.createdAt??''}:null;
+  }
+  return null;
+ }));
+ return rows.filter((row):row is NonNullable<typeof row>=>row!==null);
 });
 
 export const reviewSubmission = signedInFn({

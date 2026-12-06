@@ -129,7 +129,7 @@ function InkRealmHome() {
     try { const saved=localStorage.getItem('inkrealm-appearance'); if(saved==='light'||saved==='dark'||saved==='system'||saved==='dashboard')setAppearance(saved); const reader=JSON.parse(localStorage.getItem('inkrealm-reader-settings')||'{}'); if(Number.isFinite(reader.fontSize))setReaderFontSize(Math.min(30,Math.max(15,reader.fontSize))); if(Number.isFinite(reader.lineSpacing))setReaderLineSpacing(Math.min(2.6,Math.max(1.3,reader.lineSpacing))); if(Number.isFinite(reader.width))setReaderWidth(Math.min(1100,Math.max(480,reader.width))); if(['parchment','white','night','warm-gray','soft-green','sepia','slate','lavender','inkstone'].includes(reader.theme))setReaderTheme(reader.theme); } catch {}
   },[]);
   useEffect(()=>{try{localStorage.setItem('inkrealm-reader-settings',JSON.stringify({fontSize:readerFontSize,lineSpacing:readerLineSpacing,width:readerWidth,theme:readerTheme}));}catch{}},[readerFontSize,readerLineSpacing,readerWidth,readerTheme]);
-  useEffect(()=>{if(!selectedChapter||!autoScroll)return;const timer=window.setInterval(()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-8){setAutoScroll(false);return;}window.scrollBy({top:scrollSpeed*0.45,behavior:'auto'});},100);return()=>window.clearInterval(timer);},[selectedChapter?.id,autoScroll,scrollSpeed]);
+  useEffect(()=>{if(!selectedChapter||!autoScroll)return;const timer=window.setInterval(()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-8){setAutoScroll(false);return;}window.scrollBy({top:scrollSpeed*2.5,behavior:'auto'});},100);return()=>window.clearInterval(timer);},[selectedChapter?.id,autoScroll,scrollSpeed]);
   useEffect(()=>{
     const root=document.documentElement;
     const apply=()=>{const effective=appearance==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'system'):appearance;root.dataset.theme=appearance;root.classList.toggle('dark',effective==='dark'||effective==='dashboard');};
@@ -143,9 +143,13 @@ function InkRealmHome() {
   useEffect(()=>{
     if(!selectedChapter||!user)return;
     let active=true;
-    listMyReadingHistory().then(rows=>{if(active){const saved=rows.find(r=>r.chapterId===selectedChapter.id);window.scrollTo({top:saved?.position??0,behavior:'auto'});}}).catch(()=>{});
-    const timer=window.setInterval(()=>{saveReaderProgress({data:{chapterId:selectedChapter.id,position:Math.max(0,Math.round(window.scrollY))}}).catch(()=>{});},5000);
-    return ()=>{active=false;window.clearInterval(timer);};
+    listMyReadingHistory().then(rows=>{if(active){const saved=rows.find(r=>r.chapterId===selectedChapter.id);window.scrollTo({top:saved?.position??0,behavior:'auto'});}}).catch(()=>{if(active)window.scrollTo({top:0,behavior:'auto'});});
+    const savePosition=()=>saveReaderProgress({data:{chapterId:selectedChapter.id,position:Math.max(0,Math.round(window.scrollY))}}).catch(()=>{});
+    const timer=window.setInterval(savePosition,5000);
+    const saveOnHide=()=>{if(document.visibilityState==='hidden')void savePosition();};
+    window.addEventListener('pagehide',savePosition);
+    document.addEventListener('visibilitychange',saveOnHide);
+    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener('pagehide',savePosition);document.removeEventListener('visibilitychange',saveOnHide);void savePosition();};
   },[selectedChapter?.id,user?.id]);
 
   const filtered = useMemo(() => {
@@ -179,7 +183,7 @@ function InkRealmHome() {
     if (page !== 'home') { setPage('home'); return; }
     if (typeof window !== 'undefined' && window.history.length > 1) window.history.back();
   };
-  const startReading = (chapter: Chapter) => { setSelectedChapter(chapter); recordPublishedChapterOpen({data:{chapterId:chapter.id}}).catch(()=>{}); };
+  const startReading = (chapter: Chapter) => { setAutoScroll(false); setReaderNotice(''); setSelectedChapter(chapter); recordPublishedChapterOpen({data:{chapterId:chapter.id}}).catch(()=>{}); };
   const saveStoryToShelf = async (category:'Following'|'Favorites'|'Reading List'|'Completed') => { if(!user){setDialog('sign-in-to-follow');return;} try{await addStoryToLibrary({data:{storyId:selectedStory!.id,category}});setStoryActionNotice('Saved to '+category+'.');}catch(e){setStoryActionNotice(e instanceof Error?e.message:'Could not save this story.');} };
   const continueReading = async(storyId:string,chapterId:string)=>{const story=stories.find(s=>s.id===storyId);if(!story)return;setSelectedStory(story);setPage('story');setLoadingChapters(true);try{const list=await listPublishedChapters({data:{storyId}});setChapters(list);const ch=list.find(c=>c.id===chapterId);if(ch)setSelectedChapter(ch);}finally{setLoadingChapters(false);}};
   const openStory = async (story: Story) => {
