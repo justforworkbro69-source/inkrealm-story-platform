@@ -126,3 +126,17 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Public legal/policy review, reliable account verification and regional payment/payout eligibility before any monetization activation.
 
 These remaining items are explicitly incomplete; they must not be represented as live or proven until implemented and tested.
+
+- Added device-local offline reading: readers can save a published chapter into IndexedDB, open it from the Offline Reading shelf without a network connection, and remove saved copies. A service worker caches the app shell, static assets, and previously visited public story/chapter/author pages with network-first navigation and an offline fallback; authenticated API endpoints are deliberately excluded.
+- Added a web app manifest, INKREALM SVG app icon, install metadata, service-worker registration, and an offline fallback page. Installation availability still depends on the browser and the production host serving the app over HTTPS.
+- Added a keyboard skip link, a focusable main-content target, visible focus rings for form controls, improved mobile viewport handling, and explicit accessible labels on key catalogue search inputs.
+- Added Reader Collections with public/private visibility, collection creation, story additions/removals, and a public community collections directory. Private collections are filtered to their owner in the signed-in endpoint.
+- Expanded author analytics with per-reader/per-chapter progress signals, average progress, tracked chapter reads, 90%-threshold completions, completion rate, and approximate active reading duration. These are explicitly labelled tracked engagement signals, not verified human attention or guaranteed read-through.
+
+## Remaining before a public launch
+- Production-origin canonical URLs and a generated sitemap.xml: public story, chapter and author routes already have unique URLs and page-specific Open Graph/Twitter metadata, but the final canonical origin must be confirmed before emitting absolute canonical URLs or a dynamic sitemap.
+- Run browser-based accessibility testing with keyboard-only navigation and screen readers, plus a contrast audit across all nine reader palettes and both app appearance modes.
+- Verify offline behavior on actual desktop and mobile browsers after deployment over HTTPS. The IndexedDB shelf and service worker are implemented, but real-device offline verification has not been possible in this workspace.
+- Run signed-in end-to-end tests with real published stories and chapters. The live catalogue was empty at the last check, so chapter completion metrics and collection interactions still need real-reader data.
+- A structured editorial programme with reviewer assignment, developmental critique templates, turnaround targets and author appeals is still future work; the current Editorial Feedback page exposes moderation decision notes only.
+- Advanced recommendation quality testing, cross-reader collaborative recommendations and moderation/community health analytics remain future improvements.

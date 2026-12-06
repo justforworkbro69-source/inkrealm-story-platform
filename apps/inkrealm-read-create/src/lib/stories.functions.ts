@@ -5,6 +5,9 @@ import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
+const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
+const readerCollections = createTableClient<any,any>('ReaderCollections');
+const readerCollectionStories = createTableClient<any,any>('ReaderCollectionStories');
 
 const publicAccountName = (name: unknown, fallback: string) => {
  const candidate = String(name ?? '').trim();
@@ -547,7 +550,7 @@ export const listMyLibrary = signedInFn({
 export const saveReaderProgress = signedInFn({
   method:'POST',
   description:'Saves the signed-in reader position in a published chapter',
-}).validator(z.object({chapterId:z.string(),position:z.number().int().min(0).max(100000000).default(0)}))
+}).validator(z.object({chapterId:z.string(),position:z.number().int().min(0).max(100000000).default(0),progressPercent:z.number().int().min(0).max(100).default(0),durationSeconds:z.number().int().min(0).max(86400).default(0)}))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
   const chapter=await zite.chapters.findOne({id:data.chapterId});
@@ -557,7 +560,17 @@ export const saveReaderProgress = signedInFn({
   await zite.readingProgress.bulkCreate({records:[{
     readerId:context.user.id,storyId:story.id,chapterId:chapter.id,lastReadingPosition:data.position,
   }],matchOn:['readerId','storyId']});
-  return {saved:true,storyId:story.id,chapterId:chapter.id};
+  const sessionKey=context.user.id+'_'+chapter.id;
+  const prior=await chapterReadingSignals.findOne({filters:{sessionKey}});
+  const now=new Date().toISOString();
+  await chapterReadingSignals.bulkCreate({records:[{
+    sessionKey,readerUserId:context.user.id,storyId:story.id,chapterId:chapter.id,
+    progressPercent:Math.max(Number(prior?.progressPercent??0),data.progressPercent),
+    completed:Boolean(prior?.completed)||data.progressPercent>=90,
+    startedAt:prior?.startedAt??now,lastSeenAt:now,
+    readDurationSeconds:Math.max(Number(prior?.readDurationSeconds??0),data.durationSeconds),
+  }],matchOn:['sessionKey']});
+  return {saved:true,storyId:story.id,chapterId:chapter.id,progressPercent:data.progressPercent};
 });
 
 export const getMyReaderPreferences = signedInFn({
@@ -1090,6 +1103,61 @@ export const markAllNotificationsRead = signedInFn({
 });
 
 
+export const createMyReaderCollection = signedInFn({
+ method:'POST',description:'Creates a reader-owned public or private story collection',
+}).validator(z.object({title:z.string().trim().min(2).max(80),description:z.string().trim().max(400).default(''),visibility:z.enum(['Public','Private']).default('Public')}))
+.handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const key=crypto.randomUUID();await readerCollections.bulkCreate({records:[{collectionKey:key,ownerUserId:context.user.id,title:data.title,description:data.description,visibility:data.visibility,createdAt:new Date().toISOString()}],matchOn:['collectionKey']});
+ return {collectionKey:key};
+});
+
+export const addStoryToMyReaderCollection = signedInFn({
+ method:'POST',description:'Adds an approved published story to a collection owned by the signed-in reader',
+}).validator(z.object({collectionKey:z.string(),storyId:z.string()}))
+.handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const [collection,story]=await Promise.all([readerCollections.findOne({filters:{collectionKey:data.collectionKey}}),zite.stories.findOne({id:data.storyId})]);
+ if(!collection||collection.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','You can only edit your own collections');
+ if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','Only published stories can be added');
+ const key=data.collectionKey+'_'+data.storyId;
+ const existing=await readerCollectionStories.findOne({filters:{entryKey:key}});
+ if(existing)return {added:false};
+ await readerCollectionStories.bulkCreate({records:[{entryKey:key,collectionKey:data.collectionKey,storyId:data.storyId,position:Date.now(),addedAt:new Date().toISOString()}],matchOn:['entryKey']});
+ return {added:true};
+});
+
+export const removeStoryFromMyReaderCollection = signedInFn({
+ method:'POST',description:'Removes a story from a collection owned by the signed-in reader',
+}).validator(z.object({collectionKey:z.string(),storyId:z.string()}))
+.handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const collection=await readerCollections.findOne({filters:{collectionKey:data.collectionKey}});
+ if(!collection||collection.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','You can only edit your own collections');
+ const entry=await readerCollectionStories.findOne({filters:{entryKey:data.collectionKey+'_'+data.storyId}});
+ if(entry)await readerCollectionStories.delete({id:entry.id});
+ return {removed:true};
+});
+
+export const listMyReaderCollections = signedInFn({
+ method:'GET',description:'Lists the signed-in reader’s collections and their published stories',
+}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const mine=await readerCollections.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:200});
+ const entries=await readerCollectionStories.findAll({limit:2000});
+ const stories=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
+ const byId=new Map(stories.records.map(story=>[story.id,story]));
+ return mine.records.map(collection=>({key:collection.collectionKey,title:collection.title??'Untitled collection',description:collection.description??'',visibility:collection.visibility??'Private',stories:entries.records.filter(entry=>entry.collectionKey===collection.collectionKey).sort((a,b)=>Number(a.position??0)-Number(b.position??0)).map(entry=>byId.get(entry.storyId??'')).filter(Boolean).map(story=>({id:story!.id,title:story!.storyTitle??'Untitled',author:story!.author??'INKREALM Author',cover:story!.coverImage?.[0]?.url??null,synopsis:story!.synopsis??''}))}));
+});
+
+export const listPublicReaderCollections = publicFn({
+ method:'GET',description:'Lists public reader-created story collections',
+}).handler(async()=>{
+ const [collections,entries,stories]=await Promise.all([readerCollections.findAll({filters:{visibility:'Public'},sort:[{field:'createdAt',direction:'desc'}],limit:500}),readerCollectionStories.findAll({limit:2000}),zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000})]);
+ const byId=new Map(stories.records.map(story=>[story.id,story]));
+ return collections.records.map(collection=>({key:collection.collectionKey,title:collection.title??'Untitled collection',description:collection.description??'',stories:entries.records.filter(entry=>entry.collectionKey===collection.collectionKey).sort((a,b)=>Number(a.position??0)-Number(b.position??0)).map(entry=>byId.get(entry.storyId??'')).filter(Boolean).map(story=>({id:story!.id,title:story!.storyTitle??'Untitled',author:story!.author??'INKREALM Author',cover:story!.coverImage?.[0]?.url??null,synopsis:story!.synopsis??''}))}));
+});
+
 export const listMyReadingHistory = signedInFn({
   method:'GET',
   description:'Returns the signed-in reader’s recent saved chapter positions',
@@ -1121,7 +1189,11 @@ export const listMyAuthorAnalytics = signedInFn({
         COALESCE(ch."chapterOpens",0) AS "chapterOpens",
         COALESCE(pr."trackedReaders",0) AS "trackedReaders",
         COALESCE(pr."activeReaders30d",0) AS "activeReaders30d",
-        COALESCE(pr."chaptersWithProgress",0) AS "chaptersWithProgress"
+        COALESCE(pr."chaptersWithProgress",0) AS "chaptersWithProgress",
+        COALESCE(rs."trackedChapterReads",0) AS "trackedChapterReads",
+        COALESCE(rs."completedReads",0) AS "completedReads",
+        COALESCE(rs."averageProgress",0) AS "averageProgress",
+        COALESCE(rs."averageReadDurationSeconds",0) AS "averageReadDurationSeconds"
       FROM "Stories" s
       LEFT JOIN (
         SELECT "storyId",
@@ -1136,6 +1208,14 @@ export const listMyAuthorAnalytics = signedInFn({
           COUNT(DISTINCT "chapterId") AS "chaptersWithProgress"
         FROM "ReadingProgress" GROUP BY "storyId"
       ) pr ON pr."storyId"=s.id::text
+      LEFT JOIN (
+        SELECT "storyId",
+          COUNT(*) FILTER (WHERE "progressPercent">0) AS "trackedChapterReads",
+          COUNT(*) FILTER (WHERE "completed"=true) AS "completedReads",
+          ROUND(AVG("progressPercent")) AS "averageProgress",
+          ROUND(AVG("readDurationSeconds")) AS "averageReadDurationSeconds"
+        FROM "ChapterReadingSignals" GROUP BY "storyId"
+      ) rs ON rs."storyId"=s.id::text
       WHERE s."ownerUserId"=$1
       ORDER BY s.created_at DESC, s.id ASC
       LIMIT 200
@@ -1154,6 +1234,9 @@ export const listMyAuthorAnalytics = signedInFn({
     storyOpens:Number(row.storyOpens??0),ratings:Number(row.ratings??0),
     trackedReaders:Number(row.trackedReaders??0),activeReaders30d:Number(row.activeReaders30d??0),
     chaptersWithProgress:Number(row.chaptersWithProgress??0),
+    trackedChapterReads:Number(row.trackedChapterReads??0),completedReads:Number(row.completedReads??0),
+    averageProgress:Number(row.averageProgress??0),averageReadDurationSeconds:Number(row.averageReadDurationSeconds??0),
+    completionRate:Number(row.trackedChapterReads?Math.round(Number(row.completedReads??0)/Number(row.trackedChapterReads)*100):0),
   }));
   const trackedReaders=Number(readerResult.rows[0]?.trackedReaders??0);
   const activeReaders30d=Number(readerResult.rows[0]?.activeReaders30d??0);

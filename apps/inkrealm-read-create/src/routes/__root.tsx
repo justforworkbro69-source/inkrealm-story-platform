@@ -9,7 +9,7 @@ export const Route = createRootRouteWithContext<ZiteRouterContext>()({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'INKREALM — Discover, Read & Create Stories' },
       { name: 'description', content: 'Discover original stories, read new chapters, join reader communities and create your own fiction with INKREALM.' },
       { name: 'theme-color', content: '#17132e' },
@@ -19,7 +19,7 @@ export const Route = createRootRouteWithContext<ZiteRouterContext>()({
       { property: 'og:description', content: 'Discover original stories, read new chapters, join reader communities and create your own fiction with INKREALM.' },
       { name: 'twitter:card', content: 'summary' },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [{ rel: 'stylesheet', href: appCss }, { rel: 'manifest', href: '/manifest.webmanifest' }, { rel: 'icon', href: '/inkrealm-icon.svg', type: 'image/svg+xml' }, { rel: 'apple-touch-icon', href: '/inkrealm-icon.svg' }],
   }),
   component: Outlet,
   shellComponent: RootDocument,
@@ -28,6 +28,10 @@ export const Route = createRootRouteWithContext<ZiteRouterContext>()({
 function RootDocument({ children }: { children: ReactNode }) {
   // Apply the saved platform preference at the document shell so /admin and every
   // route share the same appearance before page-specific components mount.
+  useEffect(() => {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/inkrealm-sw.js').catch(() => {});
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -51,6 +55,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-[#17132e]">Skip to main content</a>
         <NavigationProgress />
         {children}
         <InstallAppPrompt />

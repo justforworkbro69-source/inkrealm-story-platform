@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /administrator
+Disallow: /moderator
+Disallow: /editor
+
+# Public story, chapter and author pages are crawlable.
+# A dynamic sitemap will be added when the production host provides a verified canonical origin.

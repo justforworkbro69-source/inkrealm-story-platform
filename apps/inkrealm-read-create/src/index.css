@@ -161,6 +161,7 @@ html[data-theme] body { background: hsl(var(--background)); color: hsl(var(--for
 }
 .inkrealm-app input::placeholder, .inkrealm-app textarea::placeholder { color: hsl(var(--muted-foreground)) !important; }
 .inkrealm-app button:focus-visible, .inkrealm-app a:focus-visible, .inkrealm-admin button:focus-visible, .inkrealm-admin a:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.inkrealm-app input:focus-visible, .inkrealm-app select:focus-visible, .inkrealm-app textarea:focus-visible, .inkrealm-admin input:focus-visible, .inkrealm-admin select:focus-visible, .inkrealm-admin textarea:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
 .inkrealm-app button[class*="bg-[#5D3FD3]"], .inkrealm-app a[class*="bg-[#5D3FD3]"] {
   background: linear-gradient(120deg, var(--brand-accent), var(--brand-accent-soft)) !important; color: #fff !important;
 }

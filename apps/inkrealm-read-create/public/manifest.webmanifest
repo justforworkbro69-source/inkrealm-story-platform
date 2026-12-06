@@ -1,0 +1,9 @@
+{
+  "id": "/", "name": "INKREALM — Discover, Read & Create Stories",
+  "short_name": "INKREALM",
+  "description": "Discover original fiction, read chapters and create stories.",
+  "start_url": "/", "scope": "/", "display": "standalone",
+  "background_color": "#100e22", "theme_color": "#17132e",
+  "orientation": "any",
+  "icons": [{"src": "/inkrealm-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}

@@ -1343,6 +1343,83 @@ export type ReaderPreferencesRecordInput = {
   autoScrollSpeed: string | number | null;
 };
 
+/** A record in the "Chapter Reading Signals" table, as it is read back. */
+export type ChapterReadingSignalsRecordType = {
+  id: string;
+  /** Primary field. "Session Key" */
+  sessionKey?: string;
+  readerUserId?: string;
+  storyId?: string;
+  chapterId?: string;
+  /** "Progress Percent". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  progressPercent?: number;
+  completed?: boolean;
+  /** "Started At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  startedAt?: string;
+  /** "Last Seen At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastSeenAt?: string;
+  /** "Read Duration Seconds". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  readDurationSeconds?: number;
+};
+
+/** What you may write when creating or updating a record in the "Chapter Reading Signals" table. */
+export type ChapterReadingSignalsRecordInput = {
+  sessionKey: string | null;
+  readerUserId: string | null;
+  storyId: string | null;
+  chapterId: string | null;
+  progressPercent: string | number | null;
+  completed: string | boolean | null;
+  startedAt: string | Date | null;
+  lastSeenAt: string | Date | null;
+  readDurationSeconds: string | number | null;
+};
+
+/** A record in the "Reader Collections" table, as it is read back. */
+export type ReaderCollectionsRecordType = {
+  id: string;
+  /** Primary field. "Collection Key" */
+  collectionKey?: string;
+  ownerUserId?: string;
+  title?: string;
+  description?: string;
+  visibility?: "Public" | "Private" | string;
+  /** "Created At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Reader Collections" table. */
+export type ReaderCollectionsRecordInput = {
+  collectionKey: string | null;
+  ownerUserId: string | null;
+  title: string | null;
+  description: string | null;
+  visibility: "Public" | "Private" | string | null;
+  createdAt: string | Date | null;
+};
+
+/** A record in the "Reader Collection Stories" table, as it is read back. */
+export type ReaderCollectionStoriesRecordType = {
+  id: string;
+  /** Primary field. "Entry Key" */
+  entryKey?: string;
+  collectionKey?: string;
+  storyId?: string;
+  /** "Position". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  position?: number;
+  /** "Added At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  addedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Reader Collection Stories" table. */
+export type ReaderCollectionStoriesRecordInput = {
+  entryKey: string | null;
+  collectionKey: string | null;
+  storyId: string | null;
+  position: string | number | null;
+  addedAt: string | Date | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1397,6 +1474,9 @@ export const zite = {
   storyVolumes: createTableClient<StoryVolumesRecordType, StoryVolumesRecordInput>('StoryVolumes'), // "Story Volumes"
   chapterOpenEvents: createTableClient<ChapterOpenEventsRecordType, ChapterOpenEventsRecordInput>('ChapterOpenEvents'), // "Chapter Open Events"
   readerPreferences: createTableClient<ReaderPreferencesRecordType, ReaderPreferencesRecordInput>('ReaderPreferences'), // "Reader Preferences"
+  chapterReadingSignals: createTableClient<ChapterReadingSignalsRecordType, ChapterReadingSignalsRecordInput>('ChapterReadingSignals'), // "Chapter Reading Signals"
+  readerCollections: createTableClient<ReaderCollectionsRecordType, ReaderCollectionsRecordInput>('ReaderCollections'), // "Reader Collections"
+  readerCollectionStories: createTableClient<ReaderCollectionStoriesRecordType, ReaderCollectionStoriesRecordInput>('ReaderCollectionStories'), // "Reader Collection Stories"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
