@@ -1063,16 +1063,62 @@ export const listMyReadingHistory = signedInFn({
 
 export const listMyAuthorAnalytics = signedInFn({
   method:'GET',
-  description:'Calculates live reading and publication metrics for the signed-in author',
+  description:'Calculates live publication, chapter-open and signed-in reader progress metrics for the author',
 }).handler(async ({context})=>{
- await requireAccountNotRestricted(context.user.id);
-  const {records:stories}=await zite.stories.findAll({filters:{ownerUserId:context.user.id},limit:200});
-  const rows:any[]=[];
-  for(const story of stories){
-    const {records:chapters}=await zite.chapters.findAll({filters:{storyId:story.id},limit:2000});
-    rows.push({id:story.id,title:story.storyTitle??'Untitled',status:story.storyStatus??'Draft',chapterCount:chapters.filter(c=>c.publicationStatus==='Published').length,chapterOpens:chapters.reduce((n,c)=>n+(c.chapterOpens??0),0),storyOpens:story.totalChapterOpens??0,ratings:story.rating??0});
-  }
-  return {stories:rows,totalStories:rows.length,publishedStories:rows.filter(s=>s.status==='Published').length,totalPublishedChapters:rows.reduce((n,s)=>n+s.chapterCount,0),totalChapterOpens:rows.reduce((n,s)=>n+s.chapterOpens,0),totalStoryOpens:rows.reduce((n,s)=>n+s.storyOpens,0)};
+  await requireAccountNotRestricted(context.user.id);
+  const [storyResult,readerResult]=await Promise.all([
+    zite.sql({query:`
+      SELECT s.id, COALESCE(s."storyTitle",'Untitled') AS title,
+        COALESCE(s."storyStatus",'Draft') AS status,
+        COALESCE(s."rating",0) AS ratings,
+        COALESCE(s."totalChapterOpens",0) AS "storyOpens",
+        COALESCE(ch."chapterCount",0) AS "chapterCount",
+        COALESCE(ch."chapterOpens",0) AS "chapterOpens",
+        COALESCE(pr."trackedReaders",0) AS "trackedReaders",
+        COALESCE(pr."activeReaders30d",0) AS "activeReaders30d",
+        COALESCE(pr."chaptersWithProgress",0) AS "chaptersWithProgress"
+      FROM "Stories" s
+      LEFT JOIN (
+        SELECT "storyId",
+          COUNT(*) FILTER (WHERE "publicationStatus"='Published') AS "chapterCount",
+          COALESCE(SUM("chapterOpens") FILTER (WHERE "publicationStatus"='Published'),0) AS "chapterOpens"
+        FROM "Chapters" GROUP BY "storyId"
+      ) ch ON ch."storyId"=s.id::text
+      LEFT JOIN (
+        SELECT "storyId",
+          COUNT(DISTINCT "readerId") AS "trackedReaders",
+          COUNT(DISTINCT "readerId") FILTER (WHERE updated_at >= now() - interval '30 days') AS "activeReaders30d",
+          COUNT(DISTINCT "chapterId") AS "chaptersWithProgress"
+        FROM "ReadingProgress" GROUP BY "storyId"
+      ) pr ON pr."storyId"=s.id::text
+      WHERE s."ownerUserId"=$1
+      ORDER BY s.created_at DESC, s.id ASC
+      LIMIT 200
+    `,params:[context.user.id]}),
+    zite.sql({query:`
+      SELECT COUNT(DISTINCT p."readerId") AS "trackedReaders",
+        COUNT(DISTINCT p."readerId") FILTER (WHERE p.updated_at >= now() - interval '30 days') AS "activeReaders30d"
+      FROM "Stories" s
+      JOIN "ReadingProgress" p ON p."storyId"=s.id::text
+      WHERE s."ownerUserId"=$1
+    `,params:[context.user.id]}),
+  ]);
+  const rows=storyResult.rows.map((row:any)=>({
+    id:String(row.id),title:String(row.title??'Untitled'),status:String(row.status??'Draft'),
+    chapterCount:Number(row.chapterCount??0),chapterOpens:Number(row.chapterOpens??0),
+    storyOpens:Number(row.storyOpens??0),ratings:Number(row.ratings??0),
+    trackedReaders:Number(row.trackedReaders??0),activeReaders30d:Number(row.activeReaders30d??0),
+    chaptersWithProgress:Number(row.chaptersWithProgress??0),
+  }));
+  const trackedReaders=Number(readerResult.rows[0]?.trackedReaders??0);
+  const activeReaders30d=Number(readerResult.rows[0]?.activeReaders30d??0);
+  return {
+    stories:rows,totalStories:rows.length,publishedStories:rows.filter(s=>s.status==='Published').length,
+    totalPublishedChapters:rows.reduce((n,s)=>n+s.chapterCount,0),
+    totalChapterOpens:rows.reduce((n,s)=>n+s.chapterOpens,0),
+    totalStoryOpens:rows.reduce((n,s)=>n+s.storyOpens,0),
+    trackedReaders,activeReaders30d,
+  };
 });
 
 
