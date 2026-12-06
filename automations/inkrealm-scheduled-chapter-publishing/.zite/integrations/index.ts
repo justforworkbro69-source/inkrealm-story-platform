@@ -17,9 +17,10 @@ import type { Connected, NeedsConnect } from 'zitejs/runtime';
 
 export type { Connected, NeedsConnect };
 
-export type IntegrationName = 'gmail';
+export type IntegrationName = 'github' | 'gmail';
 
 export type IntegrationByName = {
+  'github': Connected;
   'gmail': Connected;
 };
 

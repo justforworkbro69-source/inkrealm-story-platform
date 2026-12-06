@@ -150,11 +150,41 @@ export const listMyStories = signedInFn({
     limit: 100,
   });
   const seriesIds=[...new Set(records.map(s=>s.seriesId).filter((id):id is string=>Boolean(id)))];
-  const seriesRows=seriesIds.length?(await zite.authorSeries.findAll({limit:1000})).records.filter(s=>seriesIds.includes(s.id)&&s.ownerUserId===context.user.id):[];
+  const seriesRows=seriesIds.length?(await zite.authorSeries.findAll({filters:{ownerUserId:context.user.id},limit:1000})).records.filter(s=>seriesIds.includes(s.id)):[];
   const seriesNames=new Map(seriesRows.map(s=>[s.id,s.seriesTitle??'Series']));
   const manuscripts=(await zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})).records;
   const uploadedStories=new Set(manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded','Submitted','Under Review'].includes(m.submissionStatus??'')).map(m=>m.storyId).filter(Boolean));
   return records.filter(s => s.storyStatus !== 'Archived').map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id), audienceRating:s.audienceRating??'General Audience', contentWarnings:s.contentWarnings??[], language:s.language??'English', aiAssisted:Boolean(s.aiAssisted), aiDisclosure:s.aiDisclosure??'' }));
+});
+
+export const listMyTrashStories = signedInFn({method:'GET',description:'Lists the signed-in author’s archived story projects for restoration'}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const {records}=await zite.stories.findAll({filters:{ownerUserId:context.user.id,storyStatus:'Archived'},sort:[{field:'updatedAt',direction:'desc'}],limit:500});
+ return records.map(s=>({id:s.id,title:s.storyTitle??'Untitled',previousStatus:s.trashPreviousStatus??'Draft'}));
+});
+
+export const archiveMyStory = signedInFn({method:'POST',description:'Moves an author-owned story project to Trash without permanently deleting its content'}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requireAuthorFeature('writer_studio');
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story was found');
+ if(story.storyStatus==='Archived')throw new ZiteError('CONFLICT','This story is already in Trash');
+ if(['Submitted','Under Review'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','A story under moderation review cannot be moved to Trash');
+ const scheduled=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id,publicationStatus:'Scheduled'},limit:2000})).records;
+ for(const chapter of scheduled)await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Approved',scheduledPublishAt:null}});
+ await zite.stories.update({id:story.id,record:{trashPreviousStatus:story.storyStatus??'Draft',storyStatus:'Archived',nextReleaseAt:null}});
+ return {trashed:true,scheduledChaptersReturnedToApproved:scheduled.length};
+});
+
+export const restoreMyStory = signedInFn({method:'POST',description:'Restores an author-owned story project from Trash'}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requireAuthorFeature('writer_studio');
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Archived')throw new ZiteError('NOT_FOUND','Trashed story not found');
+ const previous=story.trashPreviousStatus??'Draft';
+ if(['Archived','Submitted','Under Review'].includes(previous))throw new ZiteError('CONFLICT','This story’s previous status cannot be restored automatically');
+ await zite.stories.update({id:story.id,record:{storyStatus:previous,trashPreviousStatus:null}});
+ return {restored:true,status:previous};
 });
 
 export const listMyChapters = signedInFn({
@@ -171,6 +201,35 @@ export const listMyChapters = signedInFn({
     limit: 500,
   });
   return records.filter(ch => ch.publicationStatus !== 'Removed').map(ch => ({ id:ch.id, title:ch.chapterTitle??'Untitled chapter', number:ch.chapterNumber??0, status:ch.publicationStatus??'Draft', words:ch.wordCount??0, body:ch.chapterBody??'', scheduledAt:ch.scheduledPublishAt??'', audienceRating:ch.audienceRating??'General Audience', contentWarnings:ch.contentWarnings??[] }));
+});
+
+export const listMyTrashChapters = signedInFn({method:'GET',description:'Lists removed chapters in an author-owned story so they can be restored'}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story found');
+ const {records}=await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id,publicationStatus:'Removed'},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000});
+ return records.map(ch=>({id:ch.id,title:ch.chapterTitle??'Untitled chapter',number:ch.chapterNumber??0,previousStatus:ch.trashPreviousStatus??'Draft'}));
+});
+
+export const deleteMyChapter = signedInFn({method:'POST',description:'Moves an author-owned draft or approved chapter to Trash without permanently deleting it'}).validator(z.object({chapterId:z.string()})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const chapter=await zite.chapters.findOne({id:data.chapterId});
+ if(!chapter||chapter.authorId!==context.user.id||!['Draft','Approved'].includes(chapter.publicationStatus??''))throw new ZiteError('FORBIDDEN','Only draft or approved chapters can be moved to Trash. Published or under-review chapters are protected.');
+ const story=await zite.stories.findOne({id:chapter.storyId??''});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This chapter is outside your writing workspace');
+ await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Removed',scheduledPublishAt:null,trashPreviousStatus:chapter.publicationStatus??'Draft'}});
+ return {trashed:true};
+});
+
+export const restoreMyChapter = signedInFn({method:'POST',description:'Restores an author-owned chapter from Trash'}).validator(z.object({chapterId:z.string()})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const chapter=await zite.chapters.findOne({id:data.chapterId});
+ if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus!=='Removed')throw new ZiteError('NOT_FOUND','Trashed chapter not found');
+ const story=await zite.stories.findOne({id:chapter.storyId??''});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This chapter is outside your writing workspace');
+ const previous=['Draft','Approved'].includes(chapter.trashPreviousStatus??'')?chapter.trashPreviousStatus:'Draft';
+ await zite.chapters.update({id:chapter.id,record:{publicationStatus:previous,trashPreviousStatus:null}});
+ return {restored:true,status:previous};
 });
 
 export const saveChapterDraft = signedInFn({
@@ -438,8 +497,8 @@ export const publishApprovedChapter = signedInFn({
  if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Published')throw new ZiteError('FORBIDDEN','Publish the approved story first');
  if(chapter.publicationStatus!=='Approved')throw new ZiteError('CONFLICT','This chapter must be approved before publication');
  await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Published',publishedAt:new Date().toISOString()}});
- const {records}=await zite.chapters.findAll({filters:{storyId:story.id,publicationStatus:'Published'},limit:2000});
- await zite.stories.update({id:story.id,record:{chapterCount:records.length}});
+ const countResult=await zite.sql({query:'SELECT COUNT(*) AS "chapterCount" FROM "Chapters" WHERE "storyId"=$1::text AND "publicationStatus"=$2',params:[story.id,'Published']});
+ await zite.stories.update({id:story.id,record:{chapterCount:Number(countResult.rows[0]?.chapterCount??0)}});
  return {published:true};
 });
 
@@ -940,8 +999,8 @@ export const restoreChapterDraftVersion = signedInFn({
   const version=await zite.chapterDraftVersions.findOne({id:data.versionId});
   if(!version||version.authorUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Saved version not found');
   const chapter=await zite.chapters.findOne({id:version.chapterId??''});
-  if(!chapter||chapter.authorId!==context.user.id||chapter.publicationStatus==='Removed')
-    throw new ZiteError('FORBIDDEN','Only an active chapter you own can be restored');
+  if(!chapter||chapter.authorId!==context.user.id||!['Draft','Approved'].includes(chapter.publicationStatus??''))
+    throw new ZiteError('FORBIDDEN','Only draft or approved chapters can be restored. Published chapters must remain unchanged; duplicate one to create a revision.');
   const story=await zite.stories.findOne({id:chapter.storyId??''});
   if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('FORBIDDEN','This chapter is outside your workspace');
   await zite.chapterDraftVersions.create({record:{
@@ -954,6 +1013,7 @@ export const restoreChapterDraftVersion = signedInFn({
   await zite.chapters.update({id:chapter.id,record:{
     chapterTitle:version.chapterTitle??'Untitled chapter',chapterBody:version.chapterBody??'',
     wordCount:version.wordCount??0,
+    ...(chapter.publicationStatus==='Approved'?{publicationStatus:'Draft'}:{}),
   }});
   return {restored:true,chapterId:chapter.id};
 });
@@ -1169,10 +1229,24 @@ export const uploadMyNovelManuscript = signedInFn({
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned novel found');
  if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','Upload is available only before the novel enters review');
  const {records}=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
- const existing=records.find(r=>['Draft','Uploaded'].includes(r.submissionStatus??''));
- if(existing)await zite.novelManuscriptSubmissions.update({id:existing.id,record:{manuscriptFile:[...(existing.manuscriptFile??[]),{url:data.url,filename:data.filename}],submissionStatus:'Draft'}});
+ const eligible=records.filter(r=>['Draft','Uploaded'].includes(r.submissionStatus??''));const existing=eligible[0];
+ for(const previous of eligible.slice(1))await zite.novelManuscriptSubmissions.update({id:previous.id,record:{manuscriptFile:[],submissionStatus:'Draft'}});
+ if(existing)await zite.novelManuscriptSubmissions.update({id:existing.id,record:{manuscriptFile:[{url:data.url,filename:data.filename}],submissionStatus:'Draft'}});
  else await zite.novelManuscriptSubmissions.create({record:{submissionTitle:story.storyTitle??data.filename,storyId:story.id,ownerUserId:context.user.id,manuscriptFile:[{url:data.url,filename:data.filename}],submissionStatus:'Draft',reviewerNotes:null,reviewedByUserId:null,reviewedAt:null}});
- return {uploaded:true,filename:data.filename};
+ return {uploaded:true,replaced:Boolean(existing),filename:data.filename};
+});
+
+export const removeMyNovelManuscript = signedInFn({method:'POST',description:'Removes the attached manuscript from an author-owned unpublished story project'}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requireAuthorFeature('publishing_bridge');
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned novel found');
+ if(!['Draft','Rejected'].includes(story.storyStatus??''))throw new ZiteError('CONFLICT','A manuscript can only be removed while the story is unpublished and outside review');
+ const {records}=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
+ for(const submission of records.filter(r=>['Draft','Uploaded'].includes(r.submissionStatus??'')&&(r.manuscriptFile?.length??0)>0)){
+  await zite.novelManuscriptSubmissions.update({id:submission.id,record:{manuscriptFile:[],submissionStatus:'Draft'}});
+ }
+ return {removed:true};
 });
 
 export const submitMyNovelForReview = signedInFn({
@@ -1289,33 +1363,42 @@ export const createPlatformAnnouncement = signedInFn({method:'POST',description:
 export const getOwnerDashboardOverview = signedInFn({method:'GET',description:'Returns verified live database totals for the owner dashboard'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Admin']);
- const [users,stories,chapters,profiles,progress,audit,queue] = await Promise.all([
-  zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),
-  zite.stories.findAll({limit:2000}),
-  zite.chapters.findAll({limit:2000}),
-  zite.readerProfiles.findAll({limit:2000}),
-  zite.readingProgress.findAll({limit:2000}),
-  zite.moderationAndAudit.findAll({limit:2000}),
-  zite.moderationAndAudit.findAll({filters:{caseStatus:'Open'},limit:2000}),
+ const [users,stats]=await Promise.all([
+  zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:1}),
+  zite.sql({query:`
+   WITH chapter_totals AS (
+    SELECT "storyId", COALESCE(SUM("chapterOpens"),0) AS chapter_opens
+    FROM "Chapters"
+    GROUP BY "storyId"
+   )
+   SELECT
+    (SELECT COUNT(*) FROM "Stories" WHERE "storyStatus"='Published') AS "publishedStories",
+    (SELECT COUNT(*) FROM "Chapters" WHERE "publicationStatus"='Published') AS "publishedChapters",
+    (SELECT COUNT(*) FROM "Stories" WHERE "storyStatus" IN ('Submitted','Under Review')) AS "pendingStories",
+    (SELECT COUNT(*) FROM "Chapters" WHERE "publicationStatus" IN ('Submitted','Under Review')) AS "pendingChapters",
+    (SELECT COUNT(*) FROM "ReaderProfiles") AS "activeAccounts",
+    (SELECT COUNT(*) FROM "ReadingProgress") AS "readingSessions",
+    (SELECT COUNT(*) FROM "ModerationAndAudit") AS "auditEvents",
+    (SELECT COUNT(*) FROM "ModerationAndAudit" WHERE "caseStatus"='Open' AND (LOWER("caseType") LIKE '%report%' OR LOWER("caseType") LIKE '%abuse%')) AS "reportedItems",
+    (SELECT COUNT(DISTINCT "userId") FROM "PlatformRoles" WHERE "active"=true AND "role" IN ('Author','Verified Author')) AS authors,
+    (SELECT COALESCE(SUM(GREATEST(COALESCE(s."totalChapterOpens",0),COALESCE(c.chapter_opens,0))),0)
+     FROM "Stories" s LEFT JOIN chapter_totals c ON c."storyId"=s.id::text) AS "totalTrackedOpens"
+  `}),
  ]);
- const publishedStories=stories.records.filter(r=>r.storyStatus==='Published').length;
- const publishedChapters=chapters.records.filter(r=>r.publicationStatus==='Published').length;
- const pendingStories=stories.records.filter(r=>['Submitted','Under Review'].includes(r.storyStatus??'')).length;
- const pendingChapters=chapters.records.filter(r=>['Submitted','Under Review'].includes(r.publicationStatus??'')).length;
- const roleRows=await zite.platformRoles.findAll({filters:{active:true},limit:2000});
- const authors=new Set(roleRows.records.filter(r=>['Author','Verified Author'].includes(r.role??'')).map(r=>r.userId));
- const chapterOpensByStory=new Map<string,number>();for(const ch of chapters.records){const id=ch.storyId??'';chapterOpensByStory.set(id,(chapterOpensByStory.get(id)??0)+(Number(ch.chapterOpens)||0));}
- const trackedOpens=stories.records.reduce((sum,r)=>sum+Math.max(Number(r.totalChapterOpens)||0,chapterOpensByStory.get(r.id)??0),0);
+ const totals=stats.rows[0]??{};
  return {
-  registeredAccounts:users.records.length,
-  activeAccounts:profiles.records.length,
-  authors:authors.size,
-  publishedStories,publishedChapters,pendingStories,pendingChapters,
-  reportedItems:queue.records.filter(r=>/report|abuse/i.test(r.caseType??'')).length,
-  totalTrackedOpens:trackedOpens,
-  readingSessions:progress.records.length,
-  auditEvents:audit.records.length,
-  hasMore:!!(users.hasMore||stories.hasMore||chapters.hasMore||profiles.hasMore||progress.hasMore||audit.hasMore),
+  registeredAccounts:Number(users.total??users.records.length),
+  activeAccounts:Number(totals.activeAccounts??0),
+  authors:Number(totals.authors??0),
+  publishedStories:Number(totals.publishedStories??0),
+  publishedChapters:Number(totals.publishedChapters??0),
+  pendingStories:Number(totals.pendingStories??0),
+  pendingChapters:Number(totals.pendingChapters??0),
+  reportedItems:Number(totals.reportedItems??0),
+  totalTrackedOpens:Number(totals.totalTrackedOpens??0),
+  readingSessions:Number(totals.readingSessions??0),
+  auditEvents:Number(totals.auditEvents??0),
+  hasMore:false,
   trackingSourceAvailable:false,
  };
 });
