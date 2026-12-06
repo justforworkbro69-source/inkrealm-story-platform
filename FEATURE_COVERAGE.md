@@ -108,13 +108,15 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Added Atkinson Hyperlegible as a reader typeface option, alongside sans-serif and serif choices. Typeface preference persists on the device and the shareable chapter page uses the accessible typeface by default.
 - Reworked author analytics to aggregate at the database rather than loading every chapter in a loop. Added tracked signed-in readers, active tracked readers over the last 30 days, and chapters with saved progress per story. The dashboard labels these as tracked readers—not all visitors, verified completions or read-through.
 - Expanded Guild Hall with Genre Club, Reading Challenge and Book Recommendations categories, plus category filtering so readers can find the kind of discussion they want.
+- Added browser-native chapter text-to-speech with listen, pause/resume and stop controls.
+- Added a shared Reader Preferences table and signed-in save/load endpoints so theme, typeface, text size, line spacing, reading width, wide-page choice and auto-scroll speed sync across devices; local-device preferences remain available for guests.
 
 ## Still required before INKREALM can claim feature parity with major platforms
 - Stable, shareable story/chapter pages and public author profiles are implemented with per-page metadata. Sitemap generation, canonical URL generation and richer author social/collection features remain outstanding. Hash-based in-app navigation remains for the app shell, while dedicated public URLs provide crawlable entry points.
 - More advanced personalized recommendations, explicit new-author exposure controls and recommendation-quality measurement. The current For You feature is a transparent genre/tag baseline, not collaborative filtering.
 - Verified reader/session deduplication, rate-limited view accounting, time-windowed trending and unique-reader/read-through analytics. Current open counts are raw recorded events and must not be presented as unique readers.
 - Retention, chapter completion/drop-off and cohort analytics based on reliable event definitions and sufficient real usage data. Tracked progress is now available for signed-in readers, but it is not a substitute for completion/read-through measurement.
-- Cross-device reader preference sync, a full accessibility audit, keyboard navigation, text-to-speech and offline/PWA reading. Atkinson Hyperlegible is now available as a local reader typeface option, but the full accessibility programme remains outstanding.
+- A full accessibility audit, expanded keyboard navigation, and offline/PWA reading. Atkinson Hyperlegible, cross-device reading preferences and browser-native text-to-speech are now implemented, but the full accessibility programme remains outstanding.
 - Reader collections/recommendation lists, expanded guild/genre communities, editorial features and a public author development programme.
 - Dedicated mobile and desktop QA with real accounts, published stories, accessibility checks and load testing.
 - Public legal/policy review, reliable account verification and regional payment/payout eligibility before any monetization activation.

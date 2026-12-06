@@ -558,6 +558,49 @@ export const saveReaderProgress = signedInFn({
   return {saved:true,storyId:story.id,chapterId:chapter.id};
 });
 
+export const getMyReaderPreferences = signedInFn({
+  method:'GET',
+  description:'Loads the signed-in reader’s cross-device reading preferences',
+}).handler(async({context})=>{
+  await requireAccountNotRestricted(context.user.id);
+  const preference=await zite.readerPreferences.findOne({filters:{readerUserId:context.user.id}});
+  return {
+    theme:preference?.readingTheme??'parchment',
+    typeface:preference?.readerTypeface??'atkinson',
+    fontSize:preference?.textSize??18,
+    lineSpacing:preference?.lineSpacing??1.9,
+    width:preference?.readingWidth??980,
+    widePage:preference?.widePage??true,
+    scrollSpeed:preference?.autoScrollSpeed??2,
+  };
+});
+
+export const saveMyReaderPreferences = signedInFn({
+  method:'POST',
+  description:'Saves the signed-in reader’s cross-device reading preferences',
+}).validator(z.object({
+  theme:z.enum(['parchment','white','warm-gray','soft-green','sepia','slate','night','lavender','inkstone']),
+  typeface:z.enum(['atkinson','sans','serif']),
+  fontSize:z.number().int().min(15).max(30),
+  lineSpacing:z.number().min(1.3).max(2.6),
+  width:z.number().int().min(480).max(1100),
+  widePage:z.boolean(),
+  scrollSpeed:z.number().int().min(1).max(5),
+})).handler(async({data,context})=>{
+  await requireAccountNotRestricted(context.user.id);
+  await zite.readerPreferences.bulkCreate({records:[{
+    readerUserId:context.user.id,
+    readingTheme:data.theme,
+    readerTypeface:data.typeface,
+    textSize:data.fontSize,
+    lineSpacing:data.lineSpacing,
+    readingWidth:data.width,
+    widePage:data.widePage,
+    autoScrollSpeed:data.scrollSpeed,
+  }],matchOn:['readerUserId']});
+  return {saved:true};
+});
+
 export const saveMyProfile = signedInFn({
   method:'POST',
   description:'Updates the signed-in user profile name and picture',

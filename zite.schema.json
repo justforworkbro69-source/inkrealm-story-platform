@@ -5753,6 +5753,166 @@
           }
         }
       ]
+    },
+    {
+      "id": "t1Ke2mxNgLC",
+      "sdkName": "readerPreferences",
+      "name": "Reader Preferences",
+      "primaryFieldId": "fhdm5CLtvJS",
+      "fields": [
+        {
+          "id": "fhdm5CLtvJS",
+          "sdkName": "readerUserId",
+          "definition": {
+            "name": "Reader User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8Pcan5X8VE",
+          "sdkName": "readingTheme",
+          "definition": {
+            "name": "Reading Theme",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "mK9D",
+                  "label": "parchment",
+                  "color": "purple"
+                },
+                {
+                  "value": "qr3g",
+                  "label": "white",
+                  "color": "orange"
+                },
+                {
+                  "value": "pgbw",
+                  "label": "warm-gray",
+                  "color": "blue"
+                },
+                {
+                  "value": "ic8R",
+                  "label": "soft-green",
+                  "color": "gray"
+                },
+                {
+                  "value": "riDj",
+                  "label": "sepia",
+                  "color": "red"
+                },
+                {
+                  "value": "pGTE",
+                  "label": "slate",
+                  "color": "yellow"
+                },
+                {
+                  "value": "c2tJ",
+                  "label": "night",
+                  "color": "green"
+                },
+                {
+                  "value": "uznD",
+                  "label": "lavender",
+                  "color": "pink"
+                },
+                {
+                  "value": "xr8e",
+                  "label": "inkstone",
+                  "color": "lime"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f4e4qPdFvCz",
+          "sdkName": "readerTypeface",
+          "definition": {
+            "name": "Reader Typeface",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "xxSL",
+                  "label": "atkinson",
+                  "color": "purple"
+                },
+                {
+                  "value": "kzvB",
+                  "label": "sans",
+                  "color": "orange"
+                },
+                {
+                  "value": "4Rsc",
+                  "label": "serif",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f5jeCMqSuAA",
+          "sdkName": "textSize",
+          "definition": {
+            "name": "Text Size",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fuWEuGstM5H",
+          "sdkName": "lineSpacing",
+          "definition": {
+            "name": "Line Spacing",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "fhz1bhGVNJV",
+          "sdkName": "readingWidth",
+          "definition": {
+            "name": "Reading Width",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f82VRjUbFKz",
+          "sdkName": "widePage",
+          "definition": {
+            "name": "Wide Page",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcjayqoXxU3",
+          "sdkName": "autoScrollSpeed",
+          "definition": {
+            "name": "Auto Scroll Speed",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        }
+      ]
     }
   ]
 }

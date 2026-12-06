@@ -1313,6 +1313,36 @@ export type ChapterOpenEventsRecordInput = {
   openedAt: string | Date | null;
 };
 
+/** A record in the "Reader Preferences" table, as it is read back. */
+export type ReaderPreferencesRecordType = {
+  id: string;
+  /** Primary field. "Reader User ID" */
+  readerUserId?: string;
+  readingTheme?: "parchment" | "white" | "warm-gray" | "soft-green" | "sepia" | "slate" | "night" | "lavender" | "inkstone" | string;
+  readerTypeface?: "atkinson" | "sans" | "serif" | string;
+  /** "Text Size". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  textSize?: number;
+  /** "Line Spacing". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  lineSpacing?: number;
+  /** "Reading Width". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  readingWidth?: number;
+  widePage?: boolean;
+  /** "Auto Scroll Speed". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  autoScrollSpeed?: number;
+};
+
+/** What you may write when creating or updating a record in the "Reader Preferences" table. */
+export type ReaderPreferencesRecordInput = {
+  readerUserId: string | null;
+  readingTheme: "parchment" | "white" | "warm-gray" | "soft-green" | "sepia" | "slate" | "night" | "lavender" | "inkstone" | string | null;
+  readerTypeface: "atkinson" | "sans" | "serif" | string | null;
+  textSize: string | number | null;
+  lineSpacing: string | number | null;
+  readingWidth: string | number | null;
+  widePage: string | boolean | null;
+  autoScrollSpeed: string | number | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1366,6 +1396,7 @@ export const zite = {
   chapterPollVotes: createTableClient<ChapterPollVotesRecordType, ChapterPollVotesRecordInput>('ChapterPollVotes'), // "Chapter Poll Votes"
   storyVolumes: createTableClient<StoryVolumesRecordType, StoryVolumesRecordInput>('StoryVolumes'), // "Story Volumes"
   chapterOpenEvents: createTableClient<ChapterOpenEventsRecordType, ChapterOpenEventsRecordInput>('ChapterOpenEvents'), // "Chapter Open Events"
+  readerPreferences: createTableClient<ReaderPreferencesRecordType, ReaderPreferencesRecordInput>('ReaderPreferences'), // "Reader Preferences"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
