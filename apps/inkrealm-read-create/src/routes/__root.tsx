@@ -6,7 +6,18 @@ import appCss from '../index.css?url';
 
 export const Route = createRootRouteWithContext<ZiteRouterContext>()({
   head: () => ({
-    meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+    meta: [
+      { charSet: 'utf-8' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { title: 'INKREALM — Discover, Read & Create Stories' },
+      { name: 'description', content: 'Discover original stories, read new chapters, join reader communities and create your own fiction with INKREALM.' },
+      { name: 'theme-color', content: '#17132e' },
+      { property: 'og:site_name', content: 'INKREALM' },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:title', content: 'INKREALM — Discover, Read & Create Stories' },
+      { property: 'og:description', content: 'Discover original stories, read new chapters, join reader communities and create your own fiction with INKREALM.' },
+      { name: 'twitter:card', content: 'summary' },
+    ],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),
   component: Outlet,

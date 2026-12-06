@@ -80,11 +80,27 @@ export const listPublishedChapters = publicFn({
     volumeId:chapter.volumeId??'',volumeTitle:volumeMap.get(chapter.volumeId??'')?.title??'',volumeNumber:volumeMap.get(chapter.volumeId??'')?.number??0,
     audienceRating:chapter.audienceRating??'General Audience',
     contentWarnings:chapter.contentWarnings??[],
-    body: chapter.chapterBody ?? '',
     opens: chapter.chapterOpens ?? 0,
     preNote:chapter.preChapterAuthorNote??'',postNote:chapter.postChapterAuthorNote??'',
     pollQuestion:chapter.pollQuestion??'',pollOptions:chapter.pollOptions??'',pollPosition:chapter.pollPosition??'Below chapter',pollMaxAnswers:chapter.pollMaximumAnswers??1,pollPublic:Boolean(chapter.pollResultsPublic),pollClosed:Boolean(chapter.pollClosed),
   }));
+});
+
+export const getPublishedChapterContent = publicFn({
+  method: 'GET',
+  description: 'Loads manuscript text only for a selected published chapter',
+}).validator(z.object({ chapterId: z.string() }))
+.handler(async ({ data }) => {
+  const chapter = await zite.chapters.findOne({ id: data.chapterId });
+  if (!chapter || chapter.publicationStatus !== 'Published') throw new ZiteError('NOT_FOUND', 'This chapter is not available.');
+  const story = await zite.stories.findOne({ id: chapter.storyId ?? '' });
+  if (!story || story.storyStatus !== 'Published') throw new ZiteError('NOT_FOUND', 'This story is not available.');
+  return {
+    id: chapter.id,
+    body: chapter.chapterBody ?? '',
+    preNote: chapter.preChapterAuthorNote ?? '',
+    postNote: chapter.postChapterAuthorNote ?? '',
+  };
 });
 
 export const createStorySubmission = signedInFn({
