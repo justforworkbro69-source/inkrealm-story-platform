@@ -1165,6 +1165,27 @@ export const listMyAuthorAnalytics = signedInFn({
 });
 
 
+export const listMyEditorialFeedback = signedInFn({
+  method:'GET',
+  description:'Lists review notes for the signed-in author’s own story and chapter submissions',
+}).handler(async({context})=>{
+  await requireAccountNotRestricted(context.user.id);
+  const [stories,chapters,cases]=await Promise.all([
+    zite.stories.findAll({filters:{ownerUserId:context.user.id},limit:200}),
+    zite.chapters.findAll({filters:{authorId:context.user.id},limit:2000}),
+    zite.moderationAndAudit.findAll({filters:{caseType:'Story Submission',caseStatus:'Actioned'},sort:[{field:'createdAt',direction:'desc'}],limit:2000}),
+  ]);
+  const owned=new Map<string,{title:string;type:'Story'|'Chapter'}>();
+  for(const story of stories.records)owned.set(story.id,{title:story.storyTitle??'Untitled story',type:'Story'});
+  for(const chapter of chapters.records)owned.set(chapter.id,{title:chapter.chapterTitle??'Untitled chapter',type:'Chapter'});
+  return cases.records.filter(item=>item.targetId&&owned.has(item.targetId)&&['Story','Chapter'].includes(item.targetType??'')).map(item=>{
+    const target=owned.get(item.targetId!)!;
+    const note=item.decisionNotes??'';
+    const split=note.indexOf(':');
+    return {id:item.id,title:target.title,targetType:target.type,decision:split>0?note.slice(0,split):'Reviewed',notes:split>0?note.slice(split+1).trim():note,reviewedAt:item.createdAt??''};
+  });
+});
+
 export const recordPublishedChapterOpen = publicFn({
   method:'POST',
   description:'Records a chapter open for public reading analytics',

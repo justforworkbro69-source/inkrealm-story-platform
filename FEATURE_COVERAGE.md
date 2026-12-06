@@ -111,6 +111,7 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Added browser-native chapter text-to-speech with listen, pause/resume and stop controls.
 - Added a shared Reader Preferences table and signed-in save/load endpoints so theme, typeface, text size, line spacing, reading width, wide-page choice and auto-scroll speed sync across devices; local-device preferences remain available for guests.
 - Added installable-app detection and a dismissible install prompt with platform-specific instructions. INKREALM’s owner must still enable Progressive Web App under the app’s Settings → Mobile and upload the app icon before the platform serves its manifest.
+- Added an author-facing Editorial Feedback page that shows the signed-in author only the review notes attached to their own story and chapter submissions, with a clear distinction between moderation notes and a full developmental edit.
 
 ## Still required before INKREALM can claim feature parity with major platforms
 - Stable, shareable story/chapter pages and public author profiles are implemented with per-page metadata. Sitemap generation, canonical URL generation and richer author social/collection features remain outstanding. Hash-based in-app navigation remains for the app shell, while dedicated public URLs provide crawlable entry points.

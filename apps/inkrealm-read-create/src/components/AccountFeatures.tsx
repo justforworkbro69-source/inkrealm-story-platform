@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, Layers, FileText, Eye, Users, Activity } from 'lucide-react';
-import { listMyNotifications, markNotificationRead, markAllNotificationsRead, listMyAuthorAnalytics, listMyReadingHistory } from '../lib/stories.functions';
+import { listMyNotifications, markNotificationRead, markAllNotificationsRead, listMyAuthorAnalytics, listMyReadingHistory, listMyEditorialFeedback } from '../lib/stories.functions';
 
 type Notification = Awaited<ReturnType<typeof listMyNotifications>>[number];
 type ReadingItem = Awaited<ReturnType<typeof listMyReadingHistory>>[number];
@@ -34,4 +34,17 @@ export function ContinueReadingPanel({user,onContinue}:{user:any;onContinue:(sto
  useEffect(()=>{if(user)listMyReadingHistory().then(setItems).catch(e=>setMessage(e instanceof Error?e.message:'Reading history could not load'));},[user]);
  if(!user)return <section className="rounded-2xl border bg-white p-7"><h1 className="text-3xl font-black">Continue Reading</h1><p className="mt-3">Sign in to sync your reading progress across devices.</p></section>;
  return <section className="rounded-2xl border border-[#e4dacb] bg-white p-5 md:p-8"><p className="text-xs font-black uppercase tracking-widest text-[#8a785f]">Reader Journey</p><h1 className="mt-1 text-3xl font-black">Continue Reading</h1><p className="mt-2 text-sm text-[#6d6278]">Your most recently saved chapters.</p>{message&&<p className="mt-3 text-sm text-red-700">{message}</p>}{items.length?<div className="mt-5 space-y-3">{items.map(item=><article key={item.chapterId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4"><div><div className="font-black">{item.storyTitle}</div><div className="mt-1 text-sm text-[#6d6278]">Chapter {item.chapterNumber}: {item.chapterTitle}</div><div className="mt-1 text-xs text-[#81758a]">Saved reading position: {item.position.toLocaleString()}</div></div><button onClick={()=>onContinue(item.storyId,item.chapterId)} className="rounded-xl bg-[#5D3FD3] px-4 py-2.5 font-bold text-white">Resume</button></article>)}</div>:<div className="mt-5 rounded-xl border border-dashed p-8 text-center"><h2 className="font-black">Your reading trail starts here</h2><p className="mt-1 text-sm text-[#81758a]">Open a published chapter while signed in. Your chapter will be saved here.</p></div>}</section>;
+}
+
+
+export function EditorialFeedbackPanel({user}:{user:any}) {
+ const [items,setItems]=useState<Awaited<ReturnType<typeof listMyEditorialFeedback>>>([]);
+ const [message,setMessage]=useState('');
+ const [loading,setLoading]=useState(false);
+ const refresh=async()=>{if(!user)return;setLoading(true);setMessage('');try{setItems(await listMyEditorialFeedback());}catch(error){setMessage(error instanceof Error?error.message:'Review notes could not be loaded.');}finally{setLoading(false);}};
+ useEffect(()=>{void refresh();},[user?.id]);
+ if(!user)return <section className="rounded-2xl border bg-white p-7"><h1 className="text-3xl font-black">Editorial Feedback</h1><p className="mt-3">Sign in to view notes on your own submissions.</p></section>;
+ return <section className="rounded-2xl border border-[#e4dacb] bg-white p-5 md:p-8"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#8a785f]">Author Development</p><h1 className="mt-1 text-3xl font-black">Editorial Feedback</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#6d6278]">Review decisions and notes attached to your story and chapter submissions. These are moderation review notes, not a substitute for a full developmental manuscript critique.</p></div><button onClick={()=>void refresh()} className="rounded-xl border px-3 py-2 text-sm font-bold">Refresh</button></div>
+ {loading?<p role="status" className="py-8 text-sm">Loading your review history…</p>:message?<p role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{message}</p>:items.length?<div className="mt-5 space-y-3">{items.map(item=><article key={item.id} className="rounded-xl border border-[#e4dacb] bg-[#faf7f1] p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wider text-[#8a785f]">{item.targetType} review</p><h2 className="mt-1 font-black">{item.title}</h2></div><span className={'rounded-full px-3 py-1 text-xs font-black '+(item.decision==='Approve'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-900')}>{item.decision}</span></div><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[#5f566b]">{item.notes}</p><p className="mt-3 text-[11px] text-[#81758a]">Reviewed {item.reviewedAt?new Date(item.reviewedAt).toLocaleDateString():'date unavailable'}</p></article>)}</div>:<div className="mt-5 rounded-xl border border-dashed p-7 text-center"><h2 className="font-black">No review notes yet</h2><p className="mt-1 text-sm text-[#81758a]">When your submitted stories or chapters are reviewed, their decision notes will appear here.</p></div>}
+ </section>;
 }
