@@ -102,6 +102,7 @@ This is the durable product checklist extracted from the supplied INKREALM notes
 - Story chapter lists now return chapter metadata without sending every chapter manuscript to the browser. The selected chapter body is fetched only when a reader opens that chapter, with request-race protection and a visible loading state.
 - Bookmark-based chapter opening now uses the same verified chapter-loading path as normal chapter navigation.
 - Added baseline site title, description, theme colour and Open Graph/Twitter site metadata to the public reader document.
+- Added stable public `/story/:storyId` and `/chapter/:chapterId` pages with published-content checks, chapter navigation and story/chapter-specific title, description and social preview metadata. Story detail now links to its shareable public page. These routes provide crawlable page URLs; sitemap and canonical URL generation remain outstanding.
 
 ## Still required before INKREALM can claim feature parity with major platforms
 - Server-side catalogue search and cursor/page pagination beyond the current 1,000-story initial catalogue cap.

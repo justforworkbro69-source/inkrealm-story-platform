@@ -103,6 +103,59 @@ export const getPublishedChapterContent = publicFn({
   };
 });
 
+export const getPublishedStoryPage = publicFn({
+  method: 'GET',
+  description: 'Loads public story details for a shareable story page',
+}).validator(z.object({ storyId: z.string() }))
+.handler(async ({ data }) => {
+  const story = await zite.stories.findOne({ id: data.storyId });
+  if (!story || story.storyStatus !== 'Published') throw new ZiteError('NOT_FOUND', 'This story is not available.');
+  const series = story.seriesId ? await zite.authorSeries.findOne({ id: story.seriesId }) : undefined;
+  return {
+    id: story.id,
+    title: story.storyTitle ?? 'Untitled story',
+    author: story.author ?? 'INKREALM Author',
+    synopsis: story.synopsis ?? '',
+    cover: story.coverImage?.[0]?.url ?? null,
+    genres: story.genres ?? [],
+    tags: story.tags ?? [],
+    rating: story.rating ?? 0,
+    chapterCount: story.chapterCount ?? 0,
+    opens: story.totalChapterOpens ?? 0,
+    status: story.publicationType ?? 'Ongoing',
+    seriesName: series?.seriesStatus === 'Published' ? series.seriesTitle ?? '' : '',
+    seriesOrder: story.seriesOrder ?? 0,
+    audienceRating: story.audienceRating ?? 'General Audience',
+    contentWarnings: story.contentWarnings ?? [],
+    language: story.language ?? 'English',
+    aiAssisted: Boolean(story.aiAssisted),
+    aiDisclosure: story.aiDisclosure ?? '',
+  };
+});
+
+export const getPublishedChapterPage = publicFn({
+  method: 'GET',
+  description: 'Loads public chapter content and its story details for a shareable chapter page',
+}).validator(z.object({ chapterId: z.string() }))
+.handler(async ({ data }) => {
+  const chapter = await zite.chapters.findOne({ id: data.chapterId });
+  if (!chapter || chapter.publicationStatus !== 'Published') throw new ZiteError('NOT_FOUND', 'This chapter is not available.');
+  const story = await zite.stories.findOne({ id: chapter.storyId ?? '' });
+  if (!story || story.storyStatus !== 'Published') throw new ZiteError('NOT_FOUND', 'This story is not available.');
+  return {
+    id: chapter.id,
+    storyId: story.id,
+    storyTitle: story.storyTitle ?? 'Untitled story',
+    title: chapter.chapterTitle ?? 'Chapter',
+    number: chapter.chapterNumber ?? 0,
+    body: chapter.chapterBody ?? '',
+    preNote: chapter.preChapterAuthorNote ?? '',
+    postNote: chapter.postChapterAuthorNote ?? '',
+    audienceRating: chapter.audienceRating ?? 'General Audience',
+    contentWarnings: chapter.contentWarnings ?? [],
+  };
+});
+
 export const createStorySubmission = signedInFn({
   method: 'POST',
   description: 'Creates an author-owned story submission for review',
