@@ -78,3 +78,25 @@ html,body,#root{width:100%;min-width:320px}
  .editor-footer button{flex:1 1 auto;justify-content:center}
  .brand-mark small{display:none}
 }
+
+/* Prioritize the manuscript canvas on ordinary laptop and desktop screens.
+   The Story Bible remains one click away as an overlay instead of taking
+   permanent width away from the writing surface. */
+@media (max-width: 1600px) {
+  .editor-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 12px; }
+  .workspace-rail {
+    position: fixed;
+    top: 72px;
+    right: 12px;
+    z-index: 40;
+    width: min(340px, calc(100vw - 24px));
+    height: calc(100vh - 84px);
+    max-height: calc(100dvh - 84px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 16px 42px rgba(0,0,0,.24);
+  }
+}
+@media (min-width: 1601px) {
+  .editor-layout { grid-template-columns: 205px minmax(0, 1fr) 285px; }
+}
