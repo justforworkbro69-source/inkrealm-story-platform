@@ -393,7 +393,7 @@ export const scanStoryForInternalSimilarity = signedInFn({method:'POST',descript
  const [targetChapters,publishedStories,sourceChapters]=await Promise.all([
   zite.chapters.findAll({filters:{storyId:story.id},limit:100}),
   zite.stories.findAll({filters:{storyStatus:'Published'},limit:1000}),
-  zite.chapters.findAll({filters:{publicationStatus:'Published'},limit:3000})
+  zite.chapters.findAll({filters:{publicationStatus:'Published'},limit:2000})
  ]);
  const publishedIds=new Set(publishedStories.records.map(s=>s.id));
  const sources=sourceChapters.records.filter(ch=>ch.storyId!==story.id&&publishedIds.has(ch.storyId??'')&&String(ch.chapterBody??'').length>250);
