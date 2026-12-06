@@ -5,7 +5,7 @@ export default createAutomation({
   description: 'Publishes INKREALM chapters that authors scheduled after moderation approval',
   on: { type: 'schedule', frequency: 'minutely', interval: 5, timezone: 'UTC' },
   run: async ({ step }) => {
-    const { records: activeRestrictions } = await zite.accountEnforcement.findAll({ filters: { status: 'Active' }, limit: 2000 });
+    const { records: activeRestrictions } = await zite.accountEnforcement.findAll({ filters: { status: 'Active', expiresAt: { lte: new Date().toISOString() } }, limit: 2000 });
     const now = Date.now();
     let restored = 0;
     for (const restriction of activeRestrictions) {
@@ -21,7 +21,8 @@ export default createAutomation({
       if (expiryResult?.expired) restored++;
     }
     const { records } = await zite.chapters.findAll({
-      filters: { publicationStatus: 'Scheduled' },
+      filters: { publicationStatus: 'Scheduled', scheduledPublishAt: { lte: new Date(now).toISOString() } },
+      sort: [{ field: 'scheduledPublishAt', direction: 'asc' }],
       limit: 2000,
     });
     let published = 0;
@@ -34,9 +35,11 @@ export default createAutomation({
         const latest = await zite.chapters.findOne({ id: chapter.id });
         if (!latest || latest.publicationStatus !== 'Scheduled' || !latest.scheduledPublishAt || new Date(latest.scheduledPublishAt).getTime() > Date.now()) return;
         await zite.chapters.update({ id: latest.id, record: { publicationStatus: 'Published', publishedAt: new Date().toISOString(), scheduledPublishAt: null } });
-        const publishedChapters = (await zite.chapters.findAll({ filters: { storyId: story.id, publicationStatus: 'Published' }, limit: 2000 })).records;
-        const upcoming = (await zite.chapters.findAll({ filters: { storyId: story.id, publicationStatus: 'Scheduled' }, limit: 2000 })).records.filter(item => item.scheduledPublishAt).sort((a,b) => new Date(a.scheduledPublishAt!).getTime() - new Date(b.scheduledPublishAt!).getTime())[0];
-        await zite.stories.update({ id: story.id, record: { chapterCount: publishedChapters.length, nextReleaseAt: upcoming?.scheduledPublishAt ?? null } });
+        const [chapterCount, upcoming] = await Promise.all([
+          zite.sql({ query: 'SELECT COUNT(*) AS "chapterCount" FROM "Chapters" WHERE "storyId"=$1::text AND "publicationStatus"=$2', params: [story.id, 'Published'] }),
+          zite.chapters.findAll({ filters: { storyId: story.id, publicationStatus: 'Scheduled', scheduledPublishAt: { not: null } }, sort: [{ field: 'scheduledPublishAt', direction: 'asc' }], limit: 1 }),
+        ]);
+        await zite.stories.update({ id: story.id, record: { chapterCount: Number(chapterCount.rows[0]?.chapterCount ?? 0), nextReleaseAt: upcoming.records[0]?.scheduledPublishAt ?? null } });
         return { published: true };
       });
       if (publishResult?.published) published++;

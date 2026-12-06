@@ -272,8 +272,8 @@ export const saveChapterDraft = signedInFn({
     }});
     return { id:chapter.id, saved:true };
   }
-  const { records: existing } = await zite.chapters.findAll({ filters:{storyId:data.storyId}, limit:2000 });
-  const number = existing.reduce((max,ch)=>Math.max(max,ch.chapterNumber??0),0)+1;
+  const { records: existing } = await zite.chapters.findAll({ filters:{storyId:data.storyId}, sort:[{field:'chapterNumber',direction:'desc'}], limit:1 });
+  const number = (existing[0]?.chapterNumber??0)+1;
   const created = await zite.chapters.create({ record:{
     chapterTitle:data.title, storyId:data.storyId, authorId:context.user.id, chapterNumber:number,
     chapterBody:data.body, publicationStatus:'Draft', chapterOpens:0,
