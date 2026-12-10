@@ -649,7 +649,7 @@ export const claimPlatformOwner = signedInFn({
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
  const configured=[process.env.ZITE_INKREALM_OWNER_EMAILS,process.env.ZITE_INKREALM_OWNER_EMAIL].filter(Boolean).join(',');
- const allowedEmails=[...new Set(configured.split(/[;,\\n\\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
+ const allowedEmails=[...new Set(configured.split(/[;,\n\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
  const accountEmail=String(context.user.email??'').trim().toLowerCase();
  if(!accountEmail||!allowedEmails.includes(accountEmail))
    throw new ZiteError('FORBIDDEN','This account email is not in the configured INKREALM owner allowlist. Configure ZITE_INKREALM_OWNER_EMAILS in workspace Secrets.');
