@@ -1,3 +1,11 @@
 {
-  "id": "1iz9g1zset"
+  "id": "1iz9g1zset",
+  "envVars": {
+    "ZITE_INKREALM_COONWER_EMAIL": {
+      "description": "COfounder and cowoner of the platform"
+    },
+    "ZITE_INKREALM_OWNER_EMAIL": {
+      "description": "INKREALM owner email for secure admin role verification"
+    }
+  }
 }

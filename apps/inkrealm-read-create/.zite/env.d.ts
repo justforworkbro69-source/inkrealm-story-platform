@@ -5,6 +5,12 @@ declare namespace NodeJS {
   interface ProcessEnv {
     /** Public URL of the current app. */
     ZITE_APP_URL: string;
+    /** gmail access token (gmail) */
+    ZITE_GMAIL_ACCESS_TOKEN: string;
+    /** github access token (github) */
+    ZITE_GITHUB_ACCESS_TOKEN: string;
+    /** COfounder and cowoner of the platform */
+    ZITE_INKREALM_COONWER_EMAIL: string;
     /** INKREALM owner email for secure admin role verification */
     ZITE_INKREALM_OWNER_EMAIL: string;
     [key: string]: string | undefined;
