@@ -645,17 +645,20 @@ async function requireAccountNotRestricted(userId:string){
 
 export const claimPlatformOwner = signedInFn({
  method:'POST',
- description:'Claims the protected owner role for the configured platform owner',
+ description:'Claims the protected owner role for an email explicitly configured in the platform owner allowlist',
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
- const ownerEmail=process.env.ZITE_INKREALM_OWNER_EMAIL;
- if(!ownerEmail||!context.user.email||context.user.email.toLowerCase()!==ownerEmail.trim().toLowerCase())
-   throw new ZiteError('FORBIDDEN','Owner email is not configured for this account. The workspace owner must set the ZITE_INKREALM_OWNER_EMAIL secret.');
- const {records}=await zite.platformRoles.findAll({filters:{role:'Owner',active:true},limit:10});
- if(records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','A platform owner is already assigned. Owner transfer requires a separate protected process.');
- if(!records.some(r=>r.userId===context.user.id))await zite.platformRoles.create({record:{
-   userId:context.user.id,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Initial owner bootstrap verified against configured owner email.',
+ const configured=[process.env.ZITE_INKREALM_OWNER_EMAILS,process.env.ZITE_INKREALM_OWNER_EMAIL].filter(Boolean).join(',');
+ const allowedEmails=[...new Set(configured.split(/[;,\n\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
+ const accountEmail=String(context.user.email??'').trim().toLowerCase();
+ if(!accountEmail||!allowedEmails.includes(accountEmail))
+   throw new ZiteError('FORBIDDEN','This account email is not in the configured INKREALM owner allowlist. Configure ZITE_INKREALM_OWNER_EMAILS in workspace Secrets.');
+ const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Owner',scope:'Platform',active:true},limit:10});
+ if(!existing.records.length)await zite.platformRoles.create({record:{
+   userId:context.user.id,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,
+   grantNotes:'Owner access bootstrapped from the server-side configured owner email allowlist.',
  }});
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Ownership',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Owner role claim matched a configured owner email allowlist entry.',decisionNotes:'Owner bootstrap verified against configured server-side email allowlist.',reviewedBy:context.user.id}});
  return {owner:true};
 });
 
@@ -798,7 +801,7 @@ export const listOwnerStaffDirectory = signedInFn({method:'GET',description:'Lis
  const roleByUser=new Map<string,string[]>();for(const row of roles.records){const arr=roleByUser.get(row.userId??'')??[];arr.push(row.role??'Reader');roleByUser.set(row.userId??'',arr);}
  const profileByEmail=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
  const level=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Admin')?1:rs.includes('Moderator')?2:rs.includes('Editor')?3:rs.includes('Author')?4:5;
- return users.records.map(u=>{const assigned=roleByUser.get(u.id)??['Reader'];const email=(u.email??'').toLowerCase();const profileName=profileByEmail.get(email);const authName=[u.firstName,u.lastName].filter(Boolean).join(' ').trim();const rawName=String(u.name??'').trim();const safeAuthName=rawName&&rawName!==u.id&&!/^\d+$/.test(rawName)?rawName:'';const name=profileName||authName||safeAuthName||email||'Unnamed account';return {id:u.id,email:u.email??'',name,roles:assigned.length===1&&assigned[0]==='Reader'&&authorIds.has(u.id)?['Author']:assigned};}).sort((a,b)=>level(a.roles)-level(b.roles)||a.name.localeCompare(b.name));
+ return users.records.map(u=>{const assigned=roleByUser.get(u.id)??['Reader'];const email=(u.email??'').toLowerCase();const profileName=profileByEmail.get(email);const authName=[u.firstName,u.lastName].filter(Boolean).join(' ').trim();const rawName=String(u.name??'').trim();const safeAuthName=rawName&&rawName!==u.id&&!/^\\d+$/.test(rawName)?rawName:'';const name=profileName||authName||safeAuthName||email||'Unnamed account';const effectiveRoles=assigned.length===1&&assigned[0]==='Reader'&&authorIds.has(u.id)?['Author']:assigned;const department=effectiveRoles.includes('Owner')||effectiveRoles.includes('Admin')?'Platform Administration':effectiveRoles.includes('Moderator')?'Community Safety':effectiveRoles.includes('Editor')?'Editorial':effectiveRoles.includes('Author')?'Publishing':'Reader Community';return {id:u.id,email:u.email??'',name,roles:effectiveRoles,department,lastLogin:u.lastLoginAt??u.lastLogin??u.lastSignInAt??null,status:u.status??(u.disabled?'Inactive':'Active')};}).sort((a,b)=>level(a.roles)-level(b.roles)||a.name.localeCompare(b.name))
 });
 
 export const revokePlatformRole = signedInFn({method:'POST',description:'Removes a platform role without touching protected ownership'}).validator(z.object({userId:z.string(),role:z.enum(['Admin','Moderator','Editor','Author','Reader']),notes:z.string().trim().min(3).max(1000)})).handler(async({data,context})=>{

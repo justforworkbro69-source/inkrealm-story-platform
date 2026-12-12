@@ -140,3 +140,30 @@ These remaining items are explicitly incomplete; they must not be represented as
 - Run signed-in end-to-end tests with real published stories and chapters. The live catalogue was empty at the last check, so chapter completion metrics and collection interactions still need real-reader data.
 - A structured editorial programme with reviewer assignment, developmental critique templates, turnaround targets and author appeals is still future work; the current Editorial Feedback page exposes moderation decision notes only.
 - Advanced recommendation quality testing, cross-reader collaborative recommendations and moderation/community health analytics remain future improvements.
+
+
+## INKREALM administration completion branch — implementation in progress
+- Added support for multiple configured Platform Owners through the server-side `ZITE_INKREALM_OWNER_EMAILS` allowlist. The existing singular `ZITE_INKREALM_OWNER_EMAIL` remains accepted for compatibility. The plural secret accepts comma-, semicolon-, or newline-separated email addresses; every intended Owner address must be included.
+- Owner claims no longer reject a second configured Owner merely because another Owner already exists. Each allowlisted account can claim its own protected Owner role, and the claim is written to the security audit log.
+- Expanded staff directory response data with department grouping, available last-login metadata and account status metadata for the administration table.
+- Reworked the Users & hierarchy section into a dark, bordered User Management table matching the supplied reference: search, role filter, Add User invitation action, and Name / Email / Role / Department / Last Login / Status / Actions columns.
+- The Administrator Portal now exposes the agreed selected Owner Operations sections alongside the existing staff portal. The full Owner Control Centre remains restricted to Owner accounts; owner-only branding, ownership transfer and platform-wide controls are not included in the Administrator view.
+- Co-Owner verification is available from the Administrator route and uses the server-side allowlist. This is not an automatic grant to arbitrary accounts.
+
+### Required configuration and verification for this branch
+- Configure `ZITE_INKREALM_OWNER_EMAILS` in workspace Secrets with **both** the original Owner email and the Co-Owner email. Do not put only the new address in the list. Keep the existing singular secret only as a compatibility fallback.
+- Confirm the authentication provider supplies a trustworthy account email and that its email-verification policy is enabled. The current server context exposes `context.user.email`; provider-side verified-email guarantees must be checked in the deployed auth configuration before production activation.
+- Confirm the actual last-login and account-status property names returned by the deployed auth provider. The UI deliberately displays “Not recorded” when no last-login value is available.
+- Run the application type/build check and test the Owner allowlist with both approved accounts, a non-allowlisted account, and a regular Admin account.
+- Run server authorization tests for every Owner Operations action as Owner and Admin. In particular, confirm Admin cannot appoint/remove Admin, claim Owner, transfer ownership, change branding or invoke owner-only controls.
+- Verify the table and invitation flow with real accounts on desktop and mobile.
+
+### Still requiring implementation or external production verification
+- Autosave durability and recovery under network interruption, browser refresh and conflicting edits.
+- Chapter reorder and editing edge cases, including concurrent updates and chapter-number consistency.
+- End-to-end manuscript import validation and the full cover upload/replace/remove workflow.
+- Production scheduled-publication execution, retry/idempotency behavior, timezone handling and delivery monitoring. A stored schedule timestamp and an automation declaration alone do not prove that the deployed scheduler runs.
+- Reliable deduplicated reader events, cohort retention and chapter drop-off measurement.
+- Advanced recommendation measurement and discovery-quality evaluation.
+- Complete role-by-role endpoint authorization tests, including direct API calls and restricted-account edge cases.
+- A verified database backup and an actual isolated restore drill.
