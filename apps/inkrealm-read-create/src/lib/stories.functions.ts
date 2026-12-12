@@ -701,8 +701,8 @@ export const listModerationQueue = signedInFn({
    return {caseId:item.id,targetType:'Story' as const,targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:item.createdAt??'',firstChapterCaseId:chapterCase?.id??'',firstChapterTitle:firstChapter?.chapterTitle??'',firstChapterContent:firstChapter?.chapterBody??'',firstChapterNumber:firstChapter?.chapterNumber??1,firstChapterStatus:firstChapter?.publicationStatus??'Not submitted',coverImage:story.coverImage??null};
   }
   if(item.targetType==='Chapter'&&item.targetId){
-   if(records.some(r=>r.targetType==='Story'&&r.targetId===item.targetId))return null;
    const chapter=await zite.chapters.findOne({id:item.targetId});
+   if(chapter&&records.some(r=>r.targetType==='Story'&&r.targetId===chapter.storyId))return null;
    return chapter?{caseId:item.id,targetType:'Chapter' as const,targetId:chapter.id,title:chapter.chapterTitle??'Chapter',content:chapter.chapterBody??'',status:chapter.publicationStatus??'Submitted',author:chapter.authorId??'',createdAt:item.createdAt??''}:null;
   }
   return null;
