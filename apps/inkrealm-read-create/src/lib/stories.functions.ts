@@ -694,11 +694,13 @@ export const listModerationQueue = signedInFn({
  const rows=await Promise.all(records.map(async item=>{
   if(item.targetType==='Story'&&item.targetId){
    const story=await zite.stories.findOne({id:item.targetId});
-   return story?{caseId:item.id,targetType:'Story' as const,targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:item.createdAt??''}:null;
+   return story?{caseId:item.id,targetType:'Story' as const,targetId:story.id,storyId:story.id,storyTitle:story.storyTitle??'Untitled story',storySynopsis:story.synopsis??'',storyCover:story.coverImage?.[0]?.url??'',storyGenres:story.genres??[],title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:item.createdAt??''}:null;
   }
   if(item.targetType==='Chapter'&&item.targetId){
    const chapter=await zite.chapters.findOne({id:item.targetId});
-   return chapter?{caseId:item.id,targetType:'Chapter' as const,targetId:chapter.id,title:chapter.chapterTitle??'Chapter',content:chapter.chapterBody??'',status:chapter.publicationStatus??'Submitted',author:chapter.authorId??'',createdAt:item.createdAt??''}:null;
+   if(!chapter)return null;
+   const story=chapter.storyId?await zite.stories.findOne({id:chapter.storyId}):null;
+   return {caseId:item.id,targetType:'Chapter' as const,targetId:chapter.id,storyId:chapter.storyId??'',storyTitle:story?.storyTitle??'Parent story',storySynopsis:story?.synopsis??'',storyCover:story?.coverImage?.[0]?.url??'',storyGenres:story?.genres??[],title:chapter.chapterTitle??'First chapter',chapterNumber:chapter.chapterNumber??1,content:chapter.chapterBody??'',status:chapter.publicationStatus??'Submitted',author:chapter.authorId??'',createdAt:item.createdAt??''};
   }
   return null;
  }));
