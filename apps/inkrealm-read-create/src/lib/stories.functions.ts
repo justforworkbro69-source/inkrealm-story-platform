@@ -661,7 +661,7 @@ async function requirePlatformRole(userId:string,allowed:string[]) {
  const {records}=await zite.platformRoles.findAll({filters:{userId,active:true},limit:50});
  const roles=records.map(r=>r.role??'');
  if(!roles.some(role=>allowed.includes(role)))throw new ZiteError('FORBIDDEN','You do not have permission to perform this moderation action');
- return roles.includes('Owner')?'Owner':roles.includes('Admin')?'Admin':'Moderator';
+ return roles.includes('Owner')?'Owner':roles.includes('Co-owner')?'Co-owner':roles.includes('Admin')?'Admin':roles.includes('Moderator')?'Moderator':'Editor';
 }
 
 async function requireAccountNotRestricted(userId:string){
@@ -687,6 +687,23 @@ export const claimPlatformOwner = signedInFn({
  }});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Ownership',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Owner role claim matched a configured owner email allowlist entry.',decisionNotes:'Owner bootstrap verified against configured server-side email allowlist.',reviewedBy:context.user.id}});
  return {owner:true};
+});
+
+export const claimPlatformCoOwner = signedInFn({
+ method:'POST',
+ description:'Claims the distinct protected Co-owner role only for the email configured in the co-owner secret',
+}).handler(async({context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ const configured=[process.env.ZITE_INKREALM_COOWNER_EMAIL,process.env.ZITE_INKREALM_COONWER_EMAIL].filter(Boolean).join(',');
+ const allowedEmails=[...new Set(configured.split(/[;,\\n\\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
+ const accountEmail=String(context.user.email??'').trim().toLowerCase();
+ if(!allowedEmails.length)throw new ZiteError('CONFLICT','Configure ZITE_INKREALM_COOWNER_EMAIL in INKREALM Read & Create workspace Secrets before claiming Co-owner access.');
+ if(!accountEmail||!allowedEmails.includes(accountEmail))throw new ZiteError('FORBIDDEN','This account email is not the configured INKREALM Co-owner email.');
+ if((await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Owner',active:true},limit:10})).records.length)throw new ZiteError('CONFLICT','The Platform Owner account cannot also claim the Co-owner role.');
+ const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true},limit:10});
+ if(!existing.records.length)await zite.platformRoles.create({record:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Co-owner access verified against the server-side configured co-owner email secret.'}});
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Co-owner role claim matched the configured co-owner email secret.',decisionNotes:'Distinct Co-owner role activated. Ownership transfer and Owner removal remain prohibited.',reviewedBy:context.user.id}});
+ return {coOwner:true};
 });
 
 export const getMyPlatformRole = signedInFn({
@@ -816,38 +833,36 @@ export const grantPlatformRole = signedInFn({
 }).validator(z.object({userId:z.string(),role:z.enum(['Admin','Moderator','Editor','Author','Reader']),notes:z.string().trim().min(3).max(1000)}))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
- const actor=await requirePlatformRole(context.user.id,['Owner','Admin']);
- if(actor==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner may appoint or remove Administrators');
+ const actor=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']); if(actor==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner or Co-owner may appoint or remove Administrators');
  const {records:targetRoles}=await zite.platformRoles.findAll({filters:{userId:data.userId,active:true},limit:20});
- if(targetRoles.some(r=>r.role==='Owner'))throw new ZiteError('FORBIDDEN','The protected Owner role cannot be changed through ordinary role assignment');
+ if(targetRoles.some(r=>r.role==='Owner'||r.role==='Co-owner'))throw new ZiteError('FORBIDDEN','Protected Owner and Co-owner roles cannot be changed through ordinary role assignment');
  if(actor==='Admin'&&targetRoles.some(r=>r.role==='Admin'))throw new ZiteError('FORBIDDEN','Administrators cannot modify another Administrator');
- await zite.platformRoles.bulkCreate({records:[{userId:data.userId,role:data.role,scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:data.notes}],matchOn:['userId','scope']});
+ if(!targetRoles.some(r=>r.role===data.role&&r.scope==='Platform'))await zite.platformRoles.create({record:{userId:data.userId,role:data.role,scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:data.notes}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:data.userId,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff role assignment changed.',decisionNotes:'Assigned '+data.role+'; '+data.notes,reviewedBy:context.user.id}});
  return {granted:true};
 });
 
 export const listOwnerStaffDirectory = signedInFn({method:'GET',description:'Lists registered platform accounts and staff roles ordered by protected hierarchy'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
- await requirePlatformRole(context.user.id,['Owner','Admin']);
- const [users,roles,profiles,storyRecords]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000}),zite.stories.findAll({limit:2000})]);
+ await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']); const [users,roles,profiles,storyRecords]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000}),zite.stories.findAll({limit:2000})]);
  const authorIds=new Set(storyRecords.records.map(st=>st.ownerUserId??'').filter(Boolean));
  const roleByUser=new Map<string,string[]>();for(const row of roles.records){const arr=roleByUser.get(row.userId??'')??[];arr.push(row.role??'Reader');roleByUser.set(row.userId??'',arr);}
  const profileByEmail=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
- const level=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Admin')?1:rs.includes('Moderator')?2:rs.includes('Editor')?3:rs.includes('Author')?4:5;
+ const level=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Co-owner')?1:rs.includes('Admin')?2:rs.includes('Moderator')?3:rs.includes('Editor')?4:rs.includes('Author')?5:6;
   return users.records.map(u=>{const assigned=roleByUser.get(u.id)??['Reader'];const email=(u.email??'').toLowerCase();const profileName=profileByEmail.get(email);const authName=[u.firstName,u.lastName].filter(Boolean).join(' ').trim();const rawName=String(u.name??'').trim();const safeAuthName=rawName&&rawName!==u.id&&!/^\\d+$/.test(rawName)?rawName:'';const name=profileName||authName||safeAuthName||email||'Unnamed account';const effectiveRoles=assigned.length===1&&assigned[0]==='Reader'&&authorIds.has(u.id)?['Author']:assigned;const department=effectiveRoles.includes('Owner')||effectiveRoles.includes('Admin')?'Platform Administration':effectiveRoles.includes('Moderator')?'Community Safety':effectiveRoles.includes('Editor')?'Editorial':effectiveRoles.includes('Author')?'Publishing':'Reader Community';return {id:u.id,email:u.email??'',name,roles:effectiveRoles,department,lastLogin:null,status:'Unknown'};}).sort((a,b)=>level(a.roles)-level(b.roles)||a.name.localeCompare(b.name))
 });
 
 export const revokePlatformRole = signedInFn({method:'POST',description:'Removes a platform role without touching protected ownership'}).validator(z.object({userId:z.string(),role:z.enum(['Admin','Moderator','Editor','Author','Reader']),notes:z.string().trim().min(3).max(1000)})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
- const actor=await requirePlatformRole(context.user.id,['Owner','Admin']);if(actor==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner may remove Administrators');
- const rows=await zite.platformRoles.findAll({filters:{userId:data.userId,active:true,role:data.role},limit:20});if(rows.records.some(r=>r.role==='Owner'))throw new ZiteError('FORBIDDEN','Owner role is immutable here');
+ const actor=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);if(actor==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner or Co-owner may remove Administrators');
+ const rows=await zite.platformRoles.findAll({filters:{userId:data.userId,active:true,role:data.role},limit:20});if(rows.records.some(r=>r.role==='Owner'||r.role==='Co-owner'))throw new ZiteError('FORBIDDEN','Owner and Co-owner roles are protected and immutable here');
  for(const row of rows.records)await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Revoked by '+context.user.id+': '+data.notes}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:data.userId,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff role revoked.',decisionNotes:'Revoked '+data.role+'; '+data.notes,reviewedBy:context.user.id}});return {revoked:true};
 });
 
 export const issueAccountEnforcement = signedInFn({method:'POST',description:'Issues a permission-bounded warning, suspension or ban and records an immutable audit entry'}).validator(z.object({targetUserId:z.string(),type:z.enum(['Warning','Suspension','Temporary Ban','Permanent Ban']),reason:z.string().trim().min(5).max(4000),category:z.string().trim().min(2).max(120),durationDays:z.number().int().min(1).max(3650).optional(),relatedCaseId:z.string().optional()})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
- const actor=await requirePlatformRole(context.user.id,['Owner','Admin','Moderator']);const target=await zite.platformRoles.findAll({filters:{userId:data.targetUserId,active:true},limit:20});const targetRoles=target.records.map(r=>r.role??'Reader');
+ const actor=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin','Moderator']);const target=await zite.platformRoles.findAll({filters:{userId:data.targetUserId,active:true},limit:20});const targetRoles=target.records.map(r=>r.role??'Reader');
  if(data.targetUserId===context.user.id)throw new ZiteError('FORBIDDEN','Staff cannot enforce restrictions on their own account');if(targetRoles.includes('Owner'))throw new ZiteError('FORBIDDEN','The Owner account is protected from staff enforcement');
  const targetRank=targetRoles.includes('Admin')?1:targetRoles.includes('Moderator')?2:targetRoles.includes('Editor')?3:targetRoles.includes('Author')?4:5;if(actor==='Moderator'&&targetRank<=2)throw new ZiteError('FORBIDDEN','Moderators cannot restrict administrators or other moderators');if(actor==='Admin'&&targetRank===1)throw new ZiteError('FORBIDDEN','Administrators cannot restrict other administrators');
  if(actor==='Moderator'&&data.type!=='Warning'&&data.type!=='Suspension')throw new ZiteError('FORBIDDEN','Moderators may warn or suspend for up to seven days; temporary and permanent bans require higher authority');if(data.type==='Permanent Ban'&&actor!=='Owner'&&actor!=='Admin')throw new ZiteError('FORBIDDEN','Only administrators or the Owner can issue permanent bans');const days=data.type==='Warning'||data.type==='Permanent Ban'?undefined:data.durationDays??7;if(actor==='Moderator'&&days&&days>7)throw new ZiteError('FORBIDDEN','Moderator restriction duration is limited to 7 days');if(actor==='Admin'&&days&&days>365)throw new ZiteError('FORBIDDEN','Administrator restriction duration is limited to 365 days');
@@ -1023,8 +1038,7 @@ export const createPlatformInvite = signedInFn({
 .handler(async ({data,context}) => {
  await requireAccountNotRestricted(context.user.id);
   if(['Admin','Moderator','Editor'].includes(data.role)){
-   const inviter=await requirePlatformRole(context.user.id,['Owner','Admin']);
-   if(inviter==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner can invite a new Administrator');
+   const inviter=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']); if(inviter==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner or Co-owner can invite a new Administrator');
   }
   const email = data.email.trim().toLowerCase();
   const {records:pending} = await platformInvitations.findAll({filters:{invitedByUserId:context.user.id,inviteStatus:'Pending'},limit:100});
@@ -1096,8 +1110,7 @@ export const acceptPlatformInvite = signedInFn({
   const {records:roles}=await zite.platformRoles.findAll({filters:{userId:context.user.id,scope:'Platform',active:true},limit:20});
   if(!roles.some(r=>r.role===invite.inviteRole)){
     const invitedRole=['Admin','Moderator','Editor','Author','Reader'].includes(invite.inviteRole??'')?invite.inviteRole:'Reader';
-    if(invitedRole==='Admin')await requirePlatformRole(invite.invitedByUserId??'', ['Owner']);
-    else if(['Moderator','Editor'].includes(invitedRole??''))await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Admin']);
+    if(invitedRole==='Admin')await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner']); else if(['Moderator','Editor'].includes(invitedRole??''))await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner','Admin']);
     await zite.platformRoles.create({record:{userId:context.user.id,role:invitedRole,scope:'Platform',active:true,grantedByUserId:invite.invitedByUserId,grantNotes:'Accepted verified single-use platform invitation.'}});
   }
   await platformInvitations.update({id:invite.id,record:{inviteStatus:'Accepted',acceptedUserId:context.user.id}});
@@ -1808,7 +1821,7 @@ export const listMyAnnouncements = signedInFn({method:'GET',description:'Lists I
 export const createPlatformAnnouncement = signedInFn({method:'POST',description:'Creates a real INKREALM announcement visible to its selected audience'}).validator(z.object({title:z.string().trim().min(3).max(180),body:z.string().trim().min(5).max(10000),audience:z.enum(['Everyone','Authors','Staff']),publishNow:z.boolean().default(true),expiresAt:z.string().datetime().optional()})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Admin']);const record=await zite.platformAnnouncements.create({record:{announcementTitle:data.title,announcementBody:data.body,audience:data.audience,status:data.publishNow?'Published':'Draft',publishedAt:data.publishNow?new Date().toISOString():null,expiresAt:data.expiresAt??null,createdByUserId:context.user.id}});
- let notified=0,emailSent=0;const warnings:string[]=[];if(data.publishNow){const [users,roles,stories]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.stories.findAll({limit:2000})]);const staffIds=new Set(roles.records.filter(r=>['Owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>r.userId??''));const authorIds=new Set([...roles.records.filter(r=>r.role==='Author').map(r=>r.userId??''),...stories.records.map(r=>r.ownerUserId??'')]);const recipients=users.records.filter(u=>data.audience==='Everyone'||data.audience==='Staff'&&staffIds.has(u.id)||data.audience==='Authors'&&authorIds.has(u.id));for(const recipient of recipients){try{await zite.platformNotifications.create({record:{notificationTitle:data.title,notificationMessage:data.body,recipientUserId:recipient.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});notified++;}catch(e){warnings.push('In-app notification failed for '+recipient.id);}if(recipient.email){try{const sent=await Email.send({to:recipient.email,subject:data.title,lang:'en',html:'<h1>'+escapeInviteHtml(data.title)+'</h1><p>'+escapeInviteHtml(data.body).replace(/\n/g,'<br/>')+'</p><p>INKREALM platform announcement</p>'});if(sent.success)emailSent++;else warnings.push('Email delivery not confirmed for '+recipient.email);}catch{warnings.push('Email delivery failed for '+recipient.email);}}}}
+ let notified=0,emailSent=0;const warnings:string[]=[];if(data.publishNow){const [users,roles,stories]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.stories.findAll({limit:2000})]);const staffIds=new Set(roles.records.filter(r=>['Owner','Co-owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>r.userId??''));const authorIds=new Set([...roles.records.filter(r=>r.role==='Author').map(r=>r.userId??''),...stories.records.map(r=>r.ownerUserId??'')]);const recipients=users.records.filter(u=>data.audience==='Everyone'||data.audience==='Staff'&&staffIds.has(u.id)||data.audience==='Authors'&&authorIds.has(u.id));for(const recipient of recipients){try{await zite.platformNotifications.create({record:{notificationTitle:data.title,notificationMessage:data.body,recipientUserId:recipient.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});notified++;}catch(e){warnings.push('In-app notification failed for '+recipient.id);}if(recipient.email){try{const sent=await Email.send({to:recipient.email,subject:data.title,lang:'en',html:'<h1>'+escapeInviteHtml(data.title)+'</h1><p>'+escapeInviteHtml(data.body).replace(/\n/g,'<br/>')+'</p><p>INKREALM platform announcement</p>'});if(sent.success)emailSent++;else warnings.push('Email delivery not confirmed for '+recipient.email);}catch{warnings.push('Email delivery failed for '+recipient.email);}}}}
  await zite.moderationAndAudit.create({record:{targetType:'Platform Announcement',targetId:record.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff created platform announcement.',decisionNotes:data.title+'; audience '+data.audience+'; in-app notifications '+notified+'; email sent '+emailSent,reviewedBy:context.user.id}});return {created:true,id:record.id,notified,emailSent,warnings};
 });
 
@@ -1984,7 +1997,7 @@ export const listStaffHierarchy = signedInFn({method:'GET',description:'Returns 
  await requirePlatformRole(context.user.id,['Owner','Admin','Moderator','Editor']);
  const [users,roles,profiles]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000})]);
  const names=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
- const level=(role:string)=>({Owner:0,Admin:1,Moderator:2,Editor:3}[role]??9);
+ const level=(role:string)=>({Owner:0,'Co-owner':1,Admin:2,Moderator:3,Editor:4}[role]??9);
  return roles.records.filter(r=>['Owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>{const u=users.records.find(x=>x.id===r.userId);const email=u?.email??'';const raw=String(u?.name??'').trim();return {userId:r.userId??'',name:names.get(email.toLowerCase())||[u?.firstName,u?.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u?.id&&!/^\d+$/.test(raw)?raw:'Staff member'),email,role:r.role??'Staff'};}).sort((a,b)=>level(a.role)-level(b.role)||a.name.localeCompare(b.name));
 });
 
@@ -1996,9 +2009,9 @@ export const listStaffEnforcementTargets = signedInFn({method:'GET',description:
  const [users,roles,restrictions,profiles]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.accountEnforcement.findAll({filters:{status:'Active'},limit:2000}),zite.readerProfiles.findAll({limit:2000})]);
  const names=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
  const roleMap=new Map<string,string[]>();for(const r of roles.records){const list=roleMap.get(r.userId??'')??[];list.push(r.role??'Reader');roleMap.set(r.userId??'',list);}
- const rank=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Admin')?1:rs.includes('Moderator')?2:rs.includes('Editor')?3:rs.includes('Author')?4:5;
+ const rank=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Co-owner')?1:rs.includes('Admin')?2:rs.includes('Moderator')?3:rs.includes('Editor')?4:rs.includes('Author')?5:6;
  const now=Date.now();
- return users.records.map(u=>{const rs=roleMap.get(u.id)??['Reader'];const highest=Math.min(...rs.map(x=>rank([x])));const allowed=actor==='Owner'?highest>0:actor==='Admin'?highest>1:highest>2;const active=restrictions.records.filter(x=>x.targetUserId===u.id&&['Suspension','Temporary Ban','Permanent Ban'].includes(x.enforcementType??'')&&(x.enforcementType==='Permanent Ban'||!x.expiresAt||new Date(x.expiresAt).getTime()>now)).sort((a,b)=>new Date(b.startedAt??0).getTime()-new Date(a.startedAt??0).getTime())[0];const raw=String(u.name??'').trim();return {id:u.id,name:names.get((u.email??'').toLowerCase())||[u.firstName,u.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u.id&&!/^\d+$/.test(raw)?raw:'Account'),email:u.email??'',roles:rs,canAct:allowed&&u.id!==context.user.id,restriction:active?{type:active.enforcementType??'',expiresAt:active.expiresAt??'',status:active.status??''}:null};}).filter(u=>u.canAct).sort((a,b)=>Math.min(...a.roles.map(x=>rank([x])))-Math.min(...b.roles.map(x=>rank([x])))||a.name.localeCompare(b.name));
+ return users.records.map(u=>{const rs=roleMap.get(u.id)??['Reader'];const highest=Math.min(...rs.map(x=>rank([x])));const allowed=actor==='Owner'||actor==='Co-owner'?highest>0:actor==='Admin'?highest>2:highest>3;const active=restrictions.records.filter(x=>x.targetUserId===u.id&&['Suspension','Temporary Ban','Permanent Ban'].includes(x.enforcementType??'')&&(x.enforcementType==='Permanent Ban'||!x.expiresAt||new Date(x.expiresAt).getTime()>now)).sort((a,b)=>new Date(b.startedAt??0).getTime()-new Date(a.startedAt??0).getTime())[0];const raw=String(u.name??'').trim();return {id:u.id,name:names.get((u.email??'').toLowerCase())||[u.firstName,u.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u.id&&!/^\d+$/.test(raw)?raw:'Account'),email:u.email??'',roles:rs,canAct:allowed&&u.id!==context.user.id,restriction:active?{type:active.enforcementType??'',expiresAt:active.expiresAt??'',status:active.status??''}:null};}).filter(u=>u.canAct).sort((a,b)=>Math.min(...a.roles.map(x=>rank([x])))-Math.min(...b.roles.map(x=>rank([x])))||a.name.localeCompare(b.name));
 });
 
 export const getEnforcementDashboardStats = signedInFn({method:'GET',description:'Calculates enforcement and appeal dashboard totals from live database records'}).handler(async({context})=>{
@@ -2029,8 +2042,7 @@ export const listOwnerEnforcementHistory = signedInFn({method:'GET',description:
 
 export const listOwnerAuditLog = signedInFn({method:'GET',description:'Lists the protected administrative audit history for the Platform Owner'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
- const role=await requirePlatformRole(context.user.id,['Owner']);
- if(role!=='Owner')throw new ZiteError('FORBIDDEN','Only the Platform Owner may review the complete administrative audit log');
+ const role=await requirePlatformRole(context.user.id,['Owner','Co-owner']); if(!['Owner','Co-owner'].includes(role))throw new ZiteError('FORBIDDEN','Only the Platform Owner or Co-owner may review the complete administrative audit log');
  const {records}=await zite.moderationAndAudit.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:2000});
  return records.map(r=>({id:r.id,targetType:r.targetType??'',targetId:r.targetId??'',caseType:r.caseType??'',status:r.caseStatus??'',reason:r.reasonAndEvidence??'',decision:r.decisionNotes??'',actor:r.reviewedBy??'',timestamp:r.createdAt??''}));
 });
