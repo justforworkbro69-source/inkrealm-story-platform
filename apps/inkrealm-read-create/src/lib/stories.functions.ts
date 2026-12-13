@@ -1084,7 +1084,10 @@ export const revokePlatformInvite = signedInFn({
 }).validator(z.object({inviteId:z.string()}))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
-  const invite=await platformInvitations.findOne({id:data.inviteId});\n  if(!invite)throw new ZiteError('NOT_FOUND','Invitation not found');\n  const actorRows=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});const elevated=actorRows.records.some(r=>['Owner','Co-owner'].includes(r.role??''));if(invite.invitedByUserId!==context.user.id&&!elevated)throw new ZiteError('FORBIDDEN','Only the inviter, Owner or Co-owner can revoke this invitation.');\n  if(invite.inviteStatus!=='Pending')throw new ZiteError('CONFLICT','Only pending invitations can be revoked');
+  const invite=await platformInvitations.findOne({id:data.inviteId});
+  if(!invite)throw new ZiteError('NOT_FOUND','Invitation not found');
+  const actorRows=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});const elevated=actorRows.records.some(r=>['Owner','Co-owner'].includes(r.role??''));if(invite.invitedByUserId!==context.user.id&&!elevated)throw new ZiteError('FORBIDDEN','Only the inviter, Owner or Co-owner can revoke this invitation.');
+  if(invite.inviteStatus!=='Pending')throw new ZiteError('CONFLICT','Only pending invitations can be revoked');
   await platformInvitations.update({id:invite.id,record:{inviteStatus:'Revoked'}});
   await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Pending staff invitation revoked for '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Invitation role '+String(invite.inviteRole??'Reader')+'; revoked by '+context.user.id+'.',reviewedBy:context.user.id}});
   return {revoked:true};
