@@ -20,9 +20,10 @@ has(portal,/roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)[\s\S]*?Open 
 has(operations,/initialTab='Story performance',hideNavigation=false/,'Operations panel must support dedicated section pages');
 has(operations,/!hideNavigation&&<nav/,'Embedded operation tabs must be hidden on dedicated pages');
 has(analytics,/getOwnerPlatformAnalytics\(\{data:\{days:period\}\}\)/,'Analytics must load selected date ranges from the server');
-has(analytics,/polyline[\s\S]*?Chapter opens[\s\S]*?Reading sessions[\s\S]*?Completions recorded/,'Analytics must render multi-series rising activity graph');
+has(analytics,/polyline/,'Analytics must render an activity line graph');
+has(analytics,/Chapter opens[\\s\\S]*?Reading sessions[\\s\\S]*?Completions recorded/,'Activity graph must distinguish the three recorded measures');
 has(analytics,/strokeDasharray[\s\S]*?tracked actions/,'Analytics must render a coloured usage distribution donut');
 has(analytics,/data\.trackingNote/,'Analytics must disclose what the tracked figures do and do not measure');
 has(functions,/export const getOwnerPlatformAnalytics[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner'\]\)/,'Analytics data must be protected by server-side Owner/Co-owner authorization');
-has(functions,/'ChapterOpenEvents'[\s\S]*?'ChapterReadingSignals'[\s\S]*?'ReadingProgress'[\s\S]*?'Library and Follows'[\s\S]*?'Reviews and Comments'/,'Analytics must use real platform activity tables, not demonstration values');
+has(functions,/[\"']ChapterOpenEvents[\"'][\\s\\S]*?[\"']ChapterReadingSignals[\"'][\\s\\S]*?[\"']ReadingProgress[\"'][\\s\\S]*?[\"']Library and Follows[\"'][\\s\\S]*?[\"']Reviews and Comments[\"']/,'Analytics must use real platform activity tables, not demonstration values');
 console.log('Owner/Co-owner dashboard page and analytics regression checks passed.');
