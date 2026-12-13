@@ -27,7 +27,9 @@ function SnakeChart({series}:{series:Analytics['series']}) {
 }
 
 function pieSlice(start:number,end:number,radius:number){
- const cx=95,cy=95,point=(angle:number)=>({x:cx+radius*Math.cos(angle),y:cy+radius*Math.sin(angle)});
+ const cx=95,cy=95;
+ if(end-start>=Math.PI*2-0.0001)return 'M '+cx+' '+(cy-radius)+' A '+radius+' '+radius+' 0 1 1 '+cx+' '+(cy+radius)+' A '+radius+' '+radius+' 0 1 1 '+cx+' '+(cy-radius)+' Z';
+ const point=(angle:number)=>({x:cx+radius*Math.cos(angle),y:cy+radius*Math.sin(angle)});
  const a=point(start),b=point(end),large=end-start>Math.PI?1:0;
  return 'M '+cx+' '+cy+' L '+a.x+' '+a.y+' A '+radius+' '+radius+' 0 '+large+' 1 '+b.x+' '+b.y+' Z';
 }
