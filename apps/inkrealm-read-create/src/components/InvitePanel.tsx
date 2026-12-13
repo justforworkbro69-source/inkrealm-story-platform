@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loginWithRedirect } from 'zitejs/auth';
-import { createPlatformInvite, listMyPlatformInvites, revokePlatformInvite, deletePlatformInvite, acceptPlatformInvite, resendPlatformInvite } from '../lib/stories.functions';
+import { createPlatformInvite, listMyPlatformInvites, revokePlatformInvite, deletePlatformInvite, acceptPlatformInvite, resendPlatformInvite, getMyPlatformRole } from '../lib/stories.functions';
 
 type Invite = Awaited<ReturnType<typeof listMyPlatformInvites>>[number];
 
@@ -9,13 +9,14 @@ export default function InvitePanel({user}:{user:any}) {
   const [role,setRole]=useState<'Reader'|'Author'|'Moderator'|'Editor'|'Admin'>('Reader');
   const [purpose,setPurpose]=useState<'Join INKREALM'|'Collaborate on a story'|'Try INKREALM'>('Join INKREALM');
   const [rows,setRows]=useState<Invite[]>([]);
+  const [platformRoles,setPlatformRoles]=useState<string[]>([]);
   const [token,setToken]=useState('');
   const [link,setLink]=useState('');
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [warnings,setWarnings]=useState<string[]>([]);
   const [accepted,setAccepted]=useState(false);
-  const refresh=async()=>{if(user)setRows(await listMyPlatformInvites());};
+  const refresh=async()=>{if(user){const [invites,roles]=await Promise.all([listMyPlatformInvites(),getMyPlatformRole()]);setRows(invites);setPlatformRoles(roles);}};
   useEffect(()=>{void refresh().catch(e=>setMessage(e instanceof Error?e.message:'Unable to load invites'));},[user]);
   useEffect(()=>{if(typeof window!=='undefined')setToken(new URLSearchParams(window.location.search).get('invite')??'');},[]);
   const create=async(e:React.FormEvent)=>{
@@ -44,7 +45,7 @@ export default function InvitePanel({user}:{user:any}) {
     <h1 className="mt-1 text-3xl font-black">{token?'Accept your INKREALM invitation':'Invite readers and authors'}</h1>
     {token?<div className="mt-5 rounded-2xl border border-[#39324f] bg-[#19172a] p-5"><p className="text-sm leading-6">This is a private, single-use invitation. Sign in with the same email address that received the invite, then accept to add your account to INKREALM.</p><button disabled={busy} onClick={accept} className="mt-4 rounded-xl bg-[#5D3FD3] px-5 py-3 font-extrabold text-white disabled:opacity-50">{busy?'Checking…':'Accept Invitation'}</button></div>:<form onSubmit={create} className="mt-5 grid gap-3 rounded-2xl border border-[#39324f] bg-[#19172a] p-4 md:grid-cols-[minmax(0,1fr)_170px_auto] md:items-end">
       <div><label className="mb-1 block text-sm font-extrabold">Recipient email</label><input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="reader@example.com" className="w-full rounded-xl border border-[#49415f] bg-[#0d0e16] p-3 text-[#f0eef8] placeholder:text-[#858197]"/></div>
-      <div><label className="mb-1 block text-sm font-extrabold">Invite as</label><select value={role} onChange={e=>setRole(e.target.value as typeof role)} className="w-full rounded-xl border border-[#49415f] bg-[#0d0e16] p-3 text-[#f0eef8]"><option value="Reader">Reader</option><option value="Author">Author</option><option value="Editor">Editor (staff)</option><option value="Moderator">Moderator (staff)</option><option value="Admin">Administrator (Owner / Co-owner invitation only)</option></select></div>
+      <div><label className="mb-1 block text-sm font-extrabold">Invite as</label><select value={role} onChange={e=>setRole(e.target.value as typeof role)} className="w-full rounded-xl border border-[#49415f] bg-[#0d0e16] p-3 text-[#f0eef8]"><option value="Reader">Reader</option><option value="Author">Author</option>{(platformRoles.includes('Owner')||platformRoles.includes('Co-owner')||platformRoles.includes('Admin'))&&<><option value="Editor">Editor (staff)</option><option value="Moderator">Moderator (staff)</option></>}{(platformRoles.includes('Owner')||platformRoles.includes('Co-owner'))&&<option value="Admin">Administrator (Owner / Co-owner invitation only)</option>}</select></div>
       <div><label className="mb-1 block text-sm font-extrabold">Invitation type</label><select value={purpose} onChange={e=>setPurpose(e.target.value as typeof purpose)} className="w-full rounded-xl border border-[#49415f] bg-[#0d0e16] p-3 text-[#f0eef8]"><option>Join INKREALM</option><option>Collaborate on a story</option><option>Try INKREALM</option></select></div>
       <button disabled={busy||!email.trim()} className="rounded-xl bg-[#5D3FD3] px-5 py-3 font-extrabold text-white disabled:opacity-50">{busy?'Creating…':'Send Invite'}</button>
     </form>}
