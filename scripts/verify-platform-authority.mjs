@@ -58,6 +58,7 @@ has(home, /\['Owner','Co-owner','Admin','Moderator'\]\.includes\(x\)/, 'Co-owner
 has(home, /\['Owner','Co-owner','Admin'\]\.includes\(x\)/, 'Co-owner must receive the shared dashboard metrics');
 has(operations, /<InvitePanel user=\{user\}/, 'Staff administration must use the same invitation workflow');
 has(invitePanel, /getMyPlatformRole[\s\S]*?platformRoles\.includes\('Admin'\)[\s\S]*?platformRoles\.includes\('Co-owner'\)/, 'Invitation role choices must reflect the signed-in member permissions');
+has(invitePanel, /row\.status==='Pending'\|\|row\.status==='Expired'/, 'Expired invitations must remain revocable from the UI');
 
 console.log('INKREALM platform-authority regression checks passed.');
 console.log('Coverage: Owner/Co-owner registry, role hierarchy, direct server guards, invitation lifecycle, shared dashboard and global invite entry point.');
