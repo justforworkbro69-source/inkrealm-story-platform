@@ -15,7 +15,7 @@ function SnakeChart({series}:{series:Analytics['series']}) {
   <div className="mb-4 flex flex-wrap gap-4">{lines.map(l=><span key={l.key} className="inline-flex items-center gap-2 text-xs text-[#c9c4df]"><i className="h-2.5 w-2.5 rounded-full" style={{background:l.color}}/>{l.label}</span>)}</div>
   <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Platform engagement over time" className="min-w-[680px] w-full">
    {[0,1,2,3,4].map(n=><g key={n}><line x1={pad} x2={width-pad} y1={pad+n*(height-pad*2)/4} y2={pad+n*(height-pad*2)/4} stroke="#302b4c" strokeDasharray="4 7"/><text x="4" y={pad+n*(height-pad*2)/4+4} fill="#8885a3" fontSize="11">{Math.round(max*(4-n)/4)}</text></g>)}
-   {lines.map(l=><g key={l.key}><polyline points={series.map((v,i)=>x(i)+','+y(v[l.key])).join(' ')} fill="none" stroke={l.color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>{series.map((v,i)=><circle key={v.day} cx={x(i)} cy={y(v[l.key])} r="4" fill={l.color} stroke="#101027" strokeWidth="2"/>)}</g>)}
+   {lines.map(l=><g key={l.key}><polyline points={series.map((v,i)=>x(i)+','+y(v[l.key])).join(' ')} fill="none" stroke={l.color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>{series.map((v,i)=><circle key={v.day} cx={x(i)} cy={y(v[l.key])} r="5" fill={l.color} stroke="#101027" strokeWidth="2"><title>{v.day} · {l.label}: {v[l.key].toLocaleString()}</title></circle>)}</g>)}
    {series.filter((_,i)=>i===0||i===series.length-1||i%Math.max(1,Math.floor(series.length/6))===0).map(v=>{const i=series.indexOf(v);return <text key={v.day} x={x(i)} y={height-8} textAnchor="middle" fill="#9b96b5" fontSize="11">{new Date(v.day+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text>;})}
   </svg>
   <p className="mt-2 text-xs text-[#85819e]">The rising multi-colour lines show daily recorded activity for the selected period.</p>
@@ -30,7 +30,7 @@ function UsageDonut({usage}:{usage:Analytics['usage']}) {
   <div className="relative mx-auto h-[190px] w-[190px]">
    <svg viewBox="0 0 190 190" className="h-full w-full -rotate-90" role="img" aria-label="Distribution of recorded platform activity">
     <circle cx="95" cy="95" r={radius} fill="none" stroke="#25213b" strokeWidth="25"/>
-    {usage.map((item,i)=>{const length=total?item.value/total*circumference:0;const dash=`${length} ${circumference-length}`;const current=offset;offset+=length;return <circle key={item.label} cx="95" cy="95" r={radius} fill="none" stroke={item.color} strokeWidth="25" strokeDasharray={dash} strokeDashoffset={-current}/>;})}
+    {usage.map((item,i)=>{const length=total?item.value/total*circumference:0;const dash=`${length} ${circumference-length}`;const current=offset;offset+=length;return <circle key={item.label} cx="95" cy="95" r={radius} fill="none" stroke={item.color} strokeWidth="25" strokeDasharray={dash} strokeDashoffset={-current}><title>{item.label}: {item.value.toLocaleString()} ({total?((item.value/total)*100).toFixed(1):'0.0'}%)</title></circle>;})}
    </svg>
    <div className="absolute inset-0 flex flex-col items-center justify-center"><strong className="text-3xl font-black text-white">{total.toLocaleString()}</strong><span className="text-[10px] uppercase tracking-widest text-[#a5a0bf]">tracked actions</span></div>
   </div>
