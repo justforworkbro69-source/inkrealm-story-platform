@@ -95,7 +95,7 @@ export type StoriesRecordType = {
   synopsis?: string;
   coverImage?: ZiteAttachment[];
   genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[];
-  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | string)[];
+  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | string)[];
   storyStatus?: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string;
   publicationType?: "Ongoing" | "Completed" | "Hiatus" | string;
   /** "Rating". Max rating: 5 */
@@ -127,7 +127,7 @@ export type StoriesRecordInput = {
   synopsis: string | null;
   coverImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
   genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[] | null;
-  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | string)[] | null;
+  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | string)[] | null;
   storyStatus: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string | null;
   publicationType: "Ongoing" | "Completed" | "Hiatus" | string | null;
   rating: string | number | null;

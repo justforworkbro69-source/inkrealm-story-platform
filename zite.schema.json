@@ -137,6 +137,11 @@
                   "value": "irMA",
                   "label": "Fast Pace",
                   "color": "yellow"
+                },
+                {
+                  "value": "8gwB",
+                  "label": "antihero",
+                  "color": "green"
                 }
               ],
               "disableColors": false
