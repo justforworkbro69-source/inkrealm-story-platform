@@ -7,7 +7,7 @@ const help = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
 const admin = read('apps/inkrealm-read-create/src/routes/admin.tsx');
 const administrator = read('apps/inkrealm-read-create/src/routes/administrator.tsx');
 const operations = read('apps/inkrealm-read-create/src/components/OwnerOperationsPanel.tsx');
-const invites = read('apps/inkrealm-read-create/src/components/InvitePanel.tsx');
+const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.tsx');
 const home = read('apps/inkrealm-read-create/src/routes/index.tsx');
 const policy = read('apps/inkrealm-read-create/src/components/PolicyManagementPanel.tsx');
 
@@ -48,6 +48,7 @@ has(operations, /accessRole!=='Admin'\|\|r!=='Admin'/, 'Admin UI must not offer 
 has(home, /get\('invite'\)\s*\?\s*'invites'/, 'Public invite links must open the invitation acceptance page');
 has(home, /page==='invites'\s*\?\s*<InvitePanel user=\{user\}/, 'The global platform invitation page must render the shared invitation panel');
 has(operations, /<InvitePanel user=\{user\}/, 'Staff administration must use the same invitation workflow');
+has(invitePanel, /getMyPlatformRole[\s\S]*?platformRoles\.includes\('Admin'\)[\s\S]*?platformRoles\.includes\('Co-owner'\)/, 'Invitation role choices must reflect the signed-in member permissions');
 
 console.log('INKREALM platform-authority regression checks passed.');
 console.log('Coverage: Owner/Co-owner registry, role hierarchy, direct server guards, invitation lifecycle, shared dashboard and global invite entry point.');
