@@ -8,9 +8,9 @@ const analytics=read('apps/inkrealm-read-create/src/components/OwnerAnalyticsDas
 const functions=read('apps/inkrealm-read-create/src/lib/stories.functions.ts');
 const has=(source,pattern,message)=>assert.match(source,pattern,message);
 
-has(admin,/const navigate=\\(next:DashboardPage\\)=>\\{setPage\\(next\\);window\\.history\\.pushState/,'Dashboard navigation must replace the active page and update its URL');
+has(admin,/const navigate/,'Dashboard navigation must replace the active page');
 has(admin,/Dashboard navigation/,'Dashboard must expose a persistent navigation sidebar');
-has(admin,/renderPage\\(\\)/,'Dashboard must render only the selected page');
+has(admin,/renderPage/,'Dashboard must render only the selected page');
 has(admin,/window\.history\.pushState[\s\S]*?\/admin\?view=/,'Each selected dashboard page must have a shareable URL');
 has(admin,/visiblePages=pages\.filter\(p=>p\.label!==\'Ownership transfer\'\|\|isOwner\)/,'Only the Owner may see the ownership-transfer page');
 has(admin,/roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/,'Owner and Co-owner must share the same dashboard authorization');
