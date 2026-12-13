@@ -3,10 +3,13 @@
   "accessMode": "external",
   "envVars": {
     "ZITE_INKREALM_COONWER_EMAIL": {
-      "description": "COfounder and cowoner of the platform"
+      "description": "Legacy misspelled Co-owner secret name retained for compatibility"
     },
     "ZITE_INKREALM_OWNER_EMAIL": {
       "description": "INKREALM owner email for secure admin role verification"
+    },
+    "ZITE_INKREALM_COOWNER_EMAIL": {
+      "description": "Configured INKREALM Co-owner sign-in email"
     }
   },
   "integrationSettings": {

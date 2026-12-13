@@ -1538,6 +1538,11 @@
                   "color": "purple"
                 },
                 {
+                  "value": "c0wN",
+                  "label": "Co-owner",
+                  "color": "yellow"
+                },
+                {
                   "value": "m7Ja",
                   "label": "Admin",
                   "color": "orange"
