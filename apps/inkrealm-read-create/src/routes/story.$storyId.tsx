@@ -24,27 +24,27 @@ export const Route = createFileRoute('/story/$storyId')({
 
 function PublicStoryPage() {
   const { story, chapters } = Route.useLoaderData();
-  return <main className="min-h-screen bg-[#100e22] px-4 py-8 text-[#f8f0ff]">
+  return <main className="min-h-screen bg-background px-4 py-8 text-foreground">
     <div className="mx-auto max-w-5xl">
-      <Link to="/" className="text-sm font-bold text-[#e8c879]">← INKREALM home</Link>
-      <section className="mt-5 grid gap-6 rounded-2xl border border-[#49356f] bg-[#17132e] p-5 md:grid-cols-[210px_1fr] md:p-8">
-        <div className="mx-auto aspect-[2/3] w-full max-w-[210px] overflow-hidden rounded-xl bg-[#0d0b1c]">
-          {story.cover ? <img src={story.cover} alt={story.title + ' cover'} className="h-full w-full object-contain"/> : <div className="grid h-full place-items-center p-4 text-center font-serif text-xl">{story.title}</div>}
+      <Link to="/" className="text-sm font-bold text-primary hover:underline">← INKREALM home</Link>
+      <section className="mt-5 grid gap-6 rounded-2xl border border-border bg-card p-5 shadow-sm md:grid-cols-[210px_1fr] md:p-8">
+        <div className="mx-auto aspect-[2/3] w-full max-w-[210px] overflow-hidden rounded-xl border border-border bg-muted">
+          {story.cover ? <img src={story.cover} alt={story.title + ' cover'} className="h-full w-full object-contain"/> : <div className="grid h-full place-items-center p-4 text-center font-serif text-xl text-card-foreground">{story.title}</div>}
         </div>
         <div>
-          <div className="flex flex-wrap gap-2">{story.genres.map(g=><span key={g} className="rounded-full bg-[#302451] px-3 py-1 text-xs font-bold text-[#e8dcff]">{g}</span>)}</div>
+          <div className="flex flex-wrap gap-2">{story.genres.map(g=><span key={g} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">{g}</span>)}</div>
           <h1 className="mt-3 text-3xl font-black">{story.title}</h1>
-          <p className="mt-2 text-sm text-[#b9adcf]">By {story.author} {story.authorId ? <Link to="/author/$authorId" params={{authorId:story.authorId}} className="ml-2 font-bold text-[#e8c879]">View author profile →</Link> : null}</p>
-          <p className="mt-3 text-xs font-bold text-[#e8c879]">{story.audienceRating} · {story.language} · {story.status}</p>
-          {story.contentWarnings.length>0&&<p className="mt-2 text-xs text-[#d8bf76]">Content notices: {story.contentWarnings.join(', ')}</p>}
-          <p className="mt-5 whitespace-pre-wrap leading-7 text-[#e6def2]">{story.synopsis || 'A new story waiting to be explored.'}</p>
-          <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold"><span>★ {Number(story.rating).toFixed(1)}</span><span>{story.chapterCount} chapters</span><span>{Number(story.opens).toLocaleString()} recorded opens</span></div>
-          {story.aiAssisted&&<p className="mt-3 text-xs text-[#b9adcf]">AI-assisted writing disclosed by the author{story.aiDisclosure ? ': ' + story.aiDisclosure : ''}</p>}
+          <p className="mt-2 text-sm text-muted-foreground">By {story.author} {story.authorId ? <Link to="/author/$authorId" params={{authorId:story.authorId}} className="ml-2 font-bold text-primary hover:underline">View author profile →</Link> : null}</p>
+          <p className="mt-3 text-xs font-bold text-[var(--brand-accent)]">{story.audienceRating} · {story.language} · {story.status}</p>
+          {story.contentWarnings.length>0&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Content notices: {story.contentWarnings.join(', ')}</p>}
+          <p className="mt-5 whitespace-pre-wrap leading-7 text-card-foreground">{story.synopsis || 'A new story waiting to be explored.'}</p>
+          <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold text-muted-foreground"><span>★ {Number(story.rating).toFixed(1)}</span><span>{story.chapterCount} chapters</span><span>{Number(story.opens).toLocaleString()} recorded opens</span></div>
+          {story.aiAssisted&&<p className="mt-3 text-xs text-muted-foreground">AI-assisted writing disclosed by the author{story.aiDisclosure ? ': ' + story.aiDisclosure : ''}</p>}
         </div>
       </section>
-      <section className="mt-7 rounded-2xl border border-[#49356f] bg-[#17132e] p-5 md:p-7">
+      <section className="mt-7 rounded-2xl border border-border bg-card p-5 shadow-sm md:p-7">
         <h2 className="text-xl font-black">Published Chapters</h2>
-        {chapters.length ? <ol className="mt-4 divide-y divide-[#49356f]">{chapters.map(ch=><li key={ch.id}><Link to="/chapter/$chapterId" params={{chapterId:ch.id}} className="flex items-center justify-between gap-3 py-4 hover:text-[#f5d986]"><span><span className="block font-bold">Chapter {ch.number}: {ch.title}</span>{ch.volumeTitle&&<span className="mt-1 block text-xs text-[#b9adcf]">{ch.volumeTitle}</span>}</span><span aria-hidden>→</span></Link></li>)}</ol> : <p className="mt-3 text-sm text-[#b9adcf]">No published chapters are available yet.</p>}
+        {chapters.length ? <ol className="mt-4 divide-y divide-border">{chapters.map(ch=><li key={ch.id}><Link to="/chapter/$chapterId" params={{chapterId:ch.id}} className="flex items-center justify-between gap-3 py-4 text-card-foreground transition-colors hover:text-primary"><span><span className="block font-bold">Chapter {ch.number}: {ch.title}</span>{ch.volumeTitle&&<span className="mt-1 block text-xs text-muted-foreground">{ch.volumeTitle}</span>}</span><span aria-hidden className="text-primary">→</span></Link></li>)}</ol> : <p className="mt-3 text-sm text-muted-foreground">No published chapters are available yet.</p>}
       </section>
     </div>
   </main>;
