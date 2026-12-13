@@ -1,0 +1,26 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const route=read('apps/inkrealm-writer-s-studio/src/routes/novel.$storyId.tsx');
+const functions=read('apps/inkrealm-writer-s-studio/src/lib/studio.functions.ts');
+const has=(source,pattern,message)=>assert.match(source,pattern,message);
+
+has(route,/inkrealm-studio-recovery:[\s\S]*?localStorage\.getItem/,'Writer Studio must read a recovery copy after loading a chapter');
+has(route,/localStorage\.setItem[\s\S]*?preNote[\s\S]*?postNote[\s\S]*?pollQuestion/,'Recovery must retain the complete editable chapter state, not only title and body');
+has(route,/window\.addEventListener\('online'/,'Autosave must retry when the connection returns');
+has(route,/window\.addEventListener\('beforeunload'/,'Warn before leaving with unsaved edits');
+has(route,/Retry save/,'Expose a manual retry after an autosave failure');
+has(route,/swapStudioChapterOrder\(\{data:\{firstChapterId:rows\[i\]\.id,secondChapterId:rows\[j\]\.id\}\}\)/,'Chapter reorder must use one server-side swap instead of racing parallel updates');
+has(functions,/export const swapStudioChapterOrder[\s\S]*?first\.storyId!==second\.storyId[\s\S]*?temporary[\s\S]*?chapterNumber:b/,'Server must validate same-story ownership and safely swap chapter positions');
+has(functions,/export const restoreStudioChapter[\s\S]*?const conflict=active\.some[\s\S]*?chapterNumber:nextNumber/,'Restoring a chapter must avoid duplicate chapter numbers');
+has(route,/Each imported text or Markdown file must be 2 MB or smaller/,'Text imports must enforce the per-file size limit');
+has(route,/Chapter import accepts TXT and Markdown files only/,'Import must reject unsupported binary document formats rather than misread them as text');
+has(route,/Preview these files before importing them as separate draft chapters/,'Multi-file chapter imports must show a preview and ask for confirmation');
+has(functions,/filename:z\.string\(\)\.trim\(\)\.min\(1\)\.max\(240\)\.refine\(name=>\/\\\\\.\(docx\|doc\|pdf\|txt\|md\|rtf\|epub\)\$\/i\.test\(name\)/,'Server must validate manuscript file extensions');
+has(route,/20 MB or smaller/,'Manuscript attachment upload must enforce the 20 MB client limit');
+has(route,/Preview \/ Open Manuscript/,'Uploaded manuscript attachment must be accessible for preview or opening');
+has(route,/Choose a JPG, PNG or WebP image for your cover/,'Cover upload must restrict accepted image formats');
+has(route,/Story covers must be 5 MB or smaller/,'Cover upload must enforce the 5 MB client limit');
+has(route,/alt="Novel cover"[\s\S]*?Remove cover/,'Cover management must preview and remove the current cover');
+has(route,/Cover uploaded and saved/,'Cover upload must persist the cover to the story record');
+console.log('Phase 2 author-workflow regression checks passed.');
