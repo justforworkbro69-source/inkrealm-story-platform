@@ -2139,17 +2139,17 @@ export const getOwnerPlatformAnalytics = signedInFn({method:'GET',description:'R
  const [daily,totals]=await Promise.all([
   zite.sql({query:`
    WITH calendar AS (
-    SELECT generate_series(current_date - (($days::int - 1) * interval '1 day'), current_date, interval '1 day')::date AS day
+    SELECT generate_series(current_date - (($1::int - 1) * interval '1 day'), current_date, interval '1 day')::date AS day
    ), opens AS (
     SELECT date_trunc('day',"openedAt")::date AS day, COUNT(*)::int AS total
-    FROM "ChapterOpenEvents" WHERE "openedAt" >= current_date - (($days::int - 1) * interval '1 day')
+    FROM "ChapterOpenEvents" WHERE "openedAt" >= current_date - (($1::int - 1) * interval '1 day')
     GROUP BY 1
    ), signals AS (
     SELECT date_trunc('day',"lastSeenAt")::date AS day,
       COUNT(*)::int AS sessions,
       COUNT(*) FILTER (WHERE "completed"=true)::int AS completions,
       COALESCE(SUM("readDurationSeconds"),0)::int AS reading_seconds
-    FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($days::int - 1) * interval '1 day')
+    FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day')
     GROUP BY 1
    )
    SELECT calendar.day::text AS day, COALESCE(opens.total,0)::int AS opens,
@@ -2157,17 +2157,17 @@ export const getOwnerPlatformAnalytics = signedInFn({method:'GET',description:'R
     COALESCE(signals.completions,0)::int AS completions,
     COALESCE(signals.reading_seconds,0)::int AS reading_seconds
    FROM calendar LEFT JOIN opens USING(day) LEFT JOIN signals USING(day) ORDER BY calendar.day
-  `,params:{days}}),
+  `,params:[days]}),
   zite.sql({query:`
    SELECT
-    (SELECT COUNT(*) FROM "ChapterOpenEvents" WHERE "openedAt" >= current_date - (($days::int - 1) * interval '1 day'))::int AS opens,
-    (SELECT COUNT(*) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($days::int - 1) * interval '1 day'))::int AS sessions,
-    (SELECT COUNT(*) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($days::int - 1) * interval '1 day') AND "completed"=true)::int AS completions,
-    (SELECT COALESCE(SUM("readDurationSeconds"),0) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($days::int - 1) * interval '1 day'))::int AS reading_seconds,
-    (SELECT COUNT(*) FROM "ReadingProgress" WHERE "updatedAt" >= current_date - (($days::int - 1) * interval '1 day'))::int AS progress_updates,
-    (SELECT COUNT(*) FROM "Library and Follows" WHERE "createdAt" >= current_date - (($days::int - 1) * interval '1 day'))::int AS library_actions,
-    (SELECT COUNT(*) FROM "Reviews and Comments" WHERE "createdAt" >= current_date - (($days::int - 1) * interval '1 day'))::int AS community_actions
-  `,params:{days}})
+    (SELECT COUNT(*) FROM "ChapterOpenEvents" WHERE "openedAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS opens,
+    (SELECT COUNT(*) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS sessions,
+    (SELECT COUNT(*) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day') AND "completed"=true)::int AS completions,
+    (SELECT COALESCE(SUM("readDurationSeconds"),0) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS reading_seconds,
+    (SELECT COUNT(*) FROM "ReadingProgress" WHERE "updatedAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS progress_updates,
+    (SELECT COUNT(*) FROM "Library and Follows" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS library_actions,
+    (SELECT COUNT(*) FROM "Reviews and Comments" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS community_actions
+  `,params:[days]})
  ]);
  const t=totals.rows[0]??{};
  const usage=[
