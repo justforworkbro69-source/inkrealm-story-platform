@@ -20,6 +20,8 @@ function has(source, pattern, message) {
 has(stories, /ownerRegistry[\s\S]*?role:'Owner'[\s\S]*?active:true[\s\S]*?A second Owner cannot be claimed/, 'Owner registry must prevent a second active Owner');
 has(stories, /coOwnerRegistry[\s\S]*?role:'Co-owner'[\s\S]*?active:true[\s\S]*?Only one protected Co-owner account is allowed/, 'Co-owner registry must prevent a second active Co-owner');
 has(stories, /existingCoOwner[\s\S]*?A Co-owner cannot also claim the Platform Owner role/, 'Owner and Co-owner registries must remain mutually exclusive');
+has(stories, /coOwnerAccountRoles[\s\S]*?role!=='Co-owner'[\s\S]*?Lower-level platform role retired/, 'Co-owner activation must retire overlapping lower-level roles');
+has(stories, /if\(data\.role==='Co-owner'\)[\s\S]*?All additional staff roles retired/, 'Owner removal of Co-owner must revoke overlapping staff privileges');
 has(stories, /targetRoles\.records\.filter\(r=>r\.role==='Co-owner'\)[\s\S]*?Co-owner role ended as this account received Platform Owner ownership/, 'Ownership transfer must retire the outgoing Co-owner role when promoted to Owner');
 has(stories, /ZITE_INKREALM_COOWNER_EMAIL[\s\S]*?ZITE_INKREALM_COONWER_EMAIL/, 'Co-owner claim must retain the corrected and legacy secret names');
 
