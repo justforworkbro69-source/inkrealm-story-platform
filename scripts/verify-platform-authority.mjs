@@ -51,6 +51,8 @@ has(operations, /accessRole!=='Admin'\|\|r!=='Admin'/, 'Admin UI must not offer 
 // Invitation acceptance is reachable from the public invitation page as well as staff administration.
 has(home, /get\('invite'\)\s*\?\s*'invites'/, 'Public invite links must open the invitation acceptance page');
 has(home, /page==='invites'\s*\?\s*<InvitePanel user=\{user\}/, 'The global platform invitation page must render the shared invitation panel');
+has(home, /\['Owner','Co-owner','Admin','Moderator'\]\.includes\(x\)/, 'Co-owner must be able to load the shared moderation queue');
+has(home, /\['Owner','Co-owner','Admin'\]\.includes\(x\)/, 'Co-owner must receive the shared dashboard metrics');
 has(operations, /<InvitePanel user=\{user\}/, 'Staff administration must use the same invitation workflow');
 has(invitePanel, /getMyPlatformRole[\s\S]*?platformRoles\.includes\('Admin'\)[\s\S]*?platformRoles\.includes\('Co-owner'\)/, 'Invitation role choices must reflect the signed-in member permissions');
 
