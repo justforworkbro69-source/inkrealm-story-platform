@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps
+      - name: Verify platform authority and invitation security
+        run: node scripts/verify-platform-authority.mjs
       - name: Install Zite type-check compiler
         run: npm install --global @typescript/native-preview
       - name: Type-check Read & Create
