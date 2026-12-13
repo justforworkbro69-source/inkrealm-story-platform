@@ -96,7 +96,7 @@ function InkRealmHome() {
   const [stories,setStories]=useState(loadedStories);
   const user = useRouteContext({ from: '__root__' }).user;
   useEffect(()=>setStories(loadedStories),[loadedStories]);
-  const [page, setPageState] = useState(() => typeof window !== 'undefined' && window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : 'home');
+  const [page, setPageState] = useState(() => typeof window === 'undefined' ? 'home' : new URLSearchParams(window.location.search).get('invite') ? 'invites' : window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : 'home');
   const [cataloguePage,setCataloguePage]=useState(1);
   const [catalogueStories,setCatalogueStories]=useState<Story[]>([]);
   const [catalogueTotal,setCatalogueTotal]=useState(0);
