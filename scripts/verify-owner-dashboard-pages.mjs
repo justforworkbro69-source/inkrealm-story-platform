@@ -14,7 +14,8 @@ has(admin,/xl:grid-cols-\[230px_minmax\(0,1fr\)\]/,'Keep the original persistent
 has(admin,/aria-label="Owner Control Center navigation"/,'Keep accessible dashboard navigation');
 has(admin,/const navigate/,'Dashboard navigation must switch the selected page');
 has(admin,/renderPage/,'Dashboard must render only the selected page rather than stacking every section');
-has(admin,/window\.history\.pushState[\s\S]*?\/admin\?view=/,'Each selected dashboard page must have a shareable URL');
+has(admin,/const url=next==='Overview'\?\/admin:[\s\S]*?\/admin\?view=/,'Each selected dashboard page must have a shareable URL');
+has(admin,/window\.history\.pushState/,'Dashboard navigation must update browser history');
 has(admin,/popstate/,'Browser back and forward must restore the selected dashboard page');
 has(admin,/window\.scrollTo\(\{top:0/,'Page navigation must reset to the top instead of jumping to an in-page anchor');
 has(admin,/visiblePages=pages\.filter\(p=>p\.label!=='Ownership transfer'\|\|isOwner\)/,'Only the Owner may see the ownership-transfer page');
