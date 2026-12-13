@@ -15,9 +15,9 @@ const notifications = createTableClient<any, any>('PlatformNotifications');
 async function staffRole(userId: string) {
   const { records } = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 30 });
   const roles = records.map(r => r.role ?? '');
-  const role = ['Owner', 'Admin', 'Moderator'].find(r => roles.includes(r));
+  const role = ['Owner', 'Co-owner', 'Admin', 'Moderator'].find(r => roles.includes(r));
   if (!role) throw new ZiteError('FORBIDDEN', 'Authorized support or moderation staff access is required');
-  if (role !== 'Owner') {
+  if (role !== 'Owner' && role !== 'Co-owner' && role !== 'Co-owner') {
     const { records: active } = await zite.accountEnforcement.findAll({ filters: { targetUserId: userId, status: 'Active' }, limit: 50 });
     const restricted = active.some(r => ['Suspension', 'Temporary Ban', 'Permanent Ban'].includes(r.enforcementType ?? '') && (r.enforcementType === 'Permanent Ban' || !r.expiresAt || new Date(r.expiresAt).getTime() > Date.now()));
     if (restricted) throw new ZiteError('FORBIDDEN', 'This staff account is restricted and cannot exercise staff permissions');
@@ -26,7 +26,7 @@ async function staffRole(userId: string) {
 }
 async function notifyStaff(title: string, message: string, url = '/') {
   const { records } = await zite.platformRoles.findAll({ filters: { active: true }, limit: 1000 });
-  const ids = [...new Set(records.filter(r => ['Owner', 'Admin', 'Moderator'].includes(r.role ?? '')).map(r => r.userId).filter(Boolean))] as string[];
+  const ids = [...new Set(records.filter(r => ['Owner', 'Co-owner', 'Admin', 'Moderator'].includes(r.role ?? '')).map(r => r.userId).filter(Boolean))] as string[];
   if (ids.length) await notifications.bulkCreate({ records: ids.map(recipientUserId => ({
     notificationTitle: title, notificationMessage: message, recipientUserId,
     notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + url, read: false,
@@ -173,7 +173,7 @@ export const submitCopyrightComplaint = publicFn({ method: 'POST', description: 
 
 export const listCopyrightComplaints = signedInFn({ method: 'GET', description: 'Lists confidential copyright complaints for authorized staff review' }).handler(async ({ context }) => {
   const role = await staffRole(context.user.id);
-  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaints require Administrator or Owner access');
+  if (!['Owner', 'Co-owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaints require Administrator or Owner access');
   const { records } = await copyrightComplaints.findAll({ sort: [{ field: 'createdAt', direction: 'desc' }], limit: 500 });
   return records.map(c => ({ id: c.id, reference: c.complaintReference ?? '', name: c.complainantFullName ?? '', email: c.contactEmail ?? '', address: c.mailingAddress ?? '', authority: c.authority ?? '', originalWork: c.originalWorkDescription ?? '', evidence: c.ownershipEvidence ?? '', url: c.infringingUrl ?? '', explanation: c.explanation ?? '', status: c.status ?? 'Received', notes: c.reviewNotes ?? '', affectedUserId: c.affectedUserId ?? '', confirmedInfringement: Boolean(c.confirmedInfringement), submittedAt: c.submittedAt ?? '' }));
 });
@@ -293,7 +293,7 @@ export const confirmPolicyLegalReview = signedInFn({ method: 'POST', description
 .validator(z.object({ policyId: z.string(), reviewNotes: z.string().trim().min(20).max(4000) }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner can record legal review completion');
+  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner or Co-owner can record legal review completion');
   const row = await policies.findOne({ id: data.policyId });
   if (!row || row.status === 'Archived') throw new ZiteError('NOT_FOUND', 'Active policy draft not found');
   await policies.update({ id: row.id, record: { legalReviewRequired: false, legalReviewNotes: data.reviewNotes, updatedByUserId: context.user.id } });
@@ -305,7 +305,7 @@ export const publishPolicyDocument = signedInFn({ method: 'POST', description: '
 .validator(z.object({ policyId: z.string(), effectiveAt: z.string().datetime() }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner can publish platform-wide policies');
+  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner or Co-owner can publish platform-wide policies');
   const row = await policies.findOne({ id: data.policyId });
   if (!row || row.status === 'Archived') throw new ZiteError('NOT_FOUND', 'Policy draft not found');
   if (row.legalReviewRequired || String(row.legalReviewNotes ?? '').trim().length < 20) throw new ZiteError('CONFLICT', 'Record qualified external legal review before publishing this policy');
@@ -319,7 +319,7 @@ export const archivePolicyDocument = signedInFn({ method: 'POST', description: '
 .validator(z.object({ policyId: z.string() }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner can archive platform policy versions');
+  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner or Co-owner can archive platform policy versions');
   const row = await policies.findOne({ id: data.policyId });
   if (!row) throw new ZiteError('NOT_FOUND', 'Policy version not found');
   await policies.update({ id: row.id, record: { status: 'Archived', updatedByUserId: context.user.id } });
