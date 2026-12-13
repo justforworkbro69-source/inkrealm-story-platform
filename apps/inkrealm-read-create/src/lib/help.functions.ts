@@ -15,9 +15,9 @@ const notifications = createTableClient<any, any>('PlatformNotifications');
 async function staffRole(userId: string) {
   const { records } = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 30 });
   const roles = records.map(r => r.role ?? '');
-  const role = ['Owner', 'Admin', 'Moderator'].find(r => roles.includes(r));
+  const role = ['Owner', 'Co-owner', 'Admin', 'Moderator'].find(r => roles.includes(r));
   if (!role) throw new ZiteError('FORBIDDEN', 'Authorized support or moderation staff access is required');
-  if (role !== 'Owner') {
+  if (role !== 'Owner' && role !== 'Co-owner') {
     const { records: active } = await zite.accountEnforcement.findAll({ filters: { targetUserId: userId, status: 'Active' }, limit: 50 });
     const restricted = active.some(r => ['Suspension', 'Temporary Ban', 'Permanent Ban'].includes(r.enforcementType ?? '') && (r.enforcementType === 'Permanent Ban' || !r.expiresAt || new Date(r.expiresAt).getTime() > Date.now()));
     if (restricted) throw new ZiteError('FORBIDDEN', 'This staff account is restricted and cannot exercise staff permissions');
@@ -26,7 +26,7 @@ async function staffRole(userId: string) {
 }
 async function notifyStaff(title: string, message: string, url = '/') {
   const { records } = await zite.platformRoles.findAll({ filters: { active: true }, limit: 1000 });
-  const ids = [...new Set(records.filter(r => ['Owner', 'Admin', 'Moderator'].includes(r.role ?? '')).map(r => r.userId).filter(Boolean))] as string[];
+  const ids = [...new Set(records.filter(r => ['Owner', 'Co-owner', 'Admin', 'Moderator'].includes(r.role ?? '')).map(r => r.userId).filter(Boolean))] as string[];
   if (ids.length) await notifications.bulkCreate({ records: ids.map(recipientUserId => ({
     notificationTitle: title, notificationMessage: message, recipientUserId,
     notificationType: 'System', targetUrl: process.env.ZITE_APP_URL + url, read: false,
@@ -98,7 +98,7 @@ export const listSupportStaffDirectory = signedInFn({ method: 'GET', description
     zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }),
     zite.platformRoles.findAll({ filters: { active: true }, limit: 2000 }),
   ]);
-  const staffRoles = roles.records.filter(r => ['Owner', 'Admin', 'Moderator'].includes(r.role ?? ''));
+  const staffRoles = roles.records.filter(r => ['Owner', 'Co-owner', 'Admin', 'Moderator'].includes(r.role ?? ''));
   const names = new Map(users.records.map(u => [u.id, u.name || u.email || 'Staff member']));
   return staffRoles.map(r => ({ userId: r.userId ?? '', name: names.get(r.userId ?? '') ?? 'Staff member', role: r.role ?? 'Moderator' }));
 });
@@ -173,7 +173,7 @@ export const submitCopyrightComplaint = publicFn({ method: 'POST', description: 
 
 export const listCopyrightComplaints = signedInFn({ method: 'GET', description: 'Lists confidential copyright complaints for authorized staff review' }).handler(async ({ context }) => {
   const role = await staffRole(context.user.id);
-  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaints require Administrator or Owner access');
+  if (!['Owner', 'Co-owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaints require Administrator or Owner access');
   const { records } = await copyrightComplaints.findAll({ sort: [{ field: 'createdAt', direction: 'desc' }], limit: 500 });
   return records.map(c => ({ id: c.id, reference: c.complaintReference ?? '', name: c.complainantFullName ?? '', email: c.contactEmail ?? '', address: c.mailingAddress ?? '', authority: c.authority ?? '', originalWork: c.originalWorkDescription ?? '', evidence: c.ownershipEvidence ?? '', url: c.infringingUrl ?? '', explanation: c.explanation ?? '', status: c.status ?? 'Received', notes: c.reviewNotes ?? '', affectedUserId: c.affectedUserId ?? '', confirmedInfringement: Boolean(c.confirmedInfringement), submittedAt: c.submittedAt ?? '' }));
 });
@@ -182,7 +182,7 @@ export const updateCopyrightComplaint = signedInFn({ method: 'POST', description
 .validator(z.object({ complaintId: z.string(), status: z.enum(['Received', 'Awaiting Information', 'Under Review', 'Access Restricted', 'Author Notified', 'Counter-Notice Received', 'Legal Review', 'Restored', 'Removed', 'Closed']), notes: z.string().trim().min(3).max(6000), affectedUserId: z.string().max(200).optional(), confirmedInfringement: z.boolean().default(false) }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaint decisions require Administrator or Owner access');
+  if (!['Owner', 'Co-owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Copyright complaint decisions require Administrator or Owner access');
   const complaint = await copyrightComplaints.findOne({ id: data.complaintId });
   if (!complaint) throw new ZiteError('NOT_FOUND', 'Copyright complaint not found');
   const affectedUserId = data.affectedUserId ?? complaint.affectedUserId;
@@ -213,7 +213,7 @@ export const submitCopyrightCounterNotice = signedInFn({ method: 'POST', descrip
 
 export const createPolicyStarterSet = signedInFn({ method: 'POST', description: 'Creates missing original policy starter drafts for the Owner to complete and send for legal review' }).handler(async ({ context }) => {
   const role = await staffRole(context.user.id);
-  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Only the Owner or an Administrator can create policy starter drafts');
+  if (!['Owner', 'Co-owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Only the Owner or an Administrator can create policy starter drafts');
   const starters = [
     ['terms-of-service','Terms of Service','These draft terms explain account eligibility, acceptable use, user content, platform licences, moderation, availability and changes. The final contracting entity, legal notices, governing law and dispute process must be completed after jurisdiction-specific legal review.\n\nAccounts and access\nUsers must provide accurate account information, protect sign-in credentials and use only accounts they are authorized to control. Access may be restricted for security, legal or policy reasons.\n\nUser content and rights\nAuthors retain ownership of original work, subject to applicable law and separate written agreements. Users grant only the limited operational permission needed to host, store, format, display and distribute content through features they choose to use. No automatic exclusivity or copyright transfer is created.\n\nAcceptable use and enforcement\nUsers must follow Community Guidelines, Publishing Guidelines, safety rules and applicable law. INKREALM may review reports, restrict content, suspend accounts or terminate access proportionately, with explanations and appeals where appropriate.\n\nPayments and changes\nPaid features are unavailable until verified payment arrangements and separate terms are published. Material changes will be versioned and renewed acceptance requested where required. Add the actual business identity, contact route and governing terms only after qualified review.'],
     ['privacy-policy','Privacy Policy','This is a privacy notice framework and must be completed against the actual operating entity, services and data flows before publication. Do not publish assumptions about providers or legal bases.\n\nInformation handled\nIdentify account identifiers, profile details, user content, reading and publishing activity, reports, support conversations, security records, transaction details if payments are enabled, and technical logs actually collected.\n\nPurposes and access\nExplain the purposes and applicable legal bases for account operation, publishing, reader features, support, moderation, safety, security, analytics and legal compliance. Describe which staff roles can access private drafts, reports, tickets and legal notices.\n\nService providers and transfers\nList only providers actually integrated, the information each receives, locations of processing and any international transfer safeguards required by applicable law.\n\nRetention and rights\nSet realistic retention periods for each category, including backups, legal holds and moderation evidence. Explain access, correction, deletion, objection, portability and complaint routes where applicable. Identify the real data controller and verified privacy contact before publication.'],
@@ -266,7 +266,7 @@ export const listMyPolicyAcceptances = signedInFn({ method: 'GET', description: 
 
 export const listPolicyDocumentsForStaff = signedInFn({ method: 'GET', description: 'Lists policy versions for authorized policy administrators' }).handler(async ({ context }) => {
   const role = await staffRole(context.user.id);
-  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Only the Owner or an Administrator can manage platform policies');
+  if (!['Owner', 'Co-owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Only the Owner or an Administrator can manage platform policies');
   const { records } = await policies.findAll({ sort: [{ field: 'title', direction: 'asc' }], limit: 500 });
   return records.map(p => ({ id: p.id, key: p.policyKey ?? '', title: p.title ?? '', version: p.version ?? '', body: p.body ?? '', status: p.status ?? 'Draft', effectiveAt: p.effectiveAt ?? '', updatedBy: p.updatedByUserId ?? '', legalReviewRequired: Boolean(p.legalReviewRequired), legalReviewNotes: p.legalReviewNotes ?? '' }));
 });
@@ -275,7 +275,7 @@ export const savePolicyDraft = signedInFn({ method: 'POST', description: 'Create
 .validator(z.object({ id: z.string().optional(), key: z.string().trim().min(2).max(100), title: z.string().trim().min(3).max(180), version: z.string().trim().min(1).max(40), body: z.string().trim().min(80).max(30000) }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Only the Owner or an Administrator can edit policy drafts');
+  if (!['Owner', 'Co-owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Only the Owner or an Administrator can edit policy drafts');
   let row;
   if (data.id) {
     row = await policies.findOne({ id: data.id });
@@ -293,7 +293,7 @@ export const confirmPolicyLegalReview = signedInFn({ method: 'POST', description
 .validator(z.object({ policyId: z.string(), reviewNotes: z.string().trim().min(20).max(4000) }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner can record legal review completion');
+  if (role !== 'Owner' && role !== 'Co-owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner or Co-owner can record legal review completion');
   const row = await policies.findOne({ id: data.policyId });
   if (!row || row.status === 'Archived') throw new ZiteError('NOT_FOUND', 'Active policy draft not found');
   await policies.update({ id: row.id, record: { legalReviewRequired: false, legalReviewNotes: data.reviewNotes, updatedByUserId: context.user.id } });
@@ -305,7 +305,7 @@ export const publishPolicyDocument = signedInFn({ method: 'POST', description: '
 .validator(z.object({ policyId: z.string(), effectiveAt: z.string().datetime() }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner can publish platform-wide policies');
+  if (role !== 'Owner' && role !== 'Co-owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner or Co-owner can publish platform-wide policies');
   const row = await policies.findOne({ id: data.policyId });
   if (!row || row.status === 'Archived') throw new ZiteError('NOT_FOUND', 'Policy draft not found');
   if (row.legalReviewRequired || String(row.legalReviewNotes ?? '').trim().length < 20) throw new ZiteError('CONFLICT', 'Record qualified external legal review before publishing this policy');
@@ -319,7 +319,7 @@ export const archivePolicyDocument = signedInFn({ method: 'POST', description: '
 .validator(z.object({ policyId: z.string() }))
 .handler(async ({ data, context }) => {
   const role = await staffRole(context.user.id);
-  if (role !== 'Owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner can archive platform policy versions');
+  if (role !== 'Owner' && role !== 'Co-owner') throw new ZiteError('FORBIDDEN', 'Only the Platform Owner or Co-owner can archive platform policy versions');
   const row = await policies.findOne({ id: data.policyId });
   if (!row) throw new ZiteError('NOT_FOUND', 'Policy version not found');
   await policies.update({ id: row.id, record: { status: 'Archived', updatedByUserId: context.user.id } });
@@ -330,7 +330,7 @@ export const archivePolicyDocument = signedInFn({ method: 'POST', description: '
 
 export const listCopyrightCounterNotices = signedInFn({ method: 'GET', description: 'Lists private counter-notices for authorized copyright staff' }).handler(async ({ context }) => {
   const role = await staffRole(context.user.id);
-  if (!['Owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Counter-notice review requires Administrator or Owner access');
+  if (!['Owner', 'Co-owner', 'Admin'].includes(role)) throw new ZiteError('FORBIDDEN', 'Counter-notice review requires Administrator or Owner access');
   const { records } = await counterNotices.findAll({ sort: [{ field: 'createdAt', direction: 'desc' }], limit: 500 });
   return records.map(n => ({ id:n.id, reference:n.counterNoticeReference??'', complaintReference:n.originalComplaintReference??'', userId:n.submittingUserId??'', email:n.contactEmail??'', address:n.mailingAddress??'', url:n.affectedMaterialUrl??'', explanation:n.explanation??'', status:n.status??'Received', notes:n.reviewNotes??'', submittedAt:n.submittedAt??'' }));
 });
@@ -339,7 +339,7 @@ export const updateCopyrightCounterNotice = signedInFn({ method:'POST', descript
 .validator(z.object({ counterNoticeId:z.string(), status:z.enum(['Received','Under Review','Forwarded to Complainant','Legal Review','Closed']), notes:z.string().trim().min(3).max(6000) }))
 .handler(async ({data,context}) => {
  const role=await staffRole(context.user.id);
- if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Counter-notice review requires Administrator or Owner access');
+ if(!['Owner','Co-owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Counter-notice review requires Administrator or Owner access');
  const item=await counterNotices.findOne({id:data.counterNoticeId});
  if(!item)throw new ZiteError('NOT_FOUND','Counter-notice not found');
  await counterNotices.update({id:item.id,record:{status:data.status,reviewNotes:data.notes}});
@@ -387,7 +387,7 @@ export const scanStoryForInternalSimilarity = signedInFn({method:'POST',descript
 .validator(z.object({storyId:z.string()}))
 .handler(async({data,context})=>{
  const role=await staffRole(context.user.id);
- if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Internal similarity investigations require Administrator or Owner access');
+ if(!['Owner','Co-owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Internal similarity investigations require Administrator or Owner access');
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||!['Submitted','Published','In Review'].includes(story.storyStatus??''))throw new ZiteError('NOT_FOUND','A submitted or published story is required for this scan');
  const [targetChapters,publishedStories,sourceChapters]=await Promise.all([
@@ -420,7 +420,7 @@ export const scanStoryForInternalSimilarity = signedInFn({method:'POST',descript
 
 export const listPlagiarismInvestigations = signedInFn({method:'GET',description:'Lists internal similarity signals for authorized copyright and moderation staff'}).handler(async({context})=>{
  const role=await staffRole(context.user.id);
- if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Plagiarism investigation access requires Administrator or Owner access');
+ if(!['Owner','Co-owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Plagiarism investigation access requires Administrator or Owner access');
  const {records}=await plagiarismInvestigations.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:1000});
  return records.map(r=>({id:r.id,reference:r.scanReference??'',targetStoryId:r.targetStoryId??'',targetChapterId:r.targetChapterId??'',sourceStoryId:r.sourceStoryId??'',sourceChapterId:r.sourceChapterId??'',similarityPercent:r.similarityPercent??0,matchedPassage:r.matchedPassage??'',status:r.status??'Flagged',reviewedBy:r.reviewedByUserId??'',notes:r.reviewerNotes??'',createdAt:r.createdAt??''}));
 });
@@ -429,7 +429,7 @@ export const updatePlagiarismInvestigation = signedInFn({method:'POST',descripti
 .validator(z.object({investigationId:z.string(),status:z.enum(['Under Review','No Violation','Substantiated','Escalated']),notes:z.string().trim().min(10).max(6000)}))
 .handler(async({data,context})=>{
  const role=await staffRole(context.user.id);
- if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Plagiarism review decisions require Administrator or Owner access');
+ if(!['Owner','Co-owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Plagiarism review decisions require Administrator or Owner access');
  const row=await plagiarismInvestigations.findOne({id:data.investigationId});
  if(!row)throw new ZiteError('NOT_FOUND','Investigation not found');
  await plagiarismInvestigations.update({id:row.id,record:{status:data.status,reviewedByUserId:context.user.id,reviewerNotes:data.notes}});
@@ -439,7 +439,7 @@ export const updatePlagiarismInvestigation = signedInFn({method:'POST',descripti
 
 export const listRepeatInfringerRecords = signedInFn({method:'GET',description:'Lists confirmed infringement history for authorized administrators'}).handler(async({context})=>{
  const role=await staffRole(context.user.id);
- if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Repeat-infringer records require Administrator or Owner access');
+ if(!['Owner','Co-owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Repeat-infringer records require Administrator or Owner access');
  const {records}=await repeatInfringerRecords.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:1000});
  return records.map(r=>({id:r.id,reference:r.recordReference??'',userId:r.userId??'',complaintReference:r.confirmedComplaintReference??'',incident:r.confirmedIncident??'',evidence:r.evidenceReference??'',outcome:r.enforcementOutcome??'',confirmedBy:r.confirmedByUserId??'',status:r.status??'Active',notes:r.reviewNotes??'',createdAt:r.createdAt??''}));
 });
@@ -448,7 +448,7 @@ export const updateRepeatInfringerRecord = signedInFn({method:'POST',description
 .validator(z.object({recordId:z.string(),status:z.enum(['Active','Appealed','Reversed','Closed']),notes:z.string().trim().min(5).max(4000)}))
 .handler(async({data,context})=>{
  const role=await staffRole(context.user.id);
- if(!['Owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Repeat-infringer records require Administrator or Owner access');
+ if(!['Owner','Co-owner','Admin'].includes(role))throw new ZiteError('FORBIDDEN','Repeat-infringer records require Administrator or Owner access');
  const row=await repeatInfringerRecords.findOne({id:data.recordId});
  if(!row)throw new ZiteError('NOT_FOUND','Repeat-infringer record not found');
  await repeatInfringerRecords.update({id:row.id,record:{status:data.status,reviewNotes:data.notes}});

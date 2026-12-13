@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const stories = read('apps/inkrealm-read-create/src/lib/stories.functions.ts');
+const help = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
+const admin = read('apps/inkrealm-read-create/src/routes/admin.tsx');
+const administrator = read('apps/inkrealm-read-create/src/routes/administrator.tsx');
+const operations = read('apps/inkrealm-read-create/src/components/OwnerOperationsPanel.tsx');
+const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.tsx');
+const home = read('apps/inkrealm-read-create/src/routes/index.tsx');
+const policy = read('apps/inkrealm-read-create/src/components/PolicyManagementPanel.tsx');
+const staffLinks = read('apps/inkrealm-read-create/src/components/StaffPortalLinks.tsx');
+
+function has(source, pattern, message) {
+  assert.match(source, pattern, message);
+}
+
+// Protected Owner and the one registered Co-owner are claimed only through their server-side email secrets.
+has(stories, /ownerRegistry[\s\S]*?role:'Owner'[\s\S]*?active:true[\s\S]*?A second Owner cannot be claimed/, 'Owner registry must prevent a second active Owner');
+has(stories, /coOwnerRegistry[\s\S]*?role:'Co-owner'[\s\S]*?active:true[\s\S]*?Only one protected Co-owner account is allowed/, 'Co-owner registry must prevent a second active Co-owner');
+has(stories, /existingCoOwner[\s\S]*?A Co-owner cannot also claim the Platform Owner role/, 'Owner and Co-owner registries must remain mutually exclusive');
+has(stories, /coOwnerAccountRoles[\s\S]*?role!=='Co-owner'[\s\S]*?Lower-level platform role retired/, 'Co-owner activation must retire overlapping lower-level roles');
+has(stories, /if\(data\.role==='Co-owner'\)[\s\S]*?All additional staff roles retired/, 'Owner removal of Co-owner must revoke overlapping staff privileges');
+has(stories, /for\(const row of targetRoles\.records\)[\s\S]*?Prior staff role retired as this account received Platform Owner ownership/, 'Ownership transfer must retire prior staff roles when promoted to Owner');
+has(stories, /ZITE_INKREALM_COOWNER_EMAIL[\s\S]*?ZITE_INKREALM_COONWER_EMAIL/, 'Co-owner claim must retain the corrected and legacy secret names');
+
+// Server authorization: Owners and Co-owners share staff authority; Admins cannot appoint or remove Admins.
+has(stories, /grantPlatformRole[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)[\s\S]*?actor==='Admin'&&data\.role==='Admin'/, 'Role assignment must enforce the Owner/Co-owner/Admin hierarchy');
+has(stories, /revokePlatformRole[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)[\s\S]*?actor==='Admin'&&data\.role==='Admin'/, 'Role removal must enforce the Owner/Co-owner/Admin hierarchy');
+has(stories, /targetRoles\.some\(r=>r\.role==='Owner'\|\|r\.role==='Co-owner'\)/, 'Protected ownership roles must not be changed through ordinary role assignment');
+has(stories, /role:z\.enum\(\['Co-owner','Admin'/, 'The Owner must have a dedicated Co-owner removal control');
+has(stories, /data\.role==='Co-owner'&&actor!=='Owner'/, 'Only Owner may revoke the protected Co-owner role');
+has(stories, /targetRoles\.records\.some\(r=>r\.role==='Owner'\)/, 'No staff member may remove the Owner role');
+
+// Invitation creation, acceptance, resend and revocation are guarded on the server, not just hidden in UI.
+has(stories, /createPlatformInvite[\s\S]*?Only the Owner or Co-owner can invite a new Administrator/, 'Only Owner/Co-owner can create Admin invitations');
+has(stories, /acceptPlatformInvite[\s\S]*?inviteStatus!=='Pending'[\s\S]*?expiresAt[\s\S]*?Sign in using the email address this invitation was sent to[\s\S]*?requirePlatformRole\(invite\.invitedByUserId\?\?''\s*,\s*\['Owner','Co-owner'\]\)/, 'Invite acceptance must validate single use, expiry, email and inviter authority');
+has(stories, /resendPlatformInvite[\s\S]*?Only the Owner or Co-owner can resend an Administrator invitation/, 'Admin invitations cannot be resent by an Admin');
+has(stories, /revokePlatformInvite[\s\S]*?Only the inviter, Owner or Co-owner can revoke this invitation/, 'Invitation revocation must enforce inviter or leadership authority');
+has(stories, /listMyPlatformInvites[\s\S]*?\['Owner','Co-owner'\]/, 'Owner and Co-owner must be able to view the platform-wide invitation queue');
+
+// The Co-owner receives the shared dashboard and policy features; ownership transfer stays Owner-only.
+has(admin, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Owner Control Center must authorize both Owner and Co-owner');
+has(staffLinks, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Staff navigation must expose the shared dashboard to Co-owner');
+has(admin, /roles\.includes\('Owner'\)&&<div id="owner-transfer"/, 'Ownership transfer must remain Owner-only');
+has(admin, /roles\.some\(r=>\['Owner','Co-owner','Admin'\]\.includes\(r\)\)&&<div id="policy-management"/, 'Co-owner must receive policy management in the shared dashboard');
+has(help, /const role = \['Owner', 'Co-owner', 'Admin', 'Moderator'\]/, 'Server staff-role resolver must recognize Co-owner');
+has(help, /role !== 'Owner' && role !== 'Co-owner'/, 'Co-owner must receive Owner-equivalent protected policy authority');
+has(policy, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Policy controls must be enabled for Co-owner');
+
+// Staff management UI exposes exact-role removal, and Admin UI cannot offer Admin appointment.
+has(operations, /u\.roles\.filter\(r=>r!=='Owner'&&r!=='Reader'&&\(r!=='Co-owner'\|\|accessRole==='Owner'\)\)\.map\(r=>/, 'Staff table must expose exact-role removal and show Co-owner removal only to Owner');
+has(operations, /accessRole!=='Admin'\|\|r!=='Admin'/, 'Admin UI must not offer Administrator appointment');
+
+// Invitation acceptance is reachable from the public invitation page as well as staff administration.
+has(home, /get\('invite'\)\s*\?\s*'invites'/, 'Public invite links must open the invitation acceptance page');
+has(home, /page==='invites'\s*\?\s*<InvitePanel user=\{user\}/, 'The global platform invitation page must render the shared invitation panel');
+has(home, /\['Owner','Co-owner','Admin','Moderator'\]\.includes\(x\)/, 'Co-owner must be able to load the shared moderation queue');
+has(home, /\['Owner','Co-owner','Admin'\]\.includes\(x\)/, 'Co-owner must receive the shared dashboard metrics');
+has(operations, /<InvitePanel user=\{user\}/, 'Staff administration must use the same invitation workflow');
+has(invitePanel, /getMyPlatformRole[\s\S]*?platformRoles\.includes\('Admin'\)[\s\S]*?platformRoles\.includes\('Co-owner'\)/, 'Invitation role choices must reflect the signed-in member permissions');
+has(invitePanel, /row\.status==='Pending'\|\|row\.status==='Expired'/, 'Expired invitations must remain revocable from the UI');
+
+console.log('INKREALM platform-authority regression checks passed.');
+console.log('Coverage: Owner/Co-owner registry, role hierarchy, direct server guards, invitation lifecycle, shared dashboard and global invite entry point.');
