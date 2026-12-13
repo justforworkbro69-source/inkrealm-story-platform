@@ -62,7 +62,7 @@ export default function OwnerOperationsPanel({user,accessRole='Owner'}:{user:any
     <td className="px-3 py-3"><div className="flex items-center gap-1.5">
       <button title={`Assign ${role} to ${u.name}`} aria-label={`Assign ${role} to ${u.name}`} disabled={loading||u.roles.includes('Owner')||u.roles.includes('Co-owner')} onClick={()=>void assign(u)} className="rounded border border-[#4b5c9a] p-1.5 text-[#9db4ff] hover:bg-[#29395e] disabled:opacity-30">✎</button>
       <button title={`Open staff portal for ${u.name}`} aria-label={`Open staff portal for ${u.name}`} onClick={()=>setMessage(u.name+' · '+u.email+' · '+u.roles.join(', ')+' · '+u.department)} className="rounded border border-[#4b5c9a] p-1.5 text-[#9db4ff] hover:bg-[#29395e]">◎</button>
-      {u.roles.filter(r=>!['Owner','Co-owner','Reader'].includes(r)).map(r=><button key={r} title={`Remove ${r} from ${u.name}`} aria-label={`Remove ${r} from ${u.name}`} disabled={loading||(accessRole==='Admin'&&r==='Admin')} onClick={()=>void remove(u,r)} className="rounded border border-[#8e4650] px-2 py-1.5 text-[11px] font-bold text-[#ff858f] hover:bg-[#48242d] disabled:opacity-30">Remove {r}</button>)}
+      {u.roles.filter(r=>r!=='Owner'&&r!=='Reader'&&(r!=='Co-owner'||accessRole==='Owner')).map(r=><button key={r} title={`Remove ${r} from ${u.name}`} aria-label={`Remove ${r} from ${u.name}`} disabled={loading||(accessRole==='Admin'&&r==='Admin')} onClick={()=>void remove(u,r)} className="rounded border border-[#8e4650] px-2 py-1.5 text-[11px] font-bold text-[#ff858f] hover:bg-[#48242d] disabled:opacity-30">Remove {r}</button>)}
      </div></td>
    </tr>)}</tbody>
   </table>
