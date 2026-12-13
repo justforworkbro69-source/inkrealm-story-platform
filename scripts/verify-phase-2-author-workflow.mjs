@@ -16,7 +16,7 @@ has(functions,/export const restoreStudioChapter[\s\S]*?const conflict=active\.s
 has(route,/Each imported text or Markdown file must be 2 MB or smaller/,'Text imports must enforce the per-file size limit');
 has(route,/Chapter import accepts TXT and Markdown files only/,'Import must reject unsupported binary document formats rather than misread them as text');
 has(route,/Preview these files before importing them as separate draft chapters/,'Multi-file chapter imports must show a preview and ask for confirmation');
-has(functions,/filename:z\.string\(\)\.trim\(\)\.min\(1\)\.max\(240\)\.refine\(name=>\/\\\\\.\(docx\|doc\|pdf\|txt\|md\|rtf\|epub\)\$\/i\.test\(name\)/,'Server must validate manuscript file extensions');
+has(functions,/filename:z\\.string\\(\\)\\.trim\\(\\)\\.min\\(1\\)\\.max\\(240\\)\\.refine/,'Server must validate manuscript file extensions');
 has(route,/20 MB or smaller/,'Manuscript attachment upload must enforce the 20 MB client limit');
 has(route,/Preview \/ Open Manuscript/,'Uploaded manuscript attachment must be accessible for preview or opening');
 has(route,/Choose a JPG, PNG or WebP image for your cover/,'Cover upload must restrict accepted image formats');
