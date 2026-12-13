@@ -689,6 +689,8 @@ export const claimPlatformOwner = signedInFn({
    userId:context.user.id,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,
    grantNotes:'Owner access bootstrapped from the server-side configured owner email allowlist.',
  }});
+ const ownerAccountRoles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:30});
+ for(const row of ownerAccountRoles.records.filter(r=>r.role!=='Owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Lower-level platform role retired when this account claimed Platform Owner authority.'}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Ownership',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Owner role claim matched a configured owner email allowlist entry.',decisionNotes:'Owner bootstrap verified against configured server-side email allowlist.',reviewedBy:context.user.id}});
  return {owner:true};
 });
@@ -708,6 +710,8 @@ export const claimPlatformCoOwner = signedInFn({
  if(coOwnerRegistry.records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','A Co-owner is already registered. Only one protected Co-owner account is allowed.');
  const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true},limit:10});
  if(!existing.records.length)await zite.platformRoles.create({record:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Co-owner access verified against the server-side configured co-owner email secret.'}});
+ const coOwnerAccountRoles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:30});
+ for(const row of coOwnerAccountRoles.records.filter(r=>r.role!=='Co-owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Lower-level platform role retired when this account claimed protected Co-owner authority.'}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Co-owner role claim matched the configured co-owner email secret.',decisionNotes:'Distinct Co-owner role activated. Ownership transfer and Owner removal remain prohibited.',reviewedBy:context.user.id}});
  return {coOwner:true};
 });
@@ -868,6 +872,7 @@ export const revokePlatformRole = signedInFn({method:'POST',description:'Removes
  const rows=targetRoles.records.filter(r=>r.role===data.role);
  if(!rows.length)throw new ZiteError('NOT_FOUND','The selected role is not active for this account');
  for(const row of rows)await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Revoked by '+context.user.id+': '+data.notes}});
+ if(data.role==='Co-owner')for(const row of targetRoles.records.filter(r=>r.role!=='Co-owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'All additional staff roles retired when the Platform Owner removed Co-owner authority.'}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:data.userId,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff role revoked.',decisionNotes:'Revoked '+data.role+'; '+data.notes,reviewedBy:context.user.id}});return {revoked:true};
 });
 
@@ -2118,7 +2123,7 @@ export const transferPlatformOwnership = signedInFn({
  if(targetRoles.records.some(r=>r.role==='Owner'))throw new ZiteError('CONFLICT','The target account is already an active Owner');
  const now=new Date().toISOString();
  await zite.platformRoles.create({record:{userId:data.targetUserId,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Explicit ownership transfer confirmed by the outgoing Owner.'}});
- for(const row of targetRoles.records.filter(r=>r.role==='Co-owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Co-owner role ended as this account received Platform Owner ownership at '+now}});
+ for(const row of targetRoles.records)await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Prior staff role retired as this account received Platform Owner ownership at '+now}});
  for(const row of actorRoles.records.filter(r=>r.role==='Owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Ownership transferred to '+data.targetUserId+' at '+now}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Ownership',targetId:data.targetUserId,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Protected platform ownership transferred by the existing Owner.',decisionNotes:'Outgoing Owner '+context.user.id+'; incoming Owner '+data.targetUserId+'; confirmed '+now,reviewedBy:context.user.id}});
  await platformNotifications.create({record:{notificationTitle:'INKREALM Platform Ownership',notificationMessage:'You have been appointed the new Platform Owner. Review your security settings and administrative responsibilities.',recipientUserId:data.targetUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
