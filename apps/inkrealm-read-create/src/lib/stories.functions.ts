@@ -680,6 +680,8 @@ export const claimPlatformOwner = signedInFn({
  const accountEmail=String(context.user.email??'').trim().toLowerCase();
  if(!accountEmail||!allowedEmails.includes(accountEmail))
    throw new ZiteError('FORBIDDEN','This account email is not in the configured INKREALM owner allowlist. Configure ZITE_INKREALM_OWNER_EMAILS in workspace Secrets.');
+ const existingCoOwner=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true},limit:10});
+ if(existingCoOwner.records.length)throw new ZiteError('CONFLICT','A Co-owner cannot also claim the Platform Owner role. Use the protected ownership-transfer process instead.');
  const ownerRegistry=await zite.platformRoles.findAll({filters:{role:'Owner',scope:'Platform',active:true},limit:1000});
  if(ownerRegistry.records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','An active Platform Owner is already registered. A second Owner cannot be claimed.');
  const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Owner',scope:'Platform',active:true},limit:10});
@@ -2109,6 +2111,7 @@ export const transferPlatformOwnership = signedInFn({
  if(!users.records.some(u=>u.id===data.targetUserId))throw new ZiteError('NOT_FOUND','The target must be an existing INKREALM account');
  const targetRoles=await zite.platformRoles.findAll({filters:{userId:data.targetUserId,active:true},limit:30});
  if(targetRoles.records.some(r=>r.role==='Owner'))throw new ZiteError('CONFLICT','The target account is already an active Owner');
+ for(const row of targetRoles.records.filter(r=>r.role==='Co-owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Co-owner role ended as this account received Platform Owner ownership at '+new Date().toISOString()}});
  const now=new Date().toISOString();
  await zite.platformRoles.create({record:{userId:data.targetUserId,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Explicit ownership transfer confirmed by the outgoing Owner.'}});
  for(const row of actorRoles.records.filter(r=>r.role==='Owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Ownership transferred to '+data.targetUserId+' at '+now}});
