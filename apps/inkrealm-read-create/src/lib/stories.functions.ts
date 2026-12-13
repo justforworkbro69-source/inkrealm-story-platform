@@ -858,11 +858,16 @@ export const listOwnerStaffDirectory = signedInFn({method:'GET',description:'Lis
   return users.records.map(u=>{const assigned=roleByUser.get(u.id)??['Reader'];const email=(u.email??'').toLowerCase();const profileName=profileByEmail.get(email);const authName=[u.firstName,u.lastName].filter(Boolean).join(' ').trim();const rawName=String(u.name??'').trim();const safeAuthName=rawName&&rawName!==u.id&&!/^\\d+$/.test(rawName)?rawName:'';const name=profileName||authName||safeAuthName||email||'Unnamed account';const effectiveRoles=assigned.length===1&&assigned[0]==='Reader'&&authorIds.has(u.id)?['Author']:assigned;const department=effectiveRoles.includes('Owner')||effectiveRoles.includes('Co-owner')||effectiveRoles.includes('Admin')?'Platform Administration':effectiveRoles.includes('Moderator')?'Community Safety':effectiveRoles.includes('Editor')?'Editorial':effectiveRoles.includes('Author')?'Publishing':'Reader Community';return {id:u.id,email:u.email??'',name,roles:effectiveRoles,department,lastLogin:null,status:'Unknown'};}).sort((a,b)=>level(a.roles)-level(b.roles)||a.name.localeCompare(b.name))
 });
 
-export const revokePlatformRole = signedInFn({method:'POST',description:'Removes a platform role without touching protected ownership'}).validator(z.object({userId:z.string(),role:z.enum(['Admin','Moderator','Editor','Author','Reader']),notes:z.string().trim().min(3).max(1000)})).handler(async({data,context})=>{
+export const revokePlatformRole = signedInFn({method:'POST',description:'Removes an authorized platform role while protecting the Owner from every ordinary role action'}).validator(z.object({userId:z.string(),role:z.enum(['Co-owner','Admin','Moderator','Editor','Author','Reader']),notes:z.string().trim().min(3).max(1000)})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  const actor=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);if(actor==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner or Co-owner may remove Administrators');
- const rows=await zite.platformRoles.findAll({filters:{userId:data.userId,active:true,role:data.role},limit:20});if(rows.records.some(r=>r.role==='Owner'||r.role==='Co-owner'))throw new ZiteError('FORBIDDEN','Owner and Co-owner roles are protected and immutable here');
- for(const row of rows.records)await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Revoked by '+context.user.id+': '+data.notes}});
+ if(data.role==='Co-owner'&&actor!=='Owner')throw new ZiteError('FORBIDDEN','Only the Platform Owner may remove the protected Co-owner');
+ const targetRoles=await zite.platformRoles.findAll({filters:{userId:data.userId,active:true},limit:30});
+ if(targetRoles.records.some(r=>r.role==='Owner'))throw new ZiteError('FORBIDDEN','The Platform Owner cannot be changed or removed through staff role management');
+ if(targetRoles.records.some(r=>r.role==='Co-owner')&&data.role!=='Co-owner')throw new ZiteError('FORBIDDEN','The protected Co-owner account can only be changed by the Platform Owner through the Co-owner role control');
+ const rows=targetRoles.records.filter(r=>r.role===data.role);
+ if(!rows.length)throw new ZiteError('NOT_FOUND','The selected role is not active for this account');
+ for(const row of rows)await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Revoked by '+context.user.id+': '+data.notes}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:data.userId,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff role revoked.',decisionNotes:'Revoked '+data.role+'; '+data.notes,reviewedBy:context.user.id}});return {revoked:true};
 });
 
