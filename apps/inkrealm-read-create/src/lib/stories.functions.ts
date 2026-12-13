@@ -715,16 +715,19 @@ export const listModerationQueue = signedInFn({
   if(!page.hasMore||!page.records.length)break;
   offset+=page.records.length;
  }
- const rows=await Promise.all(records.map(async item=>{
-  if(item.targetType==='Story'&&item.targetId){
-   const story=await zite.stories.findOne({id:item.targetId});
-   return story?{caseId:item.id,targetType:'Story' as const,targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:item.createdAt??''}:null;
-  }
-  if(item.targetType==='Chapter'&&item.targetId){
-   const chapter=await zite.chapters.findOne({id:item.targetId});
-   return chapter?{caseId:item.id,targetType:'Chapter' as const,targetId:chapter.id,title:chapter.chapterTitle??'Chapter',content:chapter.chapterBody??'',status:chapter.publicationStatus??'Submitted',author:chapter.authorId??'',createdAt:item.createdAt??''}:null;
-  }
-  return null;
+ // One review card per story: its metadata and its first chapter, decided together.
+ const byStory=new Map<string,string>();
+ for(const item of records){
+  if(!item.targetId)continue;
+  let storyId=item.targetType==='Story'?item.targetId:undefined;
+  if(item.targetType==='Chapter')storyId=(await zite.chapters.findOne({id:item.targetId}))?.storyId??undefined;
+  if(storyId&&(!byStory.has(storyId)||item.targetType==='Story'))byStory.set(storyId,item.id);
+ }
+ const rows=await Promise.all([...byStory].map(async([storyId,caseId])=>{
+  const story=await zite.stories.findOne({id:storyId});
+  if(!story||story.storyStatus!=='Submitted')return null;
+  const first=(await zite.chapters.findAll({filters:{storyId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed')[0];
+  return{caseId,targetType:'Story' as const,targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:'',cover:story.coverImage?.[0]?.url??'',genres:story.genres??[],audienceRating:story.audienceRating??'',contentWarnings:story.contentWarnings??[],firstChapter:first?{title:first.chapterTitle??'Chapter 1',body:first.chapterBody??'',status:first.publicationStatus??'',words:first.wordCount??0}:null};
  }));
  return rows.filter((row):row is NonNullable<typeof row>=>row!==null);
 });
