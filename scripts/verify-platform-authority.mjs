@@ -10,6 +10,7 @@ const operations = read('apps/inkrealm-read-create/src/components/OwnerOperation
 const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.tsx');
 const home = read('apps/inkrealm-read-create/src/routes/index.tsx');
 const policy = read('apps/inkrealm-read-create/src/components/PolicyManagementPanel.tsx');
+const staffLinks = read('apps/inkrealm-read-create/src/components/StaffPortalLinks.tsx');
 
 function has(source, pattern, message) {
   assert.match(source, pattern, message);
@@ -36,6 +37,7 @@ has(stories, /listMyPlatformInvites[\s\S]*?\['Owner','Co-owner'\]/, 'Owner and C
 
 // The Co-owner receives the shared dashboard and policy features; ownership transfer stays Owner-only.
 has(admin, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Owner Control Center must authorize both Owner and Co-owner');
+has(staffLinks, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Staff navigation must expose the shared dashboard to Co-owner');
 has(admin, /roles\.includes\('Owner'\)&&<div id="owner-transfer"/, 'Ownership transfer must remain Owner-only');
 has(admin, /roles\.some\(r=>\['Owner','Co-owner','Admin'\]\.includes\(r\)\)&&<div id="policy-management"/, 'Co-owner must receive policy management in the shared dashboard');
 has(help, /const role = \['Owner', 'Co-owner', 'Admin', 'Moderator'\]/, 'Server staff-role resolver must recognize Co-owner');
