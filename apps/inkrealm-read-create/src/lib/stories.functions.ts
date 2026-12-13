@@ -680,6 +680,8 @@ export const claimPlatformOwner = signedInFn({
  const accountEmail=String(context.user.email??'').trim().toLowerCase();
  if(!accountEmail||!allowedEmails.includes(accountEmail))
    throw new ZiteError('FORBIDDEN','This account email is not in the configured INKREALM owner allowlist. Configure ZITE_INKREALM_OWNER_EMAILS in workspace Secrets.');
+ const ownerRegistry=await zite.platformRoles.findAll({filters:{role:'Owner',scope:'Platform',active:true},limit:1000});
+ if(ownerRegistry.records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','An active Platform Owner is already registered. A second Owner cannot be claimed.');
  const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Owner',scope:'Platform',active:true},limit:10});
  if(!existing.records.length)await zite.platformRoles.create({record:{
    userId:context.user.id,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,
@@ -700,6 +702,8 @@ export const claimPlatformCoOwner = signedInFn({
  if(!allowedEmails.length)throw new ZiteError('CONFLICT','Configure ZITE_INKREALM_COOWNER_EMAIL in INKREALM Read & Create workspace Secrets before claiming Co-owner access.');
  if(!accountEmail||!allowedEmails.includes(accountEmail))throw new ZiteError('FORBIDDEN','This account email is not the configured INKREALM Co-owner email.');
  if((await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Owner',active:true},limit:10})).records.length)throw new ZiteError('CONFLICT','The Platform Owner account cannot also claim the Co-owner role.');
+ const coOwnerRegistry=await zite.platformRoles.findAll({filters:{role:'Co-owner',scope:'Platform',active:true},limit:1000});
+ if(coOwnerRegistry.records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','A Co-owner is already registered. Only one protected Co-owner account is allowed.');
  const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true},limit:10});
  if(!existing.records.length)await zite.platformRoles.create({record:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Co-owner access verified against the server-side configured co-owner email secret.'}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Co-owner role claim matched the configured co-owner email secret.',decisionNotes:'Distinct Co-owner role activated. Ownership transfer and Owner removal remain prohibited.',reviewedBy:context.user.id}});
