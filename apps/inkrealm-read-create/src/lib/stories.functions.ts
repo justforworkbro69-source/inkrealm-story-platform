@@ -1,3 +1,4 @@
+import { purgeStory, purgeChapterRecords, refreshStoryStats, syncFirstChapterApproval } from './story-lifecycle.server';
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { z } from 'zod';
@@ -408,16 +409,7 @@ export const deleteMyTrashedStory = signedInFn({method:'POST',description:'Perma
  await requireAuthorFeature('writer_studio');
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Archived')throw new ZiteError('NOT_FOUND','Trashed story not found');
- const chapters=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},limit:2000})).records;
- let deletedChapters=0;
- for(const chapter of chapters){
-  const versions=await zite.chapterDraftVersions.findAll({filters:{chapterId:chapter.id,authorUserId:context.user.id},limit:2000});
-  for(const version of versions.records)await zite.chapterDraftVersions.delete({id:version.id});
-  await zite.chapters.delete({id:chapter.id});deletedChapters++;
- }
- const manuscripts=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
- for(const manuscript of manuscripts.records)await zite.novelManuscriptSubmissions.delete({id:manuscript.id});
- await zite.stories.delete({id:story.id});
+ const deletedChapters=await purgeStory(story.id);
  return{deleted:true,deletedStories:1,deletedChapters};
 });
 
@@ -426,17 +418,7 @@ export const emptyMyStoryTrash = signedInFn({method:'POST',description:'Permanen
  await requireAuthorFeature('writer_studio');
  const trashed=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,storyStatus:'Archived'},limit:500})).records;
  let deletedStories=0,deletedChapters=0;
- for(const story of trashed){
-  const chapters=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},limit:2000})).records;
-  for(const chapter of chapters){
-   const versions=await zite.chapterDraftVersions.findAll({filters:{chapterId:chapter.id,authorUserId:context.user.id},limit:2000});
-   for(const version of versions.records)await zite.chapterDraftVersions.delete({id:version.id});
-   await zite.chapters.delete({id:chapter.id});deletedChapters++;
-  }
-  const manuscripts=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
-  for(const manuscript of manuscripts.records)await zite.novelManuscriptSubmissions.delete({id:manuscript.id});
-  await zite.stories.delete({id:story.id});deletedStories++;
- }
+ for(const story of trashed){deletedChapters+=await purgeStory(story.id);deletedStories++;}
  return{emptied:true,deletedStories,deletedChapters};
 });
 
@@ -523,6 +505,7 @@ export const saveChapterDraft = signedInFn({
       audienceRating:data.audienceRating, contentWarnings:data.contentWarnings,
       ...(chapter.publicationStatus === 'Approved' ? { publicationStatus:'Draft' } : {}),
     }});
+    await syncFirstChapterApproval(data.storyId);
     return { id:chapter.id, saved:true };
   }
   const { records: existing } = await zite.chapters.findAll({ filters:{storyId:data.storyId}, sort:[{field:'chapterNumber',direction:'desc'}], limit:1 });
@@ -796,14 +779,14 @@ export const scheduleApprovedChapter = signedInFn({method:'POST',description:'Sc
  const story=await zite.stories.findOne({id:chapter.storyId??''});if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Published')throw new ZiteError('FORBIDDEN','Publish the approved story before scheduling its chapter');
  const ordered=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));if(!ordered[0]||ordered[0].publicationStatus!=='Published'||ordered[0].id===chapter.id)throw new ZiteError('CONFLICT','Only chapters after the published first chapter can be scheduled.');if(!['Draft','Approved','Scheduled'].includes(chapter.publicationStatus??''))throw new ZiteError('CONFLICT','This chapter cannot be scheduled.');
  const timestamp=new Date(data.publishAt);if(timestamp.getTime()<=Date.now()+60000)throw new ZiteError('BAD_REQUEST','Choose a publication time at least one minute in the future');
- await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Scheduled',scheduledPublishAt:timestamp.toISOString()}});return {scheduled:true,publishAt:timestamp.toISOString()};
+ if(!chapter.chapterTitle?.trim()||!chapter.chapterBody?.trim())throw new ZiteError('BAD_REQUEST','Save the chapter title and text before scheduling');await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Scheduled',scheduledPublishAt:timestamp.toISOString()}});await refreshStoryStats(story.id);return {scheduled:true,publishAt:timestamp.toISOString()};
 });
 
-export const cancelScheduledChapter = signedInFn({method:'POST',description:'Cancels a scheduled chapter release and returns it to approved status'}).validator(z.object({chapterId:z.string()})).handler(async({data,context})=>{
+export const cancelScheduledChapter = signedInFn({method:'POST',description:'Cancels a scheduled chapter release and returns it to Draft'}).validator(z.object({chapterId:z.string()})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  const chapter=await zite.chapters.findOne({id:data.chapterId});if(!chapter||chapter.authorId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned chapter found');
  if(chapter.publicationStatus!=='Scheduled')throw new ZiteError('CONFLICT','This chapter is not scheduled');
- await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Approved',scheduledPublishAt:null}});return {cancelled:true};
+ await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Draft',scheduledPublishAt:null}});await refreshStoryStats(chapter.storyId??'');return {cancelled:true};
 });
 
 export const publishApprovedChapter = signedInFn({
@@ -818,7 +801,7 @@ export const publishApprovedChapter = signedInFn({
  const story=await zite.stories.findOne({id:chapter.storyId??''});
  if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Published')throw new ZiteError('FORBIDDEN','Publish the approved story first');
  const ordered=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));if(!ordered[0]||ordered[0].publicationStatus!=='Published'||ordered[0].id===chapter.id)throw new ZiteError('CONFLICT','The first chapter is published with the story. Later chapters can be published directly.');if(!['Draft','Approved','Scheduled'].includes(chapter.publicationStatus??''))throw new ZiteError('CONFLICT','This chapter cannot be published in its current state.');
- await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Published',publishedAt:new Date().toISOString()}});
+ if(!chapter.chapterBody?.trim())throw new ZiteError('BAD_REQUEST','Save the chapter text before publishing');await zite.chapters.update({id:chapter.id,record:{publicationStatus:'Published',publishedAt:new Date().toISOString(),scheduledPublishAt:null}});await refreshStoryStats(story.id);
  const countResult=await zite.sql({query:'SELECT COUNT(*) AS "chapterCount" FROM "Chapters" WHERE "storyId"=$1::text AND "publicationStatus"=$2',params:[story.id,'Published']});
  await zite.stories.update({id:story.id,record:{chapterCount:Number(countResult.rows[0]?.chapterCount??0)}});
  return {published:true};
