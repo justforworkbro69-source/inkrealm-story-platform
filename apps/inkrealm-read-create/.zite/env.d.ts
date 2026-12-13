@@ -9,7 +9,9 @@ declare namespace NodeJS {
     ZITE_GMAIL_ACCESS_TOKEN: string;
     /** github access token (github) */
     ZITE_GITHUB_ACCESS_TOKEN: string;
-    /** COfounder and cowoner of the platform */
+    /** Configured INKREALM Co-owner sign-in email */
+    ZITE_INKREALM_COOWNER_EMAIL: string;
+    /** Legacy misspelled Co-owner secret name retained for compatibility */
     ZITE_INKREALM_COONWER_EMAIL: string;
     /** INKREALM owner email for secure admin role verification */
     ZITE_INKREALM_OWNER_EMAIL: string;
