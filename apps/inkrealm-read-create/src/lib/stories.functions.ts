@@ -307,7 +307,9 @@ export const createStorySubmission = signedInFn({
   synopsis: z.string().trim().min(30).max(6000),
   genres: z.array(z.string()).min(1).max(5),
   tags: z.array(z.string()).max(40),
-  coverUrl: z.string().url().optional().or(z.literal('')),
+  coverUrl: z.string().url({ error: 'Upload a cover image before submitting your story.' }),
+  firstChapterTitle: z.string().trim().min(1).max(180),
+  firstChapterBody: z.string().trim().min(50, { error: 'Your first chapter needs at least 50 characters.' }).max(100000),
   rightsConfirmed: z.literal(true),
   audienceRating: z.enum(['General Audience','Teen']).default('General Audience'),
   contentWarnings: z.array(z.enum(['Profanity','Violence','Graphic Violence','Disturbing Themes','Sexual Themes','Mature Romance','Substance-Related Themes','Abuse','Discrimination','Psychological Distress','Death and Grief','Other'])).max(12).default([]),
@@ -338,6 +340,8 @@ export const createStorySubmission = signedInFn({
     ownerUserId: context.user.id,
   }});
   await recordAuthorRightsDeclaration(context.user.id, created.id, 'New Story Submission');
+  const firstChapter = await zite.chapters.create({ record: { chapterTitle:data.firstChapterTitle, storyId:created.id, authorId:context.user.id, chapterNumber:1, chapterBody:data.firstChapterBody, wordCount:data.firstChapterBody.split(/\s+/).filter(Boolean).length, publicationStatus:'Submitted', chapterOpens:0, publishedAt:null, scheduledPublishAt:null, audienceRating:data.audienceRating, contentWarnings:data.contentWarnings } });
+  await zite.moderationAndAudit.create({ record: { targetType:'Chapter', targetId:firstChapter.id, caseType:'Story Submission', caseStatus:'Open', reasonAndEvidence:'Required first chapter submitted together with its parent story for initial moderation approval.', decisionNotes:null, reviewedBy:null } });
   await zite.moderationAndAudit.create({ record: {
     targetType: 'Story',
     targetId: created.id,
@@ -752,20 +756,20 @@ export const reviewSubmission = signedInFn({
  const item=await zite.moderationAndAudit.findOne({id:data.caseId});
  let recipientUserId:string|undefined;let targetTitle='your submission';
  if(!item||item.caseStatus!=='Open'||item.caseType!=='Story Submission')throw new ZiteError('NOT_FOUND','Pending submission case not found');
- if(item.targetType==='Story'&&item.targetId){
-  const story=await zite.stories.findOne({id:item.targetId});
-  if(!story||story.storyStatus!=='Submitted')throw new ZiteError('CONFLICT','This story is no longer pending review');
-  recipientUserId=story.ownerUserId;targetTitle=story.storyTitle??'your story';
-  await zite.stories.update({id:story.id,record:{storyStatus:data.decision==='Approve'?'Approved':'Rejected'}});
- }else if(item.targetType==='Chapter'&&item.targetId){
-  const chapter=await zite.chapters.findOne({id:item.targetId});
-  if(!chapter||chapter.publicationStatus!=='Submitted')throw new ZiteError('CONFLICT','This chapter is no longer pending review');
-  const ordered=(await zite.chapters.findAll({filters:{storyId:chapter.storyId??'',authorId:chapter.authorId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));
-  if(ordered[0]?.id!==chapter.id)throw new ZiteError('FORBIDDEN','Only the first chapter of a story can be approved by moderation.');
-  recipientUserId=chapter.authorId;targetTitle=chapter.chapterTitle??'your chapter';
-  await zite.chapters.update({id:chapter.id,record:{publicationStatus:data.decision==='Approve'?'Approved':'Draft'}});
- }else throw new ZiteError('BAD_REQUEST','Unsupported moderation target');
- await zite.moderationAndAudit.update({id:item.id,record:{caseStatus:'Actioned',decisionNotes:data.decision+': '+data.notes,reviewedBy:context.user.id}});
+ if(item.targetType!=='Story'&&item.targetType!=='Chapter'||!item.targetId)throw new ZiteError('BAD_REQUEST','Unsupported moderation target');
+ // The story and its first chapter are always decided together.
+ let story=item.targetType==='Story'?await zite.stories.findOne({id:item.targetId}):undefined;
+ if(item.targetType==='Chapter'){const ch=await zite.chapters.findOne({id:item.targetId});if(!ch)throw new ZiteError('NOT_FOUND','Chapter not found');story=await zite.stories.findOne({id:ch.storyId??''});}
+ if(!story||story.storyStatus!=='Submitted')throw new ZiteError('CONFLICT','This story is no longer pending review');
+ const ordered=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:story.ownerUserId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));
+ const first=ordered[0];
+ if(item.targetType==='Chapter'&&first?.id!==item.targetId)throw new ZiteError('FORBIDDEN','Only the first chapter of a story can be approved by moderation.');
+ if(data.decision==='Approve'&&(!first||first.publicationStatus!=='Submitted'||!first.chapterBody?.trim()))throw new ZiteError('CONFLICT','This story cannot be approved until its first chapter has been submitted with it.');
+ recipientUserId=story.ownerUserId;targetTitle=story.storyTitle??'your story';
+ await zite.stories.update({id:story.id,record:{storyStatus:data.decision==='Approve'?'Approved':'Rejected'}});
+ if(first&&first.publicationStatus==='Submitted')await zite.chapters.update({id:first.id,record:{publicationStatus:data.decision==='Approve'?'Approved':'Draft'}});
+ const openCases=[...(await zite.moderationAndAudit.findAll({filters:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open'},limit:20})).records,...(first?(await zite.moderationAndAudit.findAll({filters:{targetType:'Chapter',targetId:first.id,caseType:'Story Submission',caseStatus:'Open'},limit:20})).records:[])];
+ for(const c of [item,...openCases.filter(c=>c.id!==item.id)])await zite.moderationAndAudit.update({id:c.id,record:{caseStatus:'Actioned',decisionNotes:data.decision+' (story + first chapter): '+data.notes,reviewedBy:context.user.id}});
  if(recipientUserId)await platformNotifications.create({record:{notificationTitle:'Submission '+(data.decision==='Approve'?'approved':'needs revision'),notificationMessage:'Your submission “'+targetTitle+'” was '+data.decision.toLowerCase()+'. Reviewer note: '+data.notes,recipientUserId,notificationType:'Submission',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
  return {reviewed:true,decision:data.decision};
 });
@@ -781,7 +785,7 @@ export const publishApprovedStory = signedInFn({
  if(!story||story.ownerUserId!==context.user.id)throw new ZiteError('NOT_FOUND','No author-owned story found');
  if(story.storyStatus!=='Approved')throw new ZiteError('CONFLICT','This story must be approved by moderation before publication');
  const ordered=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));const first=ordered[0];if(!first||first.publicationStatus!=='Approved')throw new ZiteError('CONFLICT','The first chapter must also be approved before the Publish Story button can complete publication.');
- await zite.stories.update({id:story.id,record:{storyStatus:'Published'}});await zite.chapters.update({id:first.id,record:{publicationStatus:'Published',publishedAt:new Date().toISOString()}});const countResult=await zite.sql({query:'SELECT COUNT(*) AS "chapterCount" FROM "Chapters" WHERE "storyId"=$1::text AND "publicationStatus"=$2',params:[story.id,'Published']});await zite.stories.update({id:story.id,record:{chapterCount:Number(countResult.rows[0]?.chapterCount??1)}});
+ if(!first.chapterBody?.trim())throw new ZiteError('CONFLICT','The first chapter has no saved content.');await zite.chapters.update({id:first.id,record:{publicationStatus:'Published',publishedAt:new Date().toISOString(),scheduledPublishAt:null}});await zite.stories.update({id:story.id,record:{storyStatus:'Published'}});const countResult=await zite.sql({query:'SELECT COUNT(*) AS "chapterCount" FROM "Chapters" WHERE "storyId"=$1::text AND "publicationStatus"=$2',params:[story.id,'Published']});await zite.stories.update({id:story.id,record:{chapterCount:Number(countResult.rows[0]?.chapterCount??1)}});
  return {published:true,firstChapterPublished:true};
 });
 
@@ -1716,7 +1720,14 @@ export const submitMyNovelForReview = signedInFn({
  if(!manuscripts.some(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))throw new ZiteError('BAD_REQUEST','Upload the complete novel manuscript in Writer Studio before submitting it for approval.');
  const {records:openCases}=await zite.moderationAndAudit.findAll({filters:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open'},limit:10});
  if(openCases.length)throw new ZiteError('CONFLICT','This novel already has a pending review');
+ if(!story.storyTitle?.trim()||!story.synopsis?.trim()||!story.coverImage?.length)throw new ZiteError('BAD_REQUEST','Add a title, synopsis and cover image before submitting this story.');
+ const firstOrdered=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));const firstCh=firstOrdered[0];
+ if(!firstCh||!firstCh.chapterTitle?.trim()||!firstCh.chapterBody?.trim())throw new ZiteError('BAD_REQUEST','Save the first chapter before submitting. The story and its first chapter are reviewed together.');
+ if(!['Draft','Rejected','Submitted'].includes(firstCh.publicationStatus??''))throw new ZiteError('CONFLICT','The first chapter is not in a state that can be submitted with this story.');
  await recordAuthorRightsDeclaration(context.user.id, story.id, story.storyStatus==='Rejected'?'Resubmission':'Novel Submission');
+ if(firstCh.publicationStatus!=='Submitted')await zite.chapters.update({id:firstCh.id,record:{publicationStatus:'Submitted'}});
+ const chapterCases=(await zite.moderationAndAudit.findAll({filters:{targetType:'Chapter',targetId:firstCh.id,caseType:'Story Submission',caseStatus:'Open'},limit:5})).records;
+ if(!chapterCases.length)await zite.moderationAndAudit.create({record:{targetType:'Chapter',targetId:firstCh.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Required first chapter submitted together with its parent story for initial moderation approval.',decisionNotes:null,reviewedBy:null}});
  await zite.stories.update({id:story.id,record:{storyStatus:'Submitted'}});
  for(const manuscript of manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))await zite.novelManuscriptSubmissions.update({id:manuscript.id,record:{submissionStatus:'Submitted'}});
  await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing unpublished story project and confirmed publication rights. Manuscript file attached in Novel Manuscript Submissions.',decisionNotes:null,reviewedBy:null}});
