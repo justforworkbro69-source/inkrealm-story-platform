@@ -399,6 +399,24 @@ export const restoreMyStory = signedInFn({method:'POST',description:'Restores an
  return {restored:true,status:previous};
 });
 
+export const deleteMyTrashedStory = signedInFn({method:'POST',description:'Permanently deletes one archived story owned by the signed-in author and all of its story content'}).validator(z.object({storyId:z.string(),confirmation:z.literal(true)})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requireAuthorFeature('writer_studio');
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Archived')throw new ZiteError('NOT_FOUND','Trashed story not found');
+ const chapters=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:context.user.id},limit:2000})).records;
+ let deletedChapters=0;
+ for(const chapter of chapters){
+  const versions=await zite.chapterDraftVersions.findAll({filters:{chapterId:chapter.id,authorUserId:context.user.id},limit:2000});
+  for(const version of versions.records)await zite.chapterDraftVersions.delete({id:version.id});
+  await zite.chapters.delete({id:chapter.id});deletedChapters++;
+ }
+ const manuscripts=await zite.novelManuscriptSubmissions.findAll({filters:{storyId:story.id,ownerUserId:context.user.id},limit:100});
+ for(const manuscript of manuscripts.records)await zite.novelManuscriptSubmissions.delete({id:manuscript.id});
+ await zite.stories.delete({id:story.id});
+ return{deleted:true,deletedStories:1,deletedChapters};
+});
+
 export const emptyMyStoryTrash = signedInFn({method:'POST',description:'Permanently deletes all trashed stories owned by the signed-in author and their chapter content'}).validator(z.object({confirmation:z.literal(true)})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requireAuthorFeature('writer_studio');
