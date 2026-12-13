@@ -1,0 +1,26 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const admin=read('apps/inkrealm-read-create/src/routes/admin.tsx');
+const portal=read('apps/inkrealm-read-create/src/routes/administrator.tsx');
+const operations=read('apps/inkrealm-read-create/src/components/OwnerOperationsPanel.tsx');
+const analytics=read('apps/inkrealm-read-create/src/components/OwnerAnalyticsDashboard.tsx');
+const functions=read('apps/inkrealm-read-create/src/lib/stories.functions.ts');
+const has=(source,pattern,message)=>assert.match(source,pattern,message);
+
+has(admin,/Dashboard navigation[\s\S]*?setPage\(next\)[\s\S]*?renderPage\(\)/,'Dashboard navigation must replace the active page instead of scrolling to anchors');
+has(admin,/window\.history\.pushState[\s\S]*?\/admin\?view=/,'Each selected dashboard page must have a shareable URL');
+has(admin,/visiblePages=pages\.filter\(p=>p\.label!==\'Ownership transfer\'\|\|isOwner\)/,'Only the Owner may see the ownership-transfer page');
+has(admin,/roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/,'Owner and Co-owner must share the same dashboard authorization');
+has(admin,/if\(page===\'Analytics'\)return <OwnerAnalyticsDashboard\/>/,'Analytics must open its own dedicated dashboard page');
+has(admin,/if\(page===\'Invitations'\)return <InvitePanel user=\{user\}\/>/,'Invitations must have a dedicated dashboard page');
+has(portal,/roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)[\s\S]*?Open shared Owner Control Center/,'Owner and Co-owner portal entry must lead to the shared dashboard');
+has(operations,/initialTab='Story performance',hideNavigation=false/,'Operations panel must support dedicated section pages');
+has(operations,/!hideNavigation&&<nav/,'Embedded operation tabs must be hidden on dedicated pages');
+has(analytics,/getOwnerPlatformAnalytics\(\{data:\{days:period\}\}\)/,'Analytics must load selected date ranges from the server');
+has(analytics,/polyline[\s\S]*?Chapter opens[\s\S]*?Reading sessions[\s\S]*?Completions recorded/,'Analytics must render multi-series rising activity graph');
+has(analytics,/strokeDasharray[\s\S]*?tracked actions/,'Analytics must render a coloured usage distribution donut');
+has(analytics,/data\.trackingNote/,'Analytics must disclose what the tracked figures do and do not measure');
+has(functions,/export const getOwnerPlatformAnalytics[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner'\]\)/,'Analytics data must be protected by server-side Owner/Co-owner authorization');
+has(functions,/'ChapterOpenEvents'[\s\S]*?'ChapterReadingSignals'[\s\S]*?'ReadingProgress'[\s\S]*?'Library and Follows'[\s\S]*?'Reviews and Comments'/,'Analytics must use real platform activity tables, not demonstration values');
+console.log('Owner/Co-owner dashboard page and analytics regression checks passed.');
