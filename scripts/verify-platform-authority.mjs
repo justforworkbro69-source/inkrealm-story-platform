@@ -18,6 +18,8 @@ function has(source, pattern, message) {
 // Protected Owner and the one registered Co-owner are claimed only through their server-side email secrets.
 has(stories, /ownerRegistry[\s\S]*?role:'Owner'[\s\S]*?active:true[\s\S]*?A second Owner cannot be claimed/, 'Owner registry must prevent a second active Owner');
 has(stories, /coOwnerRegistry[\s\S]*?role:'Co-owner'[\s\S]*?active:true[\s\S]*?Only one protected Co-owner account is allowed/, 'Co-owner registry must prevent a second active Co-owner');
+has(stories, /existingCoOwner[\s\S]*?A Co-owner cannot also claim the Platform Owner role/, 'Owner and Co-owner registries must remain mutually exclusive');
+has(stories, /targetRoles\.records\.filter\(r=>r\.role==='Co-owner'\)[\s\S]*?Co-owner role ended as this account received Platform Owner ownership/, 'Ownership transfer must retire the outgoing Co-owner role when promoted to Owner');
 has(stories, /ZITE_INKREALM_COOWNER_EMAIL[\s\S]*?ZITE_INKREALM_COONWER_EMAIL/, 'Co-owner claim must retain the corrected and legacy secret names');
 
 // Server authorization: Owners and Co-owners share staff authority; Admins cannot appoint or remove Admins.
