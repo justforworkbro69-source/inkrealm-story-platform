@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps
+      - name: Verify Owner and Co-owner dashboard pages and analytics
+        run: node scripts/verify-owner-dashboard-pages.mjs
       - name: Verify platform authority and invitation security
         run: node scripts/verify-platform-authority.mjs
       - name: Install Zite type-check compiler
