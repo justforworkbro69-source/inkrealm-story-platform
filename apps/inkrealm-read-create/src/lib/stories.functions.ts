@@ -1071,11 +1071,13 @@ export const createPlatformInvite = signedInFn({
 
 export const listMyPlatformInvites = signedInFn({
   method:'GET',
-  description:'Lists invitations created by the signed-in INKREALM member',
+  description:'Lists invitations created by the signed-in member, or all invitations for protected Owner and Co-owner accounts',
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
-  const {records}=await platformInvitations.findAll({filters:{invitedByUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:100});
-  return records.map((i:any)=>({id:i.id,email:i.inviteEmail??'',role:i.inviteRole??'Reader',status:new Date(i.expiresAt??0).getTime()<Date.now()&&i.inviteStatus==='Pending'?'Expired':i.inviteStatus??'Pending',expiresAt:i.expiresAt??'',sent:Boolean(i.inviteSentAt)}));
+ const roleRows=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});
+ const canManageAll=roleRows.records.some(r=>['Owner','Co-owner'].includes(r.role??''));
+ const {records}=await platformInvitations.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:1000});
+ return records.filter((i:any)=>canManageAll||i.invitedByUserId===context.user.id).map((i:any)=>({id:i.id,email:i.inviteEmail??'',role:i.inviteRole??'Reader',status:new Date(i.expiresAt??0).getTime()<Date.now()&&i.inviteStatus==='Pending'?'Expired':i.inviteStatus??'Pending',expiresAt:i.expiresAt??'',sent:Boolean(i.inviteSentAt)}));
 });
 
 export const revokePlatformInvite = signedInFn({
@@ -1118,7 +1120,7 @@ export const resendPlatformInvite = signedInFn({
  return {resent:true,emailSent,warnings,inviteUrl,expiresAt};
 });
 
-export const deletePlatformInvite = signedInFn({method:'POST',description:'Permanently deletes an invitation created by the signed-in member'}).validator(z.object({inviteId:z.string()})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);const invite=await platformInvitations.findOne({id:data.inviteId});if(!invite||invite.invitedByUserId!==context.user.id)throw new ZiteError('NOT_FOUND','Invitation not found');if(invite.inviteStatus==='Accepted')throw new ZiteError('CONFLICT','Accepted invitations are retained for account-security records');await platformInvitations.delete({id:invite.id});return{deleted:true};});
+export const deletePlatformInvite = signedInFn({method:'POST',description:'Permanently deletes an unaccepted invitation owned by the signed-in member or protected platform leadership'}).validator(z.object({inviteId:z.string()})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);const invite=await platformInvitations.findOne({id:data.inviteId});if(!invite)throw new ZiteError('NOT_FOUND','Invitation not found');const roles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});const elevated=roles.records.some(r=>['Owner','Co-owner'].includes(r.role??''));if(invite.invitedByUserId!==context.user.id&&!elevated)throw new ZiteError('FORBIDDEN','Only the inviter, Owner or Co-owner can delete this invitation');if(invite.inviteStatus==='Accepted')throw new ZiteError('CONFLICT','Accepted invitations are retained for account-security records');await platformInvitations.delete({id:invite.id});await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Unaccepted invitation deleted.',decisionNotes:'Deleted by '+context.user.id,reviewedBy:context.user.id}});return{deleted:true};});
 
 export const acceptPlatformInvite = signedInFn({
   method:'POST',
