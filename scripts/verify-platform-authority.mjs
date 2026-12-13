@@ -26,7 +26,10 @@ has(stories, /ZITE_INKREALM_COOWNER_EMAIL[\s\S]*?ZITE_INKREALM_COONWER_EMAIL/, '
 // Server authorization: Owners and Co-owners share staff authority; Admins cannot appoint or remove Admins.
 has(stories, /grantPlatformRole[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)[\s\S]*?actor==='Admin'&&data\.role==='Admin'/, 'Role assignment must enforce the Owner/Co-owner/Admin hierarchy');
 has(stories, /revokePlatformRole[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)[\s\S]*?actor==='Admin'&&data\.role==='Admin'/, 'Role removal must enforce the Owner/Co-owner/Admin hierarchy');
-has(stories, /targetRoles\.some\(r=>r\.role==='Owner'\|\|r\.role==='Co-owner'\)/, 'Protected ownership roles must not be changed through ordinary role management');
+has(stories, /targetRoles\.some\(r=>r\.role==='Owner'\|\|r\.role==='Co-owner'\)/, 'Protected ownership roles must not be changed through ordinary role assignment');
+has(stories, /role:z\.enum\(\['Co-owner','Admin'/, 'The Owner must have a dedicated Co-owner removal control');
+has(stories, /data\.role==='Co-owner'&&actor!=='Owner'/, 'Only Owner may revoke the protected Co-owner role');
+has(stories, /targetRoles\.records\.some\(r=>r\.role==='Owner'\)/, 'No staff member may remove the Owner role');
 
 // Invitation creation, acceptance, resend and revocation are guarded on the server, not just hidden in UI.
 has(stories, /createPlatformInvite[\s\S]*?Only the Owner or Co-owner can invite a new Administrator/, 'Only Owner/Co-owner can create Admin invitations');
@@ -45,7 +48,7 @@ has(help, /role !== 'Owner' && role !== 'Co-owner'/, 'Co-owner must receive Owne
 has(policy, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Policy controls must be enabled for Co-owner');
 
 // Staff management UI exposes exact-role removal, and Admin UI cannot offer Admin appointment.
-has(operations, /u\.roles\.filter\(r=>!\['Owner','Co-owner','Reader'\]\.includes\(r\)\)\.map\(r=>/, 'Staff table must expose a separate control for each removable role');
+has(operations, /u\.roles\.filter\(r=>r!=='Owner'&&r!=='Reader'&&\(r!=='Co-owner'\|\|accessRole==='Owner'\)\)\.map\(r=>/, 'Staff table must expose exact-role removal and show Co-owner removal only to Owner');
 has(operations, /accessRole!=='Admin'\|\|r!=='Admin'/, 'Admin UI must not offer Administrator appointment');
 
 // Invitation acceptance is reachable from the public invitation page as well as staff administration.
