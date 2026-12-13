@@ -2130,3 +2130,52 @@ export const transferPlatformOwnership = signedInFn({
  await platformNotifications.create({record:{notificationTitle:'Ownership transfer completed',notificationMessage:'Platform ownership was transferred to the selected account. Your former Owner privileges have been removed.',recipientUserId:context.user.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
  return {transferred:true,ownerUserId:data.targetUserId};
 });
+
+
+export const getOwnerPlatformAnalytics = signedInFn({method:'GET',description:'Returns date-bucketed platform engagement and tracked section activity for Owner and Co-owner analytics'}).validator(z.object({days:z.union([z.literal(7),z.literal(30),z.literal(90)]).default(30)})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requirePlatformRole(context.user.id,['Owner','Co-owner']);
+ const days=data.days;
+ const [daily,totals]=await Promise.all([
+  zite.sql({query:`
+   WITH calendar AS (
+    SELECT generate_series(current_date - (($1::int - 1) * interval '1 day'), current_date, interval '1 day')::date AS day
+   ), opens AS (
+    SELECT date_trunc('day',"openedAt")::date AS day, COUNT(*)::int AS total
+    FROM "ChapterOpenEvents" WHERE "openedAt" >= current_date - (($1::int - 1) * interval '1 day')
+    GROUP BY 1
+   ), signals AS (
+    SELECT date_trunc('day',"lastSeenAt")::date AS day,
+      COUNT(*)::int AS sessions,
+      COUNT(*) FILTER (WHERE "completed"=true)::int AS completions,
+      COALESCE(SUM("readDurationSeconds"),0)::int AS reading_seconds
+    FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day')
+    GROUP BY 1
+   )
+   SELECT calendar.day::text AS day, COALESCE(opens.total,0)::int AS opens,
+    COALESCE(signals.sessions,0)::int AS sessions,
+    COALESCE(signals.completions,0)::int AS completions,
+    COALESCE(signals.reading_seconds,0)::int AS reading_seconds
+   FROM calendar LEFT JOIN opens USING(day) LEFT JOIN signals USING(day) ORDER BY calendar.day
+  `,params:[days]}),
+  zite.sql({query:`
+   SELECT
+    (SELECT COUNT(*) FROM "ChapterOpenEvents" WHERE "openedAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS opens,
+    (SELECT COUNT(*) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS sessions,
+    (SELECT COUNT(*) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day') AND "completed"=true)::int AS completions,
+    (SELECT COALESCE(SUM("readDurationSeconds"),0) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS reading_seconds,
+    (SELECT COUNT(*) FROM "ReadingProgress" WHERE "updatedAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS progress_updates,
+    (SELECT COUNT(*) FROM "Library and Follows" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS library_actions,
+    (SELECT COUNT(*) FROM "Reviews and Comments" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS community_actions
+  `,params:[days]})
+ ]);
+ const t=totals.rows[0]??{};
+ const usage=[
+  {label:'Chapter opens',value:Number(t.opens??0),color:'#8b5cf6'},
+  {label:'Reading sessions',value:Number(t.sessions??0),color:'#38bdf8'},
+  {label:'Reading progress',value:Number(t.progress_updates??0),color:'#34d399'},
+  {label:'Library & follows',value:Number(t.library_actions??0),color:'#f59e0b'},
+  {label:'Reviews & comments',value:Number(t.community_actions??0),color:'#fb7185'}
+ ];
+ return {days,series:(daily.rows??[]).map((r:any)=>({day:String(r.day),opens:Number(r.opens??0),sessions:Number(r.sessions??0),completions:Number(r.completions??0),readingSeconds:Number(r.reading_seconds??0)})),usage,totalOpens:Number(t.opens??0),totalSessions:Number(t.sessions??0),totalCompletions:Number(t.completions??0),readingSeconds:Number(t.reading_seconds??0),trackingNote:'These figures use recorded chapter-open events, reading signals, progress updates, library actions and community records. They do not claim to measure every page view or verified reading completion.'};
+});

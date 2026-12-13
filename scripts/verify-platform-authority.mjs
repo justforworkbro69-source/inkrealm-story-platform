@@ -43,8 +43,9 @@ has(stories, /listMyPlatformInvites[\s\S]*?\['Owner','Co-owner'\]/, 'Owner and C
 // The Co-owner receives the shared dashboard and policy features; ownership transfer stays Owner-only.
 has(admin, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Owner Control Center must authorize both Owner and Co-owner');
 has(staffLinks, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Staff navigation must expose the shared dashboard to Co-owner');
-has(admin, /roles\.includes\('Owner'\)&&<div id="owner-transfer"/, 'Ownership transfer must remain Owner-only');
-has(admin, /roles\.some\(r=>\['Owner','Co-owner','Admin'\]\.includes\(r\)\)&&<div id="policy-management"/, 'Co-owner must receive policy management in the shared dashboard');
+has(admin, /visiblePages=pages\.filter\(p=>p\.label!=='Ownership transfer'\|\|isOwner\)/, 'Ownership transfer navigation must remain Owner-only');
+has(admin, /if\(page==='Ownership transfer'\)return isOwner\?<OwnerTransferPanel\/>:null/, 'Ownership transfer page must be inaccessible to Co-owner');
+has(admin, /if\(page==='Policy management'\)return <PolicyManagementPanel\/>/, 'Co-owner must receive policy management as a dedicated page');
 has(help, /const role = \['Owner', 'Co-owner', 'Admin', 'Moderator'\]/, 'Server staff-role resolver must recognize Co-owner');
 has(help, /role !== 'Owner' && role !== 'Co-owner'/, 'Co-owner must receive Owner-equivalent protected policy authority');
 has(policy, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Policy controls must be enabled for Co-owner');
