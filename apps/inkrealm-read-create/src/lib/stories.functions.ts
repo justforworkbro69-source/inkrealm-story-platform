@@ -2111,9 +2111,9 @@ export const transferPlatformOwnership = signedInFn({
  if(!users.records.some(u=>u.id===data.targetUserId))throw new ZiteError('NOT_FOUND','The target must be an existing INKREALM account');
  const targetRoles=await zite.platformRoles.findAll({filters:{userId:data.targetUserId,active:true},limit:30});
  if(targetRoles.records.some(r=>r.role==='Owner'))throw new ZiteError('CONFLICT','The target account is already an active Owner');
- for(const row of targetRoles.records.filter(r=>r.role==='Co-owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Co-owner role ended as this account received Platform Owner ownership at '+new Date().toISOString()}});
  const now=new Date().toISOString();
  await zite.platformRoles.create({record:{userId:data.targetUserId,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Explicit ownership transfer confirmed by the outgoing Owner.'}});
+ for(const row of targetRoles.records.filter(r=>r.role==='Co-owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Co-owner role ended as this account received Platform Owner ownership at '+now}});
  for(const row of actorRoles.records.filter(r=>r.role==='Owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Ownership transferred to '+data.targetUserId+' at '+now}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Ownership',targetId:data.targetUserId,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Protected platform ownership transferred by the existing Owner.',decisionNotes:'Outgoing Owner '+context.user.id+'; incoming Owner '+data.targetUserId+'; confirmed '+now,reviewedBy:context.user.id}});
  await platformNotifications.create({record:{notificationTitle:'INKREALM Platform Ownership',notificationMessage:'You have been appointed the new Platform Owner. Review your security settings and administrative responsibilities.',recipientUserId:data.targetUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
