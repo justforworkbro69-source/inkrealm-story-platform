@@ -118,6 +118,9 @@ export type StoriesRecordType = {
   trashPreviousStatus?: string;
   /** "Next Release At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   nextReleaseAt?: string;
+  /** Read-only. "Story Sequence". Automatically assigned unique submission order. */
+  storySequence?: number;
+  storyId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Stories" table. */
@@ -143,6 +146,7 @@ export type StoriesRecordInput = {
   aiDisclosure: string | null;
   trashPreviousStatus: string | null;
   nextReleaseAt: string | Date | null;
+  storyId: string | null;
 };
 
 /** A record in the "Chapters" table, as it is read back. */
