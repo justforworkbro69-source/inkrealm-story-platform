@@ -15,6 +15,17 @@ const publicAccountName = (name: unknown, fallback: string) => {
  const candidate = String(name ?? '').trim();
  return candidate && !candidate.includes('@') ? candidate : fallback;
 };
+async function ensurePermanentStoryId(story: any, submittedAt = new Date()): Promise<string> {
+ if (story.storyId) return story.storyId;
+ const persisted = story.storySequence != null ? story : await zite.stories.findOne({ id: story.id });
+ const sequence = Number(persisted?.storySequence);
+ if (!Number.isSafeInteger(sequence) || sequence < 1) throw new ZiteError('CONFLICT', 'INKREALM could not issue a permanent Story ID. Please contact support before retrying.');
+ const pad = (value: number) => String(value).padStart(2, '0');
+ const issued = pad(submittedAt.getUTCHours()) + pad(submittedAt.getUTCMinutes()) + pad(submittedAt.getUTCDate()) + pad(submittedAt.getUTCMonth() + 1) + String(submittedAt.getUTCFullYear()) + String(sequence).padStart(3, '0');
+ await zite.stories.update({ id: story.id, record: { storyId: issued } });
+ return issued;
+}
+
 
 export const listPublishedStories = publicFn({
   method: 'GET',
@@ -321,6 +332,7 @@ export const createStorySubmission = signedInFn({
 }))
 .handler(async ({ data, context }) => {
  await requireAccountNotRestricted(context.user.id);
+  const submittedAt = new Date();
   if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide a short AI-assistance disclosure before submitting this story');
   const created = await zite.stories.create({ record: {
     storyTitle: data.title,
@@ -342,13 +354,7 @@ export const createStorySubmission = signedInFn({
     ownerUserId: context.user.id,
     storyId: null,
   }});
-  const generatedStory = created.storySequence != null ? created : await zite.stories.findOne({ id: created.id });
-  const sequence = Number(generatedStory?.storySequence);
-  if (!Number.isSafeInteger(sequence) || sequence < 1) throw new ZiteError('INTERNAL_SERVER_ERROR', 'The permanent story sequence could not be issued. Please contact INKREALM support before resubmitting.');
-  const submittedAt = new Date(created.createdAt ?? Date.now());
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const issuedStoryId = pad(submittedAt.getUTCHours()) + pad(submittedAt.getUTCMinutes()) + pad(submittedAt.getUTCDate()) + pad(submittedAt.getUTCMonth() + 1) + String(submittedAt.getUTCFullYear()) + String(sequence).padStart(3, '0');
-  await zite.stories.update({ id: created.id, record: { storyId: issuedStoryId } });
+  const issuedStoryId = await ensurePermanentStoryId(created, submittedAt);
   await recordAuthorRightsDeclaration(context.user.id, created.id, 'New Story Submission');
   const firstChapter = await zite.chapters.create({ record: { chapterTitle:data.firstChapterTitle, storyId:created.id, authorId:context.user.id, chapterNumber:1, chapterBody:data.firstChapterBody, wordCount:data.firstChapterBody.split(/\s+/).filter(Boolean).length, publicationStatus:'Submitted', chapterOpens:0, publishedAt:null, scheduledPublishAt:null, audienceRating:data.audienceRating, contentWarnings:data.contentWarnings } });
   await zite.moderationAndAudit.create({ record: { targetType:'Chapter', targetId:firstChapter.id, caseType:'Story Submission', caseStatus:'Open', reasonAndEvidence:'Required first chapter submitted together with its parent story for initial moderation approval.', decisionNotes:null, reviewedBy:null } });
@@ -1782,10 +1788,11 @@ export const submitMyNovelForReview = signedInFn({
  if(firstCh.publicationStatus!=='Submitted')await zite.chapters.update({id:firstCh.id,record:{publicationStatus:'Submitted'}});
  const chapterCases=(await zite.moderationAndAudit.findAll({filters:{targetType:'Chapter',targetId:firstCh.id,caseType:'Story Submission',caseStatus:'Open'},limit:5})).records;
  if(!chapterCases.length)await zite.moderationAndAudit.create({record:{targetType:'Chapter',targetId:firstCh.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Required first chapter submitted together with its parent story for initial moderation approval.',decisionNotes:null,reviewedBy:null}});
+ const issuedStoryId = await ensurePermanentStoryId(story, new Date());
  await zite.stories.update({id:story.id,record:{storyStatus:'Submitted'}});
  for(const manuscript of manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))await zite.novelManuscriptSubmissions.update({id:manuscript.id,record:{submissionStatus:'Submitted'}});
  await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing unpublished story project and confirmed publication rights. Manuscript file attached in Novel Manuscript Submissions.',decisionNotes:null,reviewedBy:null}});
- return {submitted:true};
+ return {submitted:true,storyId:issuedStoryId};
 });
 
 
