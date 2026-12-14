@@ -31,14 +31,20 @@ jobs:
       - name: Verify Owner and Co-owner dashboard pages and analytics
         run: node scripts/verify-owner-dashboard-pages.mjs
       - name: Verify platform authority and invitation security
+        if: always()
         run: node scripts/verify-platform-authority.mjs
       - name: Verify Phase 2 author workflow
+        if: always()
         run: node scripts/verify-phase-2-author-workflow.mjs
       - name: Install Zite type-check compiler
+        if: always()
         run: npm install --global @typescript/native-preview
       - name: Type-check Read & Create
+        if: always()
         run: npm run typecheck --workspace=@project/inkrealm-read-create
       - name: Type-check Writer's Studio
+        if: always()
         run: npm run typecheck --workspace=@project/inkrealm-writer-s-studio
       - name: Type-check scheduled publishing
+        if: always()
         run: npm run typecheck --workspace=@project/inkrealm-scheduled-chapter-publishing

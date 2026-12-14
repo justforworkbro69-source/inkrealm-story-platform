@@ -15,6 +15,17 @@ const publicAccountName = (name: unknown, fallback: string) => {
  const candidate = String(name ?? '').trim();
  return candidate && !candidate.includes('@') ? candidate : fallback;
 };
+async function ensurePermanentStoryId(story: any, submittedAt = new Date()): Promise<string> {
+ if (story.storyId) return story.storyId;
+ const persisted = story.storySequence != null ? story : await zite.stories.findOne({ id: story.id });
+ const sequence = Number(persisted?.storySequence);
+ if (!Number.isSafeInteger(sequence) || sequence < 1) throw new ZiteError('CONFLICT', 'INKREALM could not issue a permanent Story ID. Please contact support before retrying.');
+ const pad = (value: number) => String(value).padStart(2, '0');
+ const issued = pad(submittedAt.getUTCHours()) + pad(submittedAt.getUTCMinutes()) + pad(submittedAt.getUTCDate()) + pad(submittedAt.getUTCMonth() + 1) + String(submittedAt.getUTCFullYear()) + String(sequence).padStart(3, '0');
+ await zite.stories.update({ id: story.id, record: { storyId: issued } });
+ return issued;
+}
+
 
 export const listPublishedStories = publicFn({
   method: 'GET',
@@ -321,6 +332,7 @@ export const createStorySubmission = signedInFn({
 }))
 .handler(async ({ data, context }) => {
  await requireAccountNotRestricted(context.user.id);
+  const submittedAt = new Date();
   if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide a short AI-assistance disclosure before submitting this story');
   const created = await zite.stories.create({ record: {
     storyTitle: data.title,
@@ -340,7 +352,9 @@ export const createStorySubmission = signedInFn({
     chapterCount: 0,
     totalChapterOpens: 0,
     ownerUserId: context.user.id,
+    storyId: null,
   }});
+  const issuedStoryId = await ensurePermanentStoryId(created, submittedAt);
   await recordAuthorRightsDeclaration(context.user.id, created.id, 'New Story Submission');
   const firstChapter = await zite.chapters.create({ record: { chapterTitle:data.firstChapterTitle, storyId:created.id, authorId:context.user.id, chapterNumber:1, chapterBody:data.firstChapterBody, wordCount:data.firstChapterBody.split(/\s+/).filter(Boolean).length, publicationStatus:'Submitted', chapterOpens:0, publishedAt:null, scheduledPublishAt:null, audienceRating:data.audienceRating, contentWarnings:data.contentWarnings } });
   await zite.moderationAndAudit.create({ record: { targetType:'Chapter', targetId:firstChapter.id, caseType:'Story Submission', caseStatus:'Open', reasonAndEvidence:'Required first chapter submitted together with its parent story for initial moderation approval.', decisionNotes:null, reviewedBy:null } });
@@ -353,7 +367,7 @@ export const createStorySubmission = signedInFn({
     decisionNotes: null,
     reviewedBy: null,
   }});
-  return { id: created.id, title: created.storyTitle ?? data.title, status: 'Submitted' };
+  return { id: created.id, storyId: issuedStoryId, title: created.storyTitle ?? data.title, status: 'Submitted' };
 });
 
 export const listMyStories = signedInFn({
@@ -755,7 +769,7 @@ export const listModerationQueue = signedInFn({
   const story=await zite.stories.findOne({id:storyId});
   if(!story||story.storyStatus!=='Submitted')return null;
   const first=(await zite.chapters.findAll({filters:{storyId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed')[0];
-  return{caseId,targetType:'Story' as const,targetId:story.id,title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:'',cover:story.coverImage?.[0]?.url??'',genres:story.genres??[],audienceRating:story.audienceRating??'',contentWarnings:story.contentWarnings??[],firstChapter:first?{title:first.chapterTitle??'Chapter 1',body:first.chapterBody??'',status:first.publicationStatus??'',words:first.wordCount??0}:null};
+  return{caseId,targetType:'Story' as const,targetId:story.id,storyId:story.storyId??'',title:story.storyTitle??'Untitled',content:story.synopsis??'',status:story.storyStatus??'Submitted',author:story.author??'',createdAt:'',cover:story.coverImage?.[0]?.url??'',genres:story.genres??[],audienceRating:story.audienceRating??'',contentWarnings:story.contentWarnings??[],firstChapter:first?{title:first.chapterTitle??'Chapter 1',body:first.chapterBody??'',status:first.publicationStatus??'',words:first.wordCount??0}:null};
  }));
  return rows.filter((row):row is NonNullable<typeof row>=>row!==null);
 });
@@ -788,7 +802,7 @@ export const reviewSubmission = signedInFn({
  return {reviewed:true,decision:data.decision};
 });
 
-export const listAdminApprovedStories = signedInFn({method:'GET',description:'Lists approved stories and their approved first chapters awaiting public release'}).handler(async({context})=>{await requireAccountNotRestricted(context.user.id);await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);const stories=(await zite.stories.findAll({filters:{storyStatus:'Approved'},sort:[{field:'updatedAt',direction:'asc'}],limit:1000})).records;const rows:{id:string;title:string;author:string;cover:string;firstChapterTitle:string;firstChapterStatus:string;firstChapterWords:number;ready:boolean}[]=[];for(const story of stories){const chapters=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:story.ownerUserId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));const first=chapters[0];rows.push({id:story.id,title:story.storyTitle??'Untitled story',author:story.author??'INKREALM Author',cover:story.coverImage?.[0]?.url??'',firstChapterTitle:first?.chapterTitle??'Chapter 1',firstChapterStatus:first?.publicationStatus??'Missing',firstChapterWords:first?.wordCount??0,ready:Boolean(first&&first.publicationStatus==='Approved'&&first.chapterTitle?.trim()&&first.chapterBody?.trim())});}return rows;});
+export const listAdminApprovedStories = signedInFn({method:'GET',description:'Lists approved stories and their approved first chapters awaiting public release'}).handler(async({context})=>{await requireAccountNotRestricted(context.user.id);await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);const stories=(await zite.stories.findAll({filters:{storyStatus:'Approved'},sort:[{field:'updatedAt',direction:'asc'}],limit:1000})).records;const rows:{id:string;storyId:string;title:string;author:string;cover:string;firstChapterTitle:string;firstChapterStatus:string;firstChapterWords:number;ready:boolean}[]=[];for(const story of stories){const chapters=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:story.ownerUserId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));const first=chapters[0];rows.push({id:story.id,storyId:story.storyId??'',title:story.storyTitle??'Untitled story',author:story.author??'INKREALM Author',cover:story.coverImage?.[0]?.url??'',firstChapterTitle:first?.chapterTitle??'Chapter 1',firstChapterStatus:first?.publicationStatus??'Missing',firstChapterWords:first?.wordCount??0,ready:Boolean(first&&first.publicationStatus==='Approved'&&first.chapterTitle?.trim()&&first.chapterBody?.trim())});}return rows;});
 export const publishAdminApprovedStory = signedInFn({method:'POST',description:'Publishes an approved story and its approved first chapter together from the Owner Control Centre'}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);const story=await zite.stories.findOne({id:data.storyId});if(!story||story.storyStatus!=='Approved')throw new ZiteError('CONFLICT','This story is not awaiting publication as an approved story.');const chapters=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:story.ownerUserId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));const first=chapters[0];if(!first||first.publicationStatus!=='Approved'||!first.chapterTitle?.trim()||!first.chapterBody?.trim())throw new ZiteError('CONFLICT','The first chapter must also be approved and contain saved title and text.');const publishedAt=new Date().toISOString();await zite.chapters.update({id:first.id,record:{publicationStatus:'Published',publishedAt,scheduledPublishAt:null}});const chapterCheck=await zite.chapters.findOne({id:first.id});if(!chapterCheck||chapterCheck.publicationStatus!=='Published')throw new ZiteError('CONFLICT','The first chapter could not be verified as published. The story remains unpublished.');await zite.stories.update({id:story.id,record:{storyStatus:'Published'}});const storyCheck=await zite.stories.findOne({id:story.id});if(!storyCheck||storyCheck.storyStatus!=='Published'){await zite.chapters.update({id:first.id,record:{publicationStatus:'Approved',publishedAt:null}});throw new ZiteError('CONFLICT','The story could not be verified as published; the first chapter was returned to Approved.');}await refreshStoryStats(story.id);return{published:true,storyPublished:true,firstChapterPublished:true,storyId:story.id,firstChapterId:first.id};});
 export const publishApprovedStory = signedInFn({
  method:'POST',
@@ -1774,10 +1788,11 @@ export const submitMyNovelForReview = signedInFn({
  if(firstCh.publicationStatus!=='Submitted')await zite.chapters.update({id:firstCh.id,record:{publicationStatus:'Submitted'}});
  const chapterCases=(await zite.moderationAndAudit.findAll({filters:{targetType:'Chapter',targetId:firstCh.id,caseType:'Story Submission',caseStatus:'Open'},limit:5})).records;
  if(!chapterCases.length)await zite.moderationAndAudit.create({record:{targetType:'Chapter',targetId:firstCh.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Required first chapter submitted together with its parent story for initial moderation approval.',decisionNotes:null,reviewedBy:null}});
+ const issuedStoryId = await ensurePermanentStoryId(story, new Date());
  await zite.stories.update({id:story.id,record:{storyStatus:'Submitted'}});
  for(const manuscript of manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded'].includes(m.submissionStatus??'')))await zite.novelManuscriptSubmissions.update({id:manuscript.id,record:{submissionStatus:'Submitted'}});
  await zite.moderationAndAudit.create({record:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open',reasonAndEvidence:'Author submitted an existing unpublished story project and confirmed publication rights. Manuscript file attached in Novel Manuscript Submissions.',decisionNotes:null,reviewedBy:null}});
- return {submitted:true};
+ return {submitted:true,storyId:issuedStoryId};
 });
 
 
