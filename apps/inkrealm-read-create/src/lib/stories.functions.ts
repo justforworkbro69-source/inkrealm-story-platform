@@ -852,7 +852,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
      '3',COUNT(*) FILTER(WHERE r."rating"=3),'4',COUNT(*) FILTER(WHERE r."rating"=4),
      '5',COUNT(*) FILTER(WHERE r."rating"=5)
     ) AS rating_distribution
-   FROM "ReviewsAndComments" r
+   FROM "Reviews and Comments" r
    LEFT JOIN "Stories" s ON r."targetStoryOrChapterId"=s.id::text
    LEFT JOIN "Chapters" ch ON r."targetStoryOrChapterId"=ch.id::text
    WHERE r."moderationStatus"='Visible'
@@ -864,7 +864,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     COUNT(*) FILTER(WHERE "listCategory"='Reading List')::int AS reading_lists,
     COUNT(*) FILTER(WHERE "listCategory"='Completed')::int AS completed_saves,
     COUNT(*) FILTER(WHERE "listCategory"='Following' AND "createdAt">=now()-interval '7 days')::int AS new_followers_7d
-   FROM "LibraryAndFollows" WHERE "targetType"='Story' GROUP BY "targetId"
+   FROM "Library and Follows" WHERE "targetType"='Story' GROUP BY "targetId"
   ), chapter_stats AS (
    SELECT "storyId" AS story_id,
     COUNT(*) FILTER(WHERE "publicationStatus"='Published')::int AS published_chapters,
@@ -979,7 +979,7 @@ export const getAdminStoryChapterStatistics=signedInFn({method:'GET',description
     COUNT(*) FILTER(WHERE "rating" IS NOT NULL)::int AS review_count,
     COALESCE(AVG("rating"),0)::numeric AS avg_rating,
     COUNT(*) FILTER(WHERE "rating" IS NULL)::int AS comment_count
-   FROM "ReviewsAndComments" WHERE "moderationStatus"='Visible' GROUP BY "targetStoryOrChapterId"
+   FROM "Reviews and Comments" WHERE "moderationStatus"='Visible' GROUP BY "targetStoryOrChapterId"
   )
   SELECT c.id,c."chapterNumber",c."chapterTitle",c."wordCount",c."publishedAt",
    COALESCE(c."chapterOpens",0)::int AS "storedOpens",COALESCE(o.event_opens,0) AS "eventOpens",
