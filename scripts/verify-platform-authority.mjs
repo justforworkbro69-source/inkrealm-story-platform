@@ -43,16 +43,21 @@ has(stories, /listMyPlatformInvites[\s\S]*?\['Owner','Co-owner'\]/, 'Owner and C
 // The Co-owner receives the shared dashboard and policy features; ownership transfer stays Owner-only.
 has(admin, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Owner Control Center must authorize both Owner and Co-owner');
 has(staffLinks, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Staff navigation must expose the shared dashboard to Co-owner');
-has(admin, /visiblePages=pages\.filter\(p=>p\.label!=='Ownership transfer'\|\|isOwner\)/, 'Ownership transfer navigation must remain Owner-only');
-has(admin, /if\(page==='Ownership transfer'\)return isOwner\?<OwnerTransferPanel\/>:null/, 'Ownership transfer page must be inaccessible to Co-owner');
-has(admin, /if\(page==='Policy management'\)return <PolicyManagementPanel\/>/, 'Co-owner must receive policy management as a dedicated page');
+has(admin, /\.\.\.\(roles\.includes\('Owner'\)\?\[\{label:'Ownership transfer'\}\]:\[\]\)/, 'Ownership transfer navigation must remain Owner-only');
+has(admin, /activeSection==='Ownership transfer'&&roles\.includes\('Owner'\)&&<OwnerTransferPanel\/>/, 'Ownership transfer page must be inaccessible to Co-owner');
+has(admin, /activeSection==='Policy management'&&<PolicyManagementPanel\/>/, 'Co-owner must receive policy management as a dedicated page');
 has(help, /const role = \['Owner', 'Co-owner', 'Admin', 'Moderator'\]/, 'Server staff-role resolver must recognize Co-owner');
 has(help, /role !== 'Owner' && role !== 'Co-owner'/, 'Co-owner must receive Owner-equivalent protected policy authority');
 has(policy, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Policy controls must be enabled for Co-owner');
 
+has(admin, /activeSection==='Story placement'&&<AdminStoryCataloguePanel\/>/, 'Owner and Co-owner must have Story placement in the shared dashboard');
+has(administrator, /adminArea==='story-placement'\?<AdminStoryCataloguePanel\/>/, 'Administrator portal must expose Story placement separately');
+has(stories, /listAdminStoryCatalogue[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)/, 'Story catalogue must be protected for Owner, Co-owner and Admin');
+has(stories, /setStoryHomepageRecommendation[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)/, 'Homepage recommendations must be protected server-side');
+
 // Staff management UI exposes exact-role removal, and Admin UI cannot offer Admin appointment.
 has(operations, /u\.roles\.filter\(r=>r!=='Owner'&&r!=='Reader'&&\(r!=='Co-owner'\|\|accessRole==='Owner'\)\)\.map\(r=>/, 'Staff table must expose exact-role removal and show Co-owner removal only to Owner');
-has(operations, /accessRole!=='Admin'\|\|r!=='Admin'/, 'Admin UI must not offer Administrator appointment');
+has(operations, /disabled=\{loading\|\|\(accessRole==='Admin'&&r==='Admin'\)\}/, 'Admin UI must not remove another Administrator');
 
 // Invitation acceptance is reachable from the public invitation page as well as staff administration.
 has(home, /get\('invite'\)\s*\?\s*'invites'/, 'Public invite links must open the invitation acceptance page');
