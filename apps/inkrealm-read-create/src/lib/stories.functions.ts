@@ -102,13 +102,14 @@ export const searchPublishedStories = publicFn({
     AND ($2 = '' OR s."genres" ? $2)
     AND ($3 = '' OR s."tags" ? $3)
     AND ($4 = '' OR s."publicationType" = $4)
-    AND ($5 <> 'rated' OR COALESCE(s."rating",0) >= 4.5)
-    AND ($5 <> 'upcoming' OR EXISTS (
+    AND ($5 <> 'rated' OR COALESCE(s."homepageSections",'[]'::jsonb) ? 'Top Rated' OR COALESCE(s."rating",0) >= 4.5)
+    AND ($5 <> 'upcoming' OR COALESCE(s."homepageSections",'[]'::jsonb) ? 'Upcoming Releases' OR EXISTS (
       SELECT 1 FROM "Chapters" c WHERE c."storyId" = s.id::text
       AND c."publicationStatus" = 'Scheduled' AND c."scheduledPublishAt" > now()))
+    AND ($5 <> 'trending' OR COALESCE(s."homepageSections",'[]'::jsonb) ? 'Trending Now' OR EXISTS (SELECT 1 FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '7 days'))
     AND ($5 <> 'fantasy' OR s."genres" ?| ARRAY['Fantasy','Lord','Cultivation','System'])
   `;
-  const effectiveSort = data.view === 'published' ? 'published' : data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'fresh' : data.view === 'new_voices' ? 'new_voices' : data.view === 'trending' ? 'trending' : data.view === 'recently_updated' ? 'recently_updated' : data.sort;
+  const effectiveSort = data.view === 'published' ? 'published' : data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'fresh' : data.view === 'new_voices' ? 'new_voices' : data.view === 'trending' ? 'trending' : data.view === 'recently_updated' ? 'recently_updated' : data.view === 'most_read' ? 'most_read' : data.sort;
   const orderBy = effectiveSort === 'rating'
     ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Top Rated' THEN 1 ELSE 0 END DESC, COALESCE(s."rating",0) DESC, s.created_at DESC, s.id ASC`
     : effectiveSort === 'published'
@@ -125,9 +126,11 @@ export const searchPublishedStories = publicFn({
           ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Trending Now' THEN 1 ELSE 0 END DESC, (SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '7 days') DESC, s.created_at DESC, s.id ASC`
         : effectiveSort === 'recently_updated'
           ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Recently Updated' THEN 1 ELSE 0 END DESC, (SELECT COALESCE(c."publishedAt",c.created_at) FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Published' ORDER BY c."publishedAt" DESC NULLS LAST,c.created_at DESC LIMIT 1) DESC NULLS LAST, s.created_at DESC, s.id ASC`
+        : effectiveSort === 'most_read'
+          ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Most Read in INKREALM' THEN 1 ELSE 0 END DESC, COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC`
         : effectiveSort === 'upcoming'
           ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Upcoming Releases' THEN 1 ELSE 0 END DESC, (SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
-          : 'COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC';
+          : `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Discover Stories' THEN 1 ELSE 0 END DESC, COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC`;
   const params = [data.query, data.genre, data.tag, data.status, data.view];
   const [countResult, pageResult] = await Promise.all([
     zite.sql({ query: 'SELECT COUNT(*) AS total FROM "Stories" s WHERE ' + where, params }),
@@ -898,9 +901,9 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     MIN("scheduledPublishAt") FILTER(WHERE "publicationStatus"='Scheduled' AND "scheduledPublishAt">now()) AS next_release
    FROM "Chapters" GROUP BY "storyId"
   ), hourly AS (
-   SELECT "storyId" AS story_id,EXTRACT(HOUR FROM "openedAt")::int AS peak_hour,
-    ROW_NUMBER() OVER(PARTITION BY "storyId" ORDER BY COUNT(*) DESC,EXTRACT(HOUR FROM "openedAt") ASC) AS rank
-   FROM "ChapterOpenEvents" GROUP BY "storyId",EXTRACT(HOUR FROM "openedAt")
+   SELECT "storyId" AS story_id,EXTRACT(HOUR FROM ("openedAt" AT TIME ZONE 'UTC'))::int AS peak_hour,
+    ROW_NUMBER() OVER(PARTITION BY "storyId" ORDER BY COUNT(*) DESC,EXTRACT(HOUR FROM ("openedAt" AT TIME ZONE 'UTC')) ASC) AS rank
+   FROM "ChapterOpenEvents" GROUP BY "storyId",EXTRACT(HOUR FROM ("openedAt" AT TIME ZONE 'UTC'))
   )
   SELECT s.id,s."storyId",s."storySequence",s."storyTitle",s."author",s."storyStatus",
    s.created_at AS "createdAt",COALESCE(s."totalChapterOpens",0)::int AS "totalOpens",
