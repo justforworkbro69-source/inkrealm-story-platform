@@ -471,6 +471,86 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fo4ciaMWBj6",
+          "sdkName": "homepageSections",
+          "definition": {
+            "name": "Homepage Sections",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "kWAm",
+                  "label": "Discover Stories",
+                  "color": "purple"
+                },
+                {
+                  "value": "1sAw",
+                  "label": "Published Stories",
+                  "color": "blue"
+                },
+                {
+                  "value": "pReP",
+                  "label": "Trending Now",
+                  "color": "orange"
+                },
+                {
+                  "value": "5Cri",
+                  "label": "Top Rated",
+                  "color": "yellow"
+                },
+                {
+                  "value": "3dtA",
+                  "label": "New Voices",
+                  "color": "green"
+                },
+                {
+                  "value": "2SXC",
+                  "label": "Fresh Stories",
+                  "color": "pink"
+                },
+                {
+                  "value": "kurx",
+                  "label": "Upcoming Releases",
+                  "color": "cyan"
+                },
+                {
+                  "value": "obSo",
+                  "label": "Most Read in INKREALM",
+                  "color": "red"
+                },
+                {
+                  "value": "x11V",
+                  "label": "Recently Updated",
+                  "color": "gray"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "ff6QdYgGbPK",
+          "sdkName": "homepageRecommendedBy",
+          "definition": {
+            "name": "Homepage Recommended By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffNbske8cPu",
+          "sdkName": "homepageRecommendedAt",
+          "definition": {
+            "name": "Homepage Recommended At",
+            "type": "datetime",
+            "template": {
+              "displayTimeZone": false,
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "timezone": ""
+            }
+          }
         }
       ]
     },
