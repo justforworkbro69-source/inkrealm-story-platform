@@ -453,6 +453,24 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "f7FeNA4pPXq",
+          "sdkName": "storySequence",
+          "definition": {
+            "name": "Story Sequence",
+            "type": "autonumber",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqkNT8JF2cd",
+          "sdkName": "storyId",
+          "definition": {
+            "name": "Story ID",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },
