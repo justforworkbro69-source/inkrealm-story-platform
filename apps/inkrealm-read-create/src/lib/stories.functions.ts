@@ -1052,7 +1052,7 @@ export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||!['Approved','Published'].includes(story.storyStatus??''))throw new ZiteError('NOT_FOUND','Approved story not found.');
  const [dailyResult,monthlyResult,referrerResult]=await Promise.all([
-  zite.sql({query:\`
+  zite.sql({query:`
    WITH calendar AS (
     SELECT generate_series(current_date-(($1::int-1)*interval '1 day'),current_date,interval '1 day')::date AS day
    ), opens AS (
@@ -1089,15 +1089,15 @@ export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:
     COALESCE(follows.followers,0) AS new_followers,COALESCE(follows.favorites,0) AS new_favorites
    FROM calendar LEFT JOIN opens USING(day) LEFT JOIN signals USING(day)
    LEFT JOIN reviews USING(day) LEFT JOIN follows USING(day) ORDER BY calendar.day
-  \`,params:[data.days,data.storyId]}),
-  zite.sql({query:\`
+  `,params:[data.days,data.storyId]}),
+  zite.sql({query:`
    SELECT to_char(date_trunc('month',"publishedAt"),'YYYY-MM') AS month,
     COUNT(*)::int AS chapters,COALESCE(SUM("wordCount"),0)::bigint AS words
    FROM "Chapters" WHERE "storyId"=$1 AND "publicationStatus"='Published'
     AND "publishedAt">=now()-interval '12 months'
    GROUP BY date_trunc('month',"publishedAt") ORDER BY date_trunc('month',"publishedAt")
-  \`,params:[data.storyId]}),
-  zite.sql({query:\`
+  `,params:[data.storyId]}),
+  zite.sql({query:`
    SELECT COALESCE(NULLIF("referrerSource",''),'direct') AS source,
     COALESCE(NULLIF("referrerMedium",''),'—') AS medium,
     COALESCE(NULLIF("referrerCampaign",''),'—') AS campaign,
@@ -1105,7 +1105,7 @@ export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:
    FROM "ChapterOpenEvents" WHERE "storyId"=$1
    GROUP BY COALESCE(NULLIF("referrerSource",''),'direct'),COALESCE(NULLIF("referrerMedium",''),'—'),COALESCE(NULLIF("referrerCampaign",''),'—')
    ORDER BY COUNT(*) DESC LIMIT 20
-  \`,params:[data.storyId]})
+  `,params:[data.storyId]})
  ]);
  return {
   daily:(dailyResult.rows??[]).map((r:any)=>({day:String(r.day),opens:Number(r.opens??0),sessions:Number(r.sessions??0),completions:Number(r.completions??0),readSeconds:Number(r.read_seconds??0),reviews:Number(r.reviews??0),comments:Number(r.comments??0),averageRating:Number(r.avg_rating??0),newFollowers:Number(r.new_followers??0),newFavorites:Number(r.new_favorites??0)})),
