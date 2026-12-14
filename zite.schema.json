@@ -5864,6 +5864,33 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "f3xuMzZq1pb",
+          "sdkName": "referrerSource",
+          "definition": {
+            "name": "Referrer Source",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2aTRELWkLR",
+          "sdkName": "referrerMedium",
+          "definition": {
+            "name": "Referrer Medium",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhgzbdCnAWF",
+          "sdkName": "referrerCampaign",
+          "definition": {
+            "name": "Referrer Campaign",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },
