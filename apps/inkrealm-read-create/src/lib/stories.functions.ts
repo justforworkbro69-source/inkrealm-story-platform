@@ -905,6 +905,11 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     ROW_NUMBER() OVER(PARTITION BY "storyId" ORDER BY COUNT(*) DESC,EXTRACT(HOUR FROM ("openedAt" AT TIME ZONE 'UTC')) ASC) AS rank
    FROM "ChapterOpenEvents" GROUP BY "storyId",EXTRACT(HOUR FROM ("openedAt" AT TIME ZONE 'UTC'))
   )
+  , referrer_stats AS (
+   SELECT "storyId" AS story_id,COALESCE(NULLIF("referrerSource",''),'direct') AS source,COUNT(*)::int AS source_opens,
+    ROW_NUMBER() OVER(PARTITION BY "storyId" ORDER BY COUNT(*) DESC,COALESCE(NULLIF("referrerSource",''),'direct') ASC) AS rank
+   FROM "ChapterOpenEvents" GROUP BY "storyId",COALESCE(NULLIF("referrerSource",''),'direct')
+  )
   SELECT s.id,s."storyId",s."storySequence",s."storyTitle",s."author",s."storyStatus",
    s.created_at AS "createdAt",COALESCE(s."totalChapterOpens",0)::int AS "totalOpens",
    COALESCE(o.event_opens,0) AS "eventOpens",COALESCE(o.opens_7d,0) AS "opens7d",
@@ -922,7 +927,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
    COALESCE(f.new_followers_7d,0) AS "newFollowers7d",
    COALESCE(cs.published_chapters,0) AS "publishedChapters",COALESCE(cs.total_words,0) AS "totalWords",
    COALESCE(cs.avg_words,0) AS "averageWordsPerChapter",cs.last_update AS "lastUpdatedAt",
-   cs.next_release AS "nextReleaseAt",h.peak_hour AS "peakReadingHour",
+   cs.next_release AS "nextReleaseAt",h.peak_hour AS "peakReadingHour",ref.source AS "topReferrer",COALESCE(ref.source_opens,0) AS "referrerOpens",
    COALESCE(s."homepageSections",'[]'::jsonb) AS "homepageSections",
    s."homepageRecommendedBy" AS "homepageRecommendedBy",s."homepageRecommendedAt" AS "homepageRecommendedAt"
   FROM "Stories" s
@@ -933,6 +938,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
   LEFT JOIN follows f ON f.story_id=s.id::text
   LEFT JOIN chapter_stats cs ON cs.story_id=s.id::text
   LEFT JOIN hourly h ON h.story_id=s.id::text AND h.rank=1
+  LEFT JOIN referrer_stats ref ON ref.story_id=s.id::text AND ref.rank=1
   WHERE s."storyStatus" IN ('Approved','Published')
   ORDER BY s.created_at DESC LIMIT 1000
  `});
@@ -965,7 +971,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
    newFollowers7d:Number(row.newFollowers7d??0),publishedChapters:Number(row.publishedChapters??0),
    totalWords:Number(row.totalWords??0),averageWordsPerChapter:Number(row.averageWordsPerChapter??0),
    lastUpdatedAt:String(row.lastUpdatedAt??''),nextReleaseAt:String(row.nextReleaseAt??''),
-   peakReadingHour:row.peakReadingHour==null?null:Number(row.peakReadingHour),
+   topReferrer:String(row.topReferrer??"direct"),referrerOpens:Number(row.referrerOpens??0),peakReadingHour:row.peakReadingHour==null?null:Number(row.peakReadingHour),
    homepageSections,homepageRecommendedBy:String(row.homepageRecommendedBy??''),
    homepageRecommendedAt:String(row.homepageRecommendedAt??'')
   });
