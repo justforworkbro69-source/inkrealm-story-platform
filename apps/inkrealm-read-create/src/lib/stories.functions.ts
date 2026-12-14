@@ -940,7 +940,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
  for(const row of result.rows??[]){
   let storyId=String(row.storyId??'');let legacyIdBackfilled=false;
   if(!storyId){
-   const sequence=Number(row.storySequence),createdAt=new Date(row.createdAt??Date.now());
+   const sequence=Number(row.storySequence),createdAt=new Date(String(row.createdAt??Date.now()));
    if(Number.isSafeInteger(sequence)&&sequence>0&&!Number.isNaN(createdAt.getTime())){
     const pad=(n:number)=>String(n).padStart(2,'0');
     storyId=pad(createdAt.getUTCHours())+pad(createdAt.getUTCMinutes())+pad(createdAt.getUTCDate())+pad(createdAt.getUTCMonth()+1)+String(createdAt.getUTCFullYear())+String(sequence).padStart(3,'0');
