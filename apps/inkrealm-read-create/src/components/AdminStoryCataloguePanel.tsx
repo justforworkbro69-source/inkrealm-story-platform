@@ -36,7 +36,7 @@ export default function AdminStoryCataloguePanel(){
   const key=row.id+':'+section;setBusyKey(key);setMessage('');
   try{
    const result=await setStoryHomepageRecommendation({data:{storyId:row.id,section,recommended:!recommended}});
-   setRows(current=>current.map(item=>item.id===row.id?{...item,homepageSections:result.homepageSections,homepageRecommendedBy:'updated',homepageRecommendedAt:new Date().toISOString()}:item));
+   setRows(current=>current.map(item=>item.id===row.id?{...item,homepageSections:result.homepageSections,homepageRecommendedBy:result.recommendedBy,homepageRecommendedAt:result.recommendedAt}:item));
    setMessage((recommended?'Removed from ':'Recommended in ')+section+': '+row.storyId);
   }catch(e){setMessage(e instanceof Error?e.message:'The homepage recommendation could not be saved.');}
   finally{setBusyKey('');}
