@@ -905,6 +905,11 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     ROW_NUMBER() OVER(PARTITION BY "storyId" ORDER BY COUNT(*) DESC,EXTRACT(HOUR FROM ("openedAt" AT TIME ZONE 'UTC')) ASC) AS rank
    FROM "ChapterOpenEvents" GROUP BY "storyId",EXTRACT(HOUR FROM ("openedAt" AT TIME ZONE 'UTC'))
   )
+  , referrer_stats AS (
+   SELECT "storyId" AS story_id,COALESCE(NULLIF("referrerSource",''),'direct') AS source,COUNT(*)::int AS source_opens,
+    ROW_NUMBER() OVER(PARTITION BY "storyId" ORDER BY COUNT(*) DESC,COALESCE(NULLIF("referrerSource",''),'direct') ASC) AS rank
+   FROM "ChapterOpenEvents" GROUP BY "storyId",COALESCE(NULLIF("referrerSource",''),'direct')
+  )
   SELECT s.id,s."storyId",s."storySequence",s."storyTitle",s."author",s."storyStatus",
    s.created_at AS "createdAt",COALESCE(s."totalChapterOpens",0)::int AS "totalOpens",
    COALESCE(o.event_opens,0) AS "eventOpens",COALESCE(o.opens_7d,0) AS "opens7d",
@@ -922,7 +927,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
    COALESCE(f.new_followers_7d,0) AS "newFollowers7d",
    COALESCE(cs.published_chapters,0) AS "publishedChapters",COALESCE(cs.total_words,0) AS "totalWords",
    COALESCE(cs.avg_words,0) AS "averageWordsPerChapter",cs.last_update AS "lastUpdatedAt",
-   cs.next_release AS "nextReleaseAt",h.peak_hour AS "peakReadingHour",
+   cs.next_release AS "nextReleaseAt",h.peak_hour AS "peakReadingHour",ref.source AS "topReferrer",COALESCE(ref.source_opens,0) AS "referrerOpens",
    COALESCE(s."homepageSections",'[]'::jsonb) AS "homepageSections",
    s."homepageRecommendedBy" AS "homepageRecommendedBy",s."homepageRecommendedAt" AS "homepageRecommendedAt"
   FROM "Stories" s
@@ -933,6 +938,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
   LEFT JOIN follows f ON f.story_id=s.id::text
   LEFT JOIN chapter_stats cs ON cs.story_id=s.id::text
   LEFT JOIN hourly h ON h.story_id=s.id::text AND h.rank=1
+  LEFT JOIN referrer_stats ref ON ref.story_id=s.id::text AND ref.rank=1
   WHERE s."storyStatus" IN ('Approved','Published')
   ORDER BY s.created_at DESC LIMIT 1000
  `});
@@ -965,7 +971,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
    newFollowers7d:Number(row.newFollowers7d??0),publishedChapters:Number(row.publishedChapters??0),
    totalWords:Number(row.totalWords??0),averageWordsPerChapter:Number(row.averageWordsPerChapter??0),
    lastUpdatedAt:String(row.lastUpdatedAt??''),nextReleaseAt:String(row.nextReleaseAt??''),
-   peakReadingHour:row.peakReadingHour==null?null:Number(row.peakReadingHour),
+   topReferrer:String(row.topReferrer??"direct"),referrerOpens:Number(row.referrerOpens??0),peakReadingHour:row.peakReadingHour==null?null:Number(row.peakReadingHour),
    homepageSections,homepageRecommendedBy:String(row.homepageRecommendedBy??''),
    homepageRecommendedAt:String(row.homepageRecommendedAt??'')
   });
@@ -1035,6 +1041,77 @@ export const getAdminStoryChapterStatistics=signedInFn({method:'GET',description
   averageProgress:Number(row.averageProgress??0),reviewCount:Number(row.reviewCount??0),
   averageRating:Number(row.averageRating??0),commentCount:Number(row.commentCount??0)
  }));
+});
+
+
+export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:'Returns daily reader activity, rating and follower history, monthly word counts and referral sources for one approved story'}).validator(z.object({
+ storyId:z.string(),days:z.union([z.literal(7),z.literal(30),z.literal(90)]).default(30)
+})).handler(async({data,context})=>{
+ await requireAccountNotRestricted(context.user.id);
+ await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
+ const story=await zite.stories.findOne({id:data.storyId});
+ if(!story||!['Approved','Published'].includes(story.storyStatus??''))throw new ZiteError('NOT_FOUND','Approved story not found.');
+ const [dailyResult,monthlyResult,referrerResult]=await Promise.all([
+  zite.sql({query:`
+   WITH calendar AS (
+    SELECT generate_series(current_date-(($1::int-1)*interval '1 day'),current_date,interval '1 day')::date AS day
+   ), opens AS (
+    SELECT date_trunc('day',"openedAt")::date AS day,COUNT(*)::int AS opens
+    FROM "ChapterOpenEvents" WHERE "storyId"=$2 AND "openedAt">=current_date-(($1::int-1)*interval '1 day') GROUP BY 1
+   ), signals AS (
+    SELECT date_trunc('day',"lastSeenAt")::date AS day,COUNT(*)::int AS sessions,
+     COUNT(*) FILTER(WHERE "completed"=true)::int AS completions,
+     COALESCE(SUM("readDurationSeconds"),0)::bigint AS read_seconds
+    FROM "ChapterReadingSignals" WHERE "storyId"=$2 AND "lastSeenAt">=current_date-(($1::int-1)*interval '1 day') GROUP BY 1
+   ), reviews AS (
+    SELECT date_trunc('day',r."createdAt")::date AS day,
+     COUNT(*) FILTER(WHERE r."rating" IS NOT NULL)::int AS review_count,
+     COUNT(*) FILTER(WHERE r."rating" IS NULL)::int AS comment_count,
+     COALESCE(AVG(r."rating"),0)::numeric AS avg_rating
+    FROM "Reviews and Comments" r
+    LEFT JOIN "Stories" s ON r."targetStoryOrChapterId"=s.id::text
+    LEFT JOIN "Chapters" ch ON r."targetStoryOrChapterId"=ch.id::text
+    WHERE r."moderationStatus"='Visible' AND COALESCE(s.id::text,ch."storyId")=$2
+     AND r."createdAt">=current_date-(($1::int-1)*interval '1 day')
+    GROUP BY 1
+   ), follows AS (
+    SELECT date_trunc('day',"createdAt")::date AS day,
+     COUNT(*) FILTER(WHERE "listCategory"='Following')::int AS followers,
+     COUNT(*) FILTER(WHERE "listCategory"='Favorites')::int AS favorites
+    FROM "Library and Follows" WHERE "targetType"='Story' AND "targetId"=$2
+     AND "createdAt">=current_date-(($1::int-1)*interval '1 day')
+    GROUP BY 1
+   )
+   SELECT calendar.day::text AS day,COALESCE(opens.opens,0) AS opens,
+    COALESCE(signals.sessions,0) AS sessions,COALESCE(signals.completions,0) AS completions,
+    COALESCE(signals.read_seconds,0) AS read_seconds,COALESCE(reviews.review_count,0) AS reviews,
+    COALESCE(reviews.comment_count,0) AS comments,COALESCE(reviews.avg_rating,0) AS avg_rating,
+    COALESCE(follows.followers,0) AS new_followers,COALESCE(follows.favorites,0) AS new_favorites
+   FROM calendar LEFT JOIN opens USING(day) LEFT JOIN signals USING(day)
+   LEFT JOIN reviews USING(day) LEFT JOIN follows USING(day) ORDER BY calendar.day
+  `,params:[data.days,data.storyId]}),
+  zite.sql({query:`
+   SELECT to_char(date_trunc('month',"publishedAt"),'YYYY-MM') AS month,
+    COUNT(*)::int AS chapters,COALESCE(SUM("wordCount"),0)::bigint AS words
+   FROM "Chapters" WHERE "storyId"=$1 AND "publicationStatus"='Published'
+    AND "publishedAt">=now()-interval '12 months'
+   GROUP BY date_trunc('month',"publishedAt") ORDER BY date_trunc('month',"publishedAt")
+  `,params:[data.storyId]}),
+  zite.sql({query:`
+   SELECT COALESCE(NULLIF("referrerSource",''),'direct') AS source,
+    COALESCE(NULLIF("referrerMedium",''),'—') AS medium,
+    COALESCE(NULLIF("referrerCampaign",''),'—') AS campaign,
+    COUNT(*)::int AS opens
+   FROM "ChapterOpenEvents" WHERE "storyId"=$1
+   GROUP BY COALESCE(NULLIF("referrerSource",''),'direct'),COALESCE(NULLIF("referrerMedium",''),'—'),COALESCE(NULLIF("referrerCampaign",''),'—')
+   ORDER BY COUNT(*) DESC LIMIT 20
+  `,params:[data.storyId]})
+ ]);
+ return {
+  daily:(dailyResult.rows??[]).map((r:any)=>({day:String(r.day),opens:Number(r.opens??0),sessions:Number(r.sessions??0),completions:Number(r.completions??0),readSeconds:Number(r.read_seconds??0),reviews:Number(r.reviews??0),comments:Number(r.comments??0),averageRating:Number(r.avg_rating??0),newFollowers:Number(r.new_followers??0),newFavorites:Number(r.new_favorites??0)})),
+  monthlyWords:(monthlyResult.rows??[]).map((r:any)=>({month:String(r.month),chapters:Number(r.chapters??0),words:Number(r.words??0)})),
+  referrers:(referrerResult.rows??[]).map((r:any)=>({source:String(r.source??'direct'),medium:String(r.medium??'—'),campaign:String(r.campaign??'—'),opens:Number(r.opens??0)}))
+ };
 });
 
 export const listAdminApprovedStories = signedInFn({method:'GET',description:'Lists approved stories and their approved first chapters awaiting public release'}).handler(async({context})=>{await requireAccountNotRestricted(context.user.id);await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);const stories=(await zite.stories.findAll({filters:{storyStatus:'Approved'},sort:[{field:'updatedAt',direction:'asc'}],limit:1000})).records;const rows:{id:string;storyId:string;title:string;author:string;cover:string;firstChapterTitle:string;firstChapterStatus:string;firstChapterWords:number;ready:boolean}[]=[];for(const story of stories){const chapters=(await zite.chapters.findAll({filters:{storyId:story.id,authorId:story.ownerUserId},sort:[{field:'chapterNumber',direction:'asc'}],limit:2000})).records.filter(c=>c.publicationStatus!=='Removed').sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999));const first=chapters[0];rows.push({id:story.id,storyId:story.storyId??'',title:story.storyTitle??'Untitled story',author:story.author??'INKREALM Author',cover:story.coverImage?.[0]?.url??'',firstChapterTitle:first?.chapterTitle??'Chapter 1',firstChapterStatus:first?.publicationStatus??'Missing',firstChapterWords:first?.wordCount??0,ready:Boolean(first&&first.publicationStatus==='Approved'&&first.chapterTitle?.trim()&&first.chapterBody?.trim())});}return rows;});
@@ -1619,14 +1696,18 @@ export const listMyEditorialFeedback = signedInFn({
 export const recordPublishedChapterOpen = publicFn({
   method:'POST',
   description:'Records a chapter open for public reading analytics',
-}).validator(z.object({chapterId:z.string()}))
+}).validator(z.object({chapterId:z.string(),referrerSource:z.string().trim().max(120).default(''),referrerMedium:z.string().trim().max(120).default(''),referrerCampaign:z.string().trim().max(160).default('')}))
 .handler(async ({data})=>{
   const chapter=await zite.chapters.findOne({id:data.chapterId});
   if(!chapter||chapter.publicationStatus!=='Published')return {recorded:false};
   const story=await zite.stories.findOne({id:chapter.storyId??''});
   if(!story||story.storyStatus!=='Published')return {recorded:false};
   const openedAt=new Date().toISOString();
-  await chapterOpenEvents.create({record:{eventReference:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),storyId:story.id,chapterId:chapter.id,openedAt}});
+  const cleanAttribution=(value:string,max:number)=>value.replace(/[^a-zA-Z0-9 ._:/-]/g,'').trim().slice(0,max);
+  const referrerSource=cleanAttribution(data.referrerSource,120)||'direct';
+  const referrerMedium=cleanAttribution(data.referrerMedium,120);
+  const referrerCampaign=cleanAttribution(data.referrerCampaign,160);
+  await chapterOpenEvents.create({record:{eventReference:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),storyId:story.id,chapterId:chapter.id,openedAt,referrerSource,referrerMedium,referrerCampaign}});
   await zite.chapters.update({id:chapter.id,record:{chapterOpens:(chapter.chapterOpens??0)+1}});
   await zite.stories.update({id:story.id,record:{totalChapterOpens:(story.totalChapterOpens??0)+1}});
   return {recorded:true,openedAt};
