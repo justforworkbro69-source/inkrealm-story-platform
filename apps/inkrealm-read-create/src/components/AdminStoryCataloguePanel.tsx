@@ -1,9 +1,10 @@
 import {useEffect,useMemo,useState} from 'react';
 import {BarChart3,RefreshCw,Search,X} from 'lucide-react';
-import {getAdminStoryChapterStatistics,listAdminStoryCatalogue,setStoryHomepageRecommendation} from '../lib/stories.functions';
+import {getAdminStoryChapterStatistics,getAdminStoryStatisticsTrends,listAdminStoryCatalogue,setStoryHomepageRecommendation} from '../lib/stories.functions';
 
 type StoryRow=Awaited<ReturnType<typeof listAdminStoryCatalogue>>[number];
 type ChapterStats=Awaited<ReturnType<typeof getAdminStoryChapterStatistics>>[number];
+type StoryTrends=Awaited<ReturnType<typeof getAdminStoryStatisticsTrends>>;
 const sections=['Discover Stories','Published Stories','Trending Now','Top Rated','New Voices','Fresh Stories','Upcoming Releases','Most Read in INKREALM','Recently Updated'] as const;
 type Section=typeof sections[number];
 const number=(value:number)=>Number(value??0).toLocaleString();
@@ -21,6 +22,7 @@ export default function AdminStoryCataloguePanel(){
  const [busyKey,setBusyKey]=useState('');
  const [selected,setSelected]=useState<StoryRow|null>(null);
  const [chapterStats,setChapterStats]=useState<ChapterStats[]>([]);
+ const [trendData,setTrendData]=useState<StoryTrends|null>(null);
  const [detailsLoading,setDetailsLoading]=useState(false);
  const refresh=async()=>{setLoading(true);setError('');try{setRows(await listAdminStoryCatalogue());}catch(e){setError(e instanceof Error?e.message:'The approved story catalogue could not be loaded.');}finally{setLoading(false);}};
  useEffect(()=>{void refresh();},[]);
@@ -42,9 +44,9 @@ export default function AdminStoryCataloguePanel(){
   finally{setBusyKey('');}
  };
  const openDetails=async(row:StoryRow)=>{
-  setSelected(row);setChapterStats([]);setDetailsLoading(true);
-  try{setChapterStats(await getAdminStoryChapterStatistics({data:{storyId:row.id}}));}
-  catch(e){setMessage(e instanceof Error?e.message:'Chapter statistics could not be loaded.');}
+  setSelected(row);setChapterStats([]);setTrendData(null);setDetailsLoading(true);
+  try{const [chapters,trends]=await Promise.all([getAdminStoryChapterStatistics({data:{storyId:row.id}}),getAdminStoryStatisticsTrends({data:{storyId:row.id,days:30}})]);setChapterStats(chapters);setTrendData(trends);}
+  catch(e){setMessage(e instanceof Error?e.message:'Detailed story statistics could not be loaded.');}
   finally{setDetailsLoading(false);}
  };
  return <section className="space-y-4 text-[#e8eaf2]">
@@ -115,13 +117,20 @@ export default function AdminStoryCataloguePanel(){
   </div>}
   {selected&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 md:p-8" role="dialog" aria-modal="true" aria-label="Detailed story statistics">
    <section className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-[#42495b] bg-[#121722] p-4 shadow-2xl md:p-6">
-    <header className="flex items-start justify-between gap-4"><div><p className="text-[10px] font-black uppercase tracking-widest text-[#d8bf76]">Detailed story analytics</p><h3 className="mt-1 font-mono text-lg font-black text-[#f1d78b]">{selected.storyId}</h3><p className="mt-1 text-sm text-[#c1c9d8]">{selected.title} · {selected.author}</p></div><button type="button" onClick={()=>setSelected(null)} aria-label="Close statistics" className="rounded-lg border border-[#454d60] p-2 text-[#c8d0df] hover:bg-[#252d3b]"><X size={18}/></button></header>
+    <header className="flex items-start justify-between gap-4"><div><p className="text-[10px] font-black uppercase tracking-widest text-[#d8bf76]">Detailed story analytics</p><h3 className="mt-1 font-mono text-lg font-black text-[#f1d78b]">{selected.storyId}</h3><p className="mt-1 text-sm text-[#c1c9d8]">{selected.title} · {selected.author}</p></div><button type="button" onClick={()=>{setSelected(null);setTrendData(null);}} aria-label="Close statistics" className="rounded-lg border border-[#454d60] p-2 text-[#c8d0df] hover:bg-[#252d3b]"><X size={18}/></button></header>
     <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[
      ['Rating distribution',Object.entries(selected.ratingDistribution||{}).map(([star,count])=>star+'★ '+number(Number(count))).join(' · ')||'No ratings yet'],
      ['Engagement growth',selected.opensPrevious7d>0?(((selected.opens7d-selected.opensPrevious7d)/selected.opensPrevious7d)*100).toFixed(1)+'% vs previous 7 days':'Not enough prior-week activity'],
      ['Reader completion',selected.completionRate.toFixed(1)+'% of recorded reading sessions'],
      ['Average progress',selected.averageProgress.toFixed(1)+'% per recorded session']
     ].map(([label,value])=><article key={label} className="rounded-xl border border-[#343d50] bg-[#1a2130] p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-[#8e9bb4]">{label}</p><p className="mt-2 text-xs leading-5 text-white">{value}</p></article>)}</div>
+    <div className="mt-6 grid gap-4 xl:grid-cols-2">
+     <section className="rounded-xl border border-[#343847] bg-[#151b27] p-3"><h4 className="font-black text-white">Daily activity · last 30 days</h4><p className="mt-1 text-[10px] text-[#9ba7bc]">Recorded opens, reading sessions, completions, reviews, comments and new saves.</p>{detailsLoading?<p className="p-5 text-xs text-[#9ba7bc]">Loading trends…</p>:<div className="mt-3 max-h-[300px] overflow-auto"><table className="min-w-[900px] w-full text-left text-[10px]"><thead className="sticky top-0 bg-[#252c3a] text-[#dce2f0]"><tr>{['Day','Opens','Sessions','Completed','Read time','Reviews','Comments','Avg rating','New followers','New favourites'].map(x=><th key={x} className="px-2 py-2">{x}</th>)}</tr></thead><tbody>{(trendData?.daily??[]).map(day=><tr key={day.day} className="border-t border-[#303747]"><td className="px-2 py-2">{day.day}</td><td className="px-2 py-2">{number(day.opens)}</td><td className="px-2 py-2">{number(day.sessions)}</td><td className="px-2 py-2">{number(day.completions)}</td><td className="px-2 py-2">{duration(day.readSeconds)}</td><td className="px-2 py-2">{number(day.reviews)}</td><td className="px-2 py-2">{number(day.comments)}</td><td className="px-2 py-2">{day.averageRating.toFixed(2)}</td><td className="px-2 py-2">{number(day.newFollowers)}</td><td className="px-2 py-2">{number(day.newFavorites)}</td></tr>)}</tbody></table>{!trendData?.daily.length&&<p className="p-4 text-center text-xs text-[#9ba7bc]">No activity has been recorded yet.</p>}</div>}</section>
+     <div className="space-y-4">
+      <section className="rounded-xl border border-[#343847] bg-[#151b27] p-3"><h4 className="font-black text-white">Monthly publishing · 12 months</h4><div className="mt-3 max-h-[170px] overflow-auto"><table className="w-full text-left text-[10px]"><thead className="bg-[#252c3a] text-[#dce2f0]"><tr><th className="px-2 py-2">Month</th><th className="px-2 py-2">Chapters</th><th className="px-2 py-2">Words published</th></tr></thead><tbody>{(trendData?.monthlyWords??[]).map(month=><tr key={month.month} className="border-t border-[#303747]"><td className="px-2 py-2">{month.month}</td><td className="px-2 py-2">{number(month.chapters)}</td><td className="px-2 py-2">{number(month.words)}</td></tr>)}</tbody></table>{!trendData?.monthlyWords.length&&<p className="p-3 text-xs text-[#9ba7bc]">No monthly publishing history yet.</p>}</div></section>
+      <section className="rounded-xl border border-[#343847] bg-[#151b27] p-3"><h4 className="font-black text-white">Referral sources</h4><div className="mt-3 max-h-[170px] overflow-auto"><table className="w-full text-left text-[10px]"><thead className="bg-[#252c3a] text-[#dce2f0]"><tr><th className="px-2 py-2">Source</th><th className="px-2 py-2">Medium</th><th className="px-2 py-2">Campaign</th><th className="px-2 py-2">Opens</th></tr></thead><tbody>{(trendData?.referrers??[]).map((ref,i)=><tr key={ref.source+ref.medium+ref.campaign+i} className="border-t border-[#303747]"><td className="px-2 py-2">{ref.source}</td><td className="px-2 py-2">{ref.medium}</td><td className="px-2 py-2">{ref.campaign}</td><td className="px-2 py-2">{number(ref.opens)}</td></tr>)}</tbody></table>{!trendData?.referrers.length&&<p className="p-3 text-xs text-[#9ba7bc]">Referral data will appear as new attributed chapter opens are recorded.</p>}</div></section>
+     </div>
+    </div>
     <div className="mt-5 flex items-center justify-between gap-3"><h4 className="font-black text-white">Chapter-by-chapter performance</h4><span className="text-xs text-[#9ba7bc]">{chapterStats.length} published chapters</span></div>
     {detailsLoading?<p className="p-8 text-center text-sm text-[#aab2c5]">Loading chapter statistics…</p>:<div className="mt-3 overflow-x-auto rounded-xl border border-[#343847]"><table className="min-w-[1250px] w-full text-left text-xs"><thead className="bg-[#202431] text-[#dce2f0]"><tr>{['Chapter','Words','Stored opens','Event opens','Sessions','Unique readers','Avg read time','Completion','Avg progress','Reviews','Avg rating','Comments'].map(x=><th key={x} className="px-3 py-3">{x}</th>)}</tr></thead><tbody>{chapterStats.map(ch=><tr key={ch.id} className="border-t border-[#303747]"><td className="px-3 py-3"><span className="font-bold text-white">{ch.number}. {ch.title}</span></td><td className="px-3 py-3">{number(ch.wordCount)}</td><td className="px-3 py-3">{number(ch.storedOpens)}</td><td className="px-3 py-3">{number(ch.eventOpens)}</td><td className="px-3 py-3">{number(ch.sessions)}</td><td className="px-3 py-3">{number(ch.uniqueReaders)}</td><td className="px-3 py-3">{duration(ch.averageReadSeconds)}</td><td className="px-3 py-3">{ch.completionRate.toFixed(1)}%</td><td className="px-3 py-3">{ch.averageProgress.toFixed(1)}%</td><td className="px-3 py-3">{number(ch.reviewCount)}</td><td className="px-3 py-3">{ch.averageRating.toFixed(2)}</td><td className="px-3 py-3">{number(ch.commentCount)}</td></tr>)}</tbody></table>{!chapterStats.length&&<p className="p-6 text-center text-sm text-[#9ba7bc]">No published chapter statistics are available yet.</p>}</div>}
    </section>
