@@ -95,7 +95,7 @@ export type StoriesRecordType = {
   synopsis?: string;
   coverImage?: ZiteAttachment[];
   genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[];
-  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | string)[];
+  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | string)[];
   storyStatus?: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string;
   publicationType?: "Ongoing" | "Completed" | "Hiatus" | string;
   /** "Rating". Max rating: 5 */
@@ -127,7 +127,7 @@ export type StoriesRecordInput = {
   synopsis: string | null;
   coverImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
   genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[] | null;
-  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | string)[] | null;
+  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | string)[] | null;
   storyStatus: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string | null;
   publicationType: "Ongoing" | "Completed" | "Hiatus" | string | null;
   rating: string | number | null;
@@ -358,7 +358,7 @@ export type PlatformRolesRecordType = {
   id: string;
   /** Primary field. "User ID" */
   userId?: string;
-  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | string;
+  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | string;
   scope?: string;
   active?: boolean;
   grantedByUserId?: string;
@@ -368,7 +368,7 @@ export type PlatformRolesRecordType = {
 /** What you may write when creating or updating a record in the "Platform Roles" table. */
 export type PlatformRolesRecordInput = {
   userId: string | null;
-  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | string | null;
+  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | string | null;
   scope: string | null;
   active: string | boolean | null;
   grantedByUserId: string | null;

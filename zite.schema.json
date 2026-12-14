@@ -142,6 +142,11 @@
                   "value": "8gwB",
                   "label": "antihero",
                   "color": "green"
+                },
+                {
+                  "value": "mGji",
+                  "label": "Academy",
+                  "color": "pink"
                 }
               ],
               "disableColors": false
@@ -1561,6 +1566,11 @@
                   "value": "jJnj",
                   "label": "Editor",
                   "color": "pink"
+                },
+                {
+                  "value": "8Cfn",
+                  "label": "Co-owner",
+                  "color": "yellow"
                 }
               ],
               "disableColors": false
