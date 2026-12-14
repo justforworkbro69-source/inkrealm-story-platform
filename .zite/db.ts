@@ -1313,6 +1313,9 @@ export type ChapterOpenEventsRecordType = {
   chapterId?: string;
   /** "Opened At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   openedAt?: string;
+  referrerSource?: string;
+  referrerMedium?: string;
+  referrerCampaign?: string;
 };
 
 /** What you may write when creating or updating a record in the "Chapter Open Events" table. */
@@ -1321,6 +1324,9 @@ export type ChapterOpenEventsRecordInput = {
   storyId: string | null;
   chapterId: string | null;
   openedAt: string | Date | null;
+  referrerSource: string | null;
+  referrerMedium: string | null;
+  referrerCampaign: string | null;
 };
 
 /** A record in the "Reader Preferences" table, as it is read back. */
