@@ -1,3 +1,4 @@
+import { createTableClient } from 'zitejs/runtime';
 import { purgeStory, purgeChapterRecords, refreshStoryStats, syncFirstChapterApproval } from './story-lifecycle.server';
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
@@ -1018,7 +1019,6 @@ export const submitStoryReview = signedInFn({
 
 // Platform invitations: invite links are single-use, expire after seven days,
 // and only grant the public Reader or Author role.
-import { createTableClient } from 'zitejs/runtime';
 import { Email } from 'zitejs/email';
 
 const platformInvitations = createTableClient<any, any>('PlatformInvitations');
