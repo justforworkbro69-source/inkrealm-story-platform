@@ -27,7 +27,7 @@ function InkRealmAdminRoute(){
   <nav aria-label="Owner Control Center navigation" className={`flex min-h-0 flex-1 gap-1 overflow-x-auto px-3 py-3 md:flex-col md:overflow-y-auto ${sidebarCollapsed?"md:px-1":""}`}>
    {[
     {label:'Overview',group:'WORKSPACE'},
-    {label:'Moderation queue'},
+    {label:'Moderation queue'},\n    {label:'Approved stories'},
     {label:'Story performance'},
     {label:'Users & hierarchy'},
     {label:'Announcements'},
@@ -52,7 +52,7 @@ function InkRealmAdminRoute(){
    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#292d3a] px-5 py-5 md:px-7"><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#8d9bb7]">INKREALM · CONTROL CENTER</p><h1 className="mt-1 text-2xl font-black text-white md:text-3xl">{activeSection}</h1></div><div className="flex items-center gap-2"><span className="rounded-md border border-[#343847] px-3 py-2 text-xs font-bold text-[#c1c8d8]">{roles.join(' · ')}</span><a href="/" className="rounded-md bg-[#315da8] px-3 py-2 text-xs font-bold text-white">View platform ↗</a></div></header>
    <div className="min-w-0 p-4 md:p-6">
     {activeSection==='Overview'&&<><section className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#292d3a] bg-[#292d3a] md:grid-cols-5">{[['Registered accounts',stats?.registeredAccounts],['Published stories',stats?.publishedStories],['Published chapters',stats?.publishedChapters],['Review queue',(stats?.pendingStories??0)+(stats?.pendingChapters??0)],['Tracked opens',stats?.totalTrackedOpens]].map(([label,value])=><article key={String(label)} className="bg-[#171a21] px-4 py-4"><p className="text-[11px] font-semibold text-[#9299ad]">{label}</p><p className="mt-2 text-2xl font-black tabular-nums text-white">{stats?Number(value??0).toLocaleString():'—'}</p></article>)}</section><AdminPanel user={user}/></>}
-    {activeSection==='Moderation queue'&&<AdminPanel user={user} initialTab="Moderation"/>}
+    {activeSection==='Moderation queue'&&<AdminPanel user={user} initialTab="Moderation"/>}\n    {activeSection==='Approved stories'&&<AdminPanel user={user} initialTab="Approved stories"/>}
     {activeSection==='Story performance'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Story performance" hideNavigation/>}
     {activeSection==='Users & hierarchy'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Users & hierarchy" hideNavigation/>}
     {activeSection==='Announcements'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Announcements" hideNavigation/>}
