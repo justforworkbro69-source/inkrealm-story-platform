@@ -849,6 +849,20 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     COUNT(*) FILTER(WHERE "completed"=true)::int AS completed_sessions,
     COALESCE(AVG("progressPercent"),0)::numeric AS avg_progress
    FROM "ChapterReadingSignals" GROUP BY "storyId"
+  ), binge AS (
+   SELECT base."storyId" AS story_id,COUNT(*)::int AS eligible_sessions,
+    COUNT(*) FILTER(WHERE next_sig."sessionKey" IS NOT NULL)::int AS continued_sessions
+   FROM "ChapterReadingSignals" base
+   JOIN "Chapters" current_chapter ON current_chapter.id::text=base."chapterId" AND current_chapter."publicationStatus"='Published'
+   JOIN "Chapters" next_chapter ON next_chapter."storyId"=base."storyId" AND next_chapter."chapterNumber"=current_chapter."chapterNumber"+1 AND next_chapter."publicationStatus"='Published'
+   LEFT JOIN LATERAL (
+    SELECT n."sessionKey" FROM "ChapterReadingSignals" n
+    WHERE n."readerUserId"=base."readerUserId" AND n."storyId"=base."storyId" AND n."chapterId"=next_chapter.id::text
+     AND n."startedAt">=COALESCE(base."lastSeenAt",base."startedAt")
+     AND n."startedAt"<=COALESCE(base."lastSeenAt",base."startedAt")+interval '24 hours'
+    ORDER BY n."startedAt" ASC LIMIT 1
+   ) next_sig ON true
+   GROUP BY base."storyId"
   ), reviews AS (
    SELECT COALESCE(s.id::text,ch."storyId") AS story_id,
     COUNT(*) FILTER(WHERE r."rating" IS NOT NULL)::int AS review_count,
@@ -896,6 +910,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
    COALESCE(sig.total_read_seconds,0) AS "totalReadSeconds",
    CASE WHEN COALESCE(sig.sessions,0)>0 THEN ROUND(sig.completed_sessions::numeric/sig.sessions*100,1) ELSE 0 END AS "completionRate",
    COALESCE(sig.avg_progress,0) AS "averageProgress",
+   CASE WHEN COALESCE(b.eligible_sessions,0)>0 THEN ROUND(b.continued_sessions::numeric/b.eligible_sessions*100,1) ELSE 0 END AS "bingeRate",
    COALESCE(f.followers,0) AS followers,COALESCE(f.favorites,0) AS favorites,
    COALESCE(f.reading_lists,0) AS "readingLists",COALESCE(f.completed_saves,0) AS "completedSaves",
    COALESCE(f.new_followers_7d,0) AS "newFollowers7d",
@@ -907,6 +922,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
   FROM "Stories" s
   LEFT JOIN opens o ON o.story_id=s.id::text
   LEFT JOIN signals sig ON sig.story_id=s.id::text
+  LEFT JOIN binge b ON b.story_id=s.id::text
   LEFT JOIN reviews r ON r.story_id=s.id::text
   LEFT JOIN follows f ON f.story_id=s.id::text
   LEFT JOIN chapter_stats cs ON cs.story_id=s.id::text
@@ -938,7 +954,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
    readingSessions:Number(row.readingSessions??0),uniqueReaders:Number(row.uniqueReaders??0),
    activeReaders7d:Number(row.activeReaders7d??0),averageReadSeconds:Number(row.averageReadSeconds??0),
    totalReadSeconds:Number(row.totalReadSeconds??0),completionRate:Number(row.completionRate??0),
-   averageProgress:Number(row.averageProgress??0),followers:Number(row.followers??0),favorites:Number(row.favorites??0),
+   averageProgress:Number(row.averageProgress??0),bingeRate:Number(row.bingeRate??0),followers:Number(row.followers??0),favorites:Number(row.favorites??0),
    readingLists:Number(row.readingLists??0),completedSaves:Number(row.completedSaves??0),
    newFollowers7d:Number(row.newFollowers7d??0),publishedChapters:Number(row.publishedChapters??0),
    totalWords:Number(row.totalWords??0),averageWordsPerChapter:Number(row.averageWordsPerChapter??0),
