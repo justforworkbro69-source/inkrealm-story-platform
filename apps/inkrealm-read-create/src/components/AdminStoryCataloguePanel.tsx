@@ -77,7 +77,7 @@ export default function AdminStoryCataloguePanel(){
      <th className="border-b border-[#3b4253] px-3 py-3">Total read time</th>
      <th className="border-b border-[#3b4253] px-3 py-3">Peak reading hour</th>
      <th className="border-b border-[#3b4253] px-3 py-3">Completion rate</th>
-     <th className="border-b border-[#3b4253] px-3 py-3">Average progress</th>
+     <th className="border-b border-[#3b4253] px-3 py-3">Average progress</th><th className="border-b border-[#3b4253] px-3 py-3">Binge rate</th><th className="border-b border-[#3b4253] px-3 py-3">Views / chapter</th>
      <th className="border-b border-[#3b4253] px-3 py-3">Followers</th>
      <th className="border-b border-[#3b4253] px-3 py-3">New followers · 7d</th>
      <th className="border-b border-[#3b4253] px-3 py-3">Favourites</th>
@@ -102,7 +102,7 @@ export default function AdminStoryCataloguePanel(){
       <td className="px-3 py-3 text-[#f0d78b]">{row.averageRating.toFixed(2)} / 5</td><td className="px-3 py-3">{number(row.reviewCount)}</td><td className="px-3 py-3">{number(row.commentCount)}</td>
       <td className="px-3 py-3">{number(row.uniqueReaders)}</td><td className="px-3 py-3">{number(row.activeReaders7d)}</td><td className="px-3 py-3">{number(row.readingSessions)}</td>
       <td className="px-3 py-3">{duration(row.averageReadSeconds)}</td><td className="px-3 py-3">{duration(row.totalReadSeconds)}</td><td className="px-3 py-3">{peak(row.peakReadingHour)}</td>
-      <td className="px-3 py-3">{row.completionRate.toFixed(1)}%</td><td className="px-3 py-3">{row.averageProgress.toFixed(1)}%</td>
+      <td className="px-3 py-3">{row.completionRate.toFixed(1)}%</td><td className="px-3 py-3">{row.averageProgress.toFixed(1)}%</td><td className="px-3 py-3">{row.bingeRate.toFixed(1)}%</td><td className="px-3 py-3">{row.publishedChapters?number(Math.round(row.totalOpens/row.publishedChapters)):"—"}</td>
       <td className="px-3 py-3">{number(row.followers)}</td><td className="px-3 py-3">{number(row.newFollowers7d)}</td><td className="px-3 py-3">{number(row.favorites)}</td><td className="px-3 py-3">{number(row.readingLists)}</td><td className="px-3 py-3">{number(row.completedSaves)}</td>
       <td className="px-3 py-3">{number(row.publishedChapters)}</td><td className="px-3 py-3">{number(row.totalWords)}</td><td className="px-3 py-3">{number(row.averageWordsPerChapter)}</td>
       <td className="px-3 py-3">{date(row.lastUpdatedAt)}</td><td className="px-3 py-3">{date(row.nextReleaseAt)}</td>
