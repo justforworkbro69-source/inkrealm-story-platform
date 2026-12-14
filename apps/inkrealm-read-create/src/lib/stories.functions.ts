@@ -1619,14 +1619,18 @@ export const listMyEditorialFeedback = signedInFn({
 export const recordPublishedChapterOpen = publicFn({
   method:'POST',
   description:'Records a chapter open for public reading analytics',
-}).validator(z.object({chapterId:z.string()}))
+}).validator(z.object({chapterId:z.string(),referrerSource:z.string().trim().max(120).default(''),referrerMedium:z.string().trim().max(120).default(''),referrerCampaign:z.string().trim().max(160).default('')}))
 .handler(async ({data})=>{
   const chapter=await zite.chapters.findOne({id:data.chapterId});
   if(!chapter||chapter.publicationStatus!=='Published')return {recorded:false};
   const story=await zite.stories.findOne({id:chapter.storyId??''});
   if(!story||story.storyStatus!=='Published')return {recorded:false};
   const openedAt=new Date().toISOString();
-  await chapterOpenEvents.create({record:{eventReference:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),storyId:story.id,chapterId:chapter.id,openedAt}});
+  const cleanAttribution=(value:string,max:number)=>value.replace(/[^a-zA-Z0-9 ._:/-]/g,'').trim().slice(0,max);
+  const referrerSource=cleanAttribution(data.referrerSource,120)||'direct';
+  const referrerMedium=cleanAttribution(data.referrerMedium,120);
+  const referrerCampaign=cleanAttribution(data.referrerCampaign,160);
+  await chapterOpenEvents.create({record:{eventReference:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),storyId:story.id,chapterId:chapter.id,openedAt,referrerSource,referrerMedium,referrerCampaign}});
   await zite.chapters.update({id:chapter.id,record:{chapterOpens:(chapter.chapterOpens??0)+1}});
   await zite.stories.update({id:story.id,record:{totalChapterOpens:(story.totalChapterOpens??0)+1}});
   return {recorded:true,openedAt};
