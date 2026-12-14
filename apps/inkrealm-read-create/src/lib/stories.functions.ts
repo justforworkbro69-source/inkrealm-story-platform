@@ -839,6 +839,10 @@ type HomepageSection=typeof homepageSectionOptions[number];
 export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists every approved or published story with real reader, rating, retention and release statistics'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
+ const [reviewRowsResult,chapterRowsResult]=await Promise.all([zite.reviewsAndComments.findAll({filters:{moderationStatus:'Visible'},limit:2000}),zite.chapters.findAll({limit:2000})]);
+ const reviewRows=reviewRowsResult.records??[];const chapterRows=chapterRowsResult.records??[];
+ const chapterIdsByStory=new Map<string,Set<string>>();
+ for(const chapter of chapterRows){const key=String(chapter.storyId??'');if(!chapterIdsByStory.has(key))chapterIdsByStory.set(key,new Set());chapterIdsByStory.get(key)!.add(chapter.id);}
  const result=await zite.sql({query:`
   WITH opens AS (
    SELECT "storyId" AS story_id,COUNT(*)::int AS event_opens,
@@ -869,21 +873,6 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     ORDER BY n."startedAt" ASC LIMIT 1
    ) next_sig ON true
    GROUP BY base."storyId"
-  ), reviews AS (
-   SELECT COALESCE(s.id::text,ch."storyId") AS story_id,
-    COUNT(*) FILTER(WHERE r."rating" IS NOT NULL)::int AS review_count,
-    COALESCE(AVG(r."rating"),0)::numeric AS avg_rating,
-    COUNT(*) FILTER(WHERE r."rating" IS NULL)::int AS comment_count,
-    jsonb_build_object(
-     '1',COUNT(*) FILTER(WHERE r."rating"=1),'2',COUNT(*) FILTER(WHERE r."rating"=2),
-     '3',COUNT(*) FILTER(WHERE r."rating"=3),'4',COUNT(*) FILTER(WHERE r."rating"=4),
-     '5',COUNT(*) FILTER(WHERE r."rating"=5)
-    ) AS rating_distribution
-   FROM "Reviews and Comments" r
-   LEFT JOIN "Stories" s ON r."targetStoryOrChapterId"=s.id::text
-   LEFT JOIN "Chapters" ch ON r."targetStoryOrChapterId"=ch.id::text
-   WHERE r."moderationStatus"='Visible'
-   GROUP BY COALESCE(s.id::text,ch."storyId")
   ), follows AS (
    SELECT "targetId" AS story_id,
     COUNT(*) FILTER(WHERE "listCategory"='Following')::int AS followers,
@@ -914,8 +903,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
    s.created_at AS "createdAt",COALESCE(s."totalChapterOpens",0)::int AS "totalOpens",
    COALESCE(o.event_opens,0) AS "eventOpens",COALESCE(o.opens_7d,0) AS "opens7d",
    COALESCE(o.opens_24h,0) AS "opens24h",COALESCE(o.opens_previous_7d,0) AS "opensPrevious7d",
-   COALESCE(r.review_count,0) AS "reviewCount",COALESCE(r.avg_rating,s."rating",0) AS "averageRating",
-   COALESCE(r.comment_count,0) AS "commentCount",COALESCE(r.rating_distribution,'{}'::jsonb) AS "ratingDistribution",
+   COALESCE(s."rating",0) AS "averageRating",
    COALESCE(sig.sessions,0) AS "readingSessions",COALESCE(sig.unique_readers,0) AS "uniqueReaders",
    COALESCE(sig.active_readers_7d,0) AS "activeReaders7d",COALESCE(sig.avg_read_seconds,0) AS "averageReadSeconds",
    COALESCE(sig.total_read_seconds,0) AS "totalReadSeconds",
@@ -934,7 +922,6 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
   LEFT JOIN opens o ON o.story_id=s.id::text
   LEFT JOIN signals sig ON sig.story_id=s.id::text
   LEFT JOIN binge b ON b.story_id=s.id::text
-  LEFT JOIN reviews r ON r.story_id=s.id::text
   LEFT JOIN follows f ON f.story_id=s.id::text
   LEFT JOIN chapter_stats cs ON cs.story_id=s.id::text
   LEFT JOIN hourly h ON h.story_id=s.id::text AND h.rank=1
@@ -954,15 +941,20 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     legacyIdBackfilled=true;
    }
   }
-  const totalOpens=Number(row.totalOpens??0),reviewCount=Number(row.reviewCount??0),commentCount=Number(row.commentCount??0);
+  const storyChapterIds=chapterIdsByStory.get(String(row.id))??new Set<string>();
+  const storyReviews=reviewRows.filter((review:any)=>review.targetStoryOrChapterId===String(row.id)||storyChapterIds.has(String(review.targetStoryOrChapterId??'')));
+  const ratings=storyReviews.filter((review:any)=>review.rating!==null&&review.rating!==undefined&&review.rating!=='');
+  const reviewCount=ratings.length,commentCount=storyReviews.length-reviewCount;
+  const averageRating=ratings.length?ratings.reduce((sum:number,review:any)=>sum+Number(review.rating??0),0)/ratings.length:Number(row.averageRating??0);
+  const ratingDistribution=Object.fromEntries([1,2,3,4,5].map(stars=>[String(stars),ratings.filter((review:any)=>Math.round(Number(review.rating))===stars).length]));
+  const totalOpens=Number(row.totalOpens??0);
   const homepageSections=Array.isArray(row.homepageSections)?row.homepageSections.map(String):[];
   rows.push({
    id:String(row.id),storyId,title:String(row.storyTitle??'Untitled story'),author:String(row.author??'INKREALM Author'),
    status:String(row.storyStatus??''),createdAt:String(row.createdAt??''),legacyIdBackfilled,
    totalOpens,eventOpens:Number(row.eventOpens??0),opens7d:Number(row.opens7d??0),opens24h:Number(row.opens24h??0),
    opensPrevious7d:Number(row.opensPrevious7d??0),
-   averageRating:Number(row.averageRating??0),reviewCount,commentCount,
-   ratingDistribution:row.ratingDistribution&&typeof row.ratingDistribution==='object'?row.ratingDistribution:{},
+   averageRating,reviewCount,commentCount,ratingDistribution,
    readingSessions:Number(row.readingSessions??0),uniqueReaders:Number(row.uniqueReaders??0),
    activeReaders7d:Number(row.activeReaders7d??0),averageReadSeconds:Number(row.averageReadSeconds??0),
    totalReadSeconds:Number(row.totalReadSeconds??0),completionRate:Number(row.completionRate??0),
