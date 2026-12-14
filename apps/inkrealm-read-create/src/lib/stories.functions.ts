@@ -961,8 +961,9 @@ export const setStoryHomepageRecommendation=signedInFn({method:'POST',descriptio
  if(data.section==='Published Stories'&&story.storyStatus!=='Published')throw new ZiteError('CONFLICT','Publish this approved story before featuring it in Published Stories.');
  const current=Array.isArray(story.homepageSections)?story.homepageSections:[];
  const next=data.recommended?[...new Set([...current,data.section])]:current.filter(section=>section!==data.section);
- await zite.stories.update({id:story.id,record:{homepageSections:next,homepageRecommendedBy:context.user.id,homepageRecommendedAt:new Date().toISOString()}});
- return {storyId:story.storyId??'',homepageSections:next,recommended:data.recommended};
+ const recommendedAt=new Date().toISOString();
+ await zite.stories.update({id:story.id,record:{homepageSections:next,homepageRecommendedBy:context.user.id,homepageRecommendedAt:recommendedAt}});
+ return {storyId:story.storyId??'',homepageSections:next,recommended:data.recommended,recommendedBy:context.user.id,recommendedAt};
 });
 
 export const getAdminStoryChapterStatistics=signedInFn({method:'GET',description:'Returns chapter-by-chapter reading, completion, ratings and discussion statistics for an approved story'}).validator(z.object({storyId:z.string()})).handler(async({data,context})=>{
