@@ -86,7 +86,7 @@ export const searchPublishedStories = publicFn({
   genre: z.string().trim().max(100).default(''),
   tag: z.string().trim().max(100).default(''),
   status: z.enum(['', 'Ongoing', 'Completed', 'Hiatus']).default(''),
-  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read', 'new_voices', 'trending', 'recently_updated']).default('all'),
+  view: z.enum(['all', 'published', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read', 'new_voices', 'trending', 'recently_updated']).default('all'),
   sort: z.enum(['popular', 'rating', 'newest', 'title']).default('popular'),
   page: z.number().int().min(1).max(10000).default(1),
 })).handler(async ({ data }) => {
@@ -108,21 +108,25 @@ export const searchPublishedStories = publicFn({
       AND c."publicationStatus" = 'Scheduled' AND c."scheduledPublishAt" > now()))
     AND ($5 <> 'fantasy' OR s."genres" ?| ARRAY['Fantasy','Lord','Cultivation','System'])
   `;
-  const effectiveSort = data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'newest' : data.view === 'new_voices' ? 'new_voices' : data.view === 'trending' ? 'trending' : data.view === 'recently_updated' ? 'recently_updated' : data.sort;
+  const effectiveSort = data.view === 'published' ? 'published' : data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'fresh' : data.view === 'new_voices' ? 'new_voices' : data.view === 'trending' ? 'trending' : data.view === 'recently_updated' ? 'recently_updated' : data.sort;
   const orderBy = effectiveSort === 'rating'
-    ? 'COALESCE(s."rating",0) DESC, s.created_at DESC, s.id ASC'
+    ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Top Rated' THEN 1 ELSE 0 END DESC, COALESCE(s."rating",0) DESC, s.created_at DESC, s.id ASC`
+    : effectiveSort === 'published'
+      ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Published Stories' THEN 1 ELSE 0 END DESC, s.created_at DESC, s.id ASC`
+    : effectiveSort === 'fresh'
+      ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Fresh Stories' THEN 1 ELSE 0 END DESC, s.created_at DESC, s.id ASC`
     : effectiveSort === 'newest'
-      ? 's.created_at DESC, s.id ASC'
+      ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Discover Stories' THEN 1 ELSE 0 END DESC, s.created_at DESC, s.id ASC`
       : effectiveSort === 'title'
         ? 'LOWER(s."storyTitle") ASC, s.id ASC'
          : effectiveSort === 'new_voices'
-          ? `(SELECT COUNT(*) FROM "Stories" a WHERE a."ownerUserId"=s."ownerUserId" AND a."storyStatus"='Published') ASC, COALESCE(s."totalChapterOpens",0) ASC, s.created_at DESC, s.id ASC`
+          ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'New Voices' THEN 1 ELSE 0 END DESC, (SELECT COUNT(*) FROM "Stories" a WHERE a."ownerUserId"=s."ownerUserId" AND a."storyStatus"='Published') ASC, COALESCE(s."totalChapterOpens",0) ASC, s.created_at DESC, s.id ASC`
         : effectiveSort === 'trending'
-          ? `(SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '7 days') DESC, s.created_at DESC, s.id ASC`
+          ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Trending Now' THEN 1 ELSE 0 END DESC, (SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '7 days') DESC, s.created_at DESC, s.id ASC`
         : effectiveSort === 'recently_updated'
-          ? `(SELECT COALESCE(c."publishedAt",c.created_at) FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Published' ORDER BY c."publishedAt" DESC NULLS LAST,c.created_at DESC LIMIT 1) DESC NULLS LAST, s.created_at DESC, s.id ASC`
+          ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Recently Updated' THEN 1 ELSE 0 END DESC, (SELECT COALESCE(c."publishedAt",c.created_at) FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Published' ORDER BY c."publishedAt" DESC NULLS LAST,c.created_at DESC LIMIT 1) DESC NULLS LAST, s.created_at DESC, s.id ASC`
         : effectiveSort === 'upcoming'
-          ? `(SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
+          ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Upcoming Releases' THEN 1 ELSE 0 END DESC, (SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
           : 'COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC';
   const params = [data.query, data.genre, data.tag, data.status, data.view];
   const [countResult, pageResult] = await Promise.all([
