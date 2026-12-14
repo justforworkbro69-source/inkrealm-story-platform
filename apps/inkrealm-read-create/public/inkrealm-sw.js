@@ -1,4 +1,4 @@
-const CACHE='inkrealm-shell-v1';
+const CACHE='inkrealm-shell-v2';
 const SHELL=['/','/offline.html','/manifest.webmanifest','/inkrealm-icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('inkrealm-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
