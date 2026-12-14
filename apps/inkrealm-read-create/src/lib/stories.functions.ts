@@ -50,6 +50,7 @@ export const listPublishedStories = publicFn({
   for(const chapter of scheduledChapters){const storyId=chapter.storyId??'',stamp=chapter.scheduledPublishAt??'';if(storyId&&stamp&&new Date(stamp).getTime()>Date.now()&&!nextReleaseByStory.has(storyId))nextReleaseByStory.set(storyId,stamp);}
   return records.map((story) => ({
     id: story.id,
+    homepageSections:story.homepageSections??[],
     title: story.storyTitle ?? 'Untitled story',
     authorId:story.ownerUserId??'',
     authorStoryCount:authorStoryCounts.get(story.ownerUserId??'')??0,
@@ -140,6 +141,7 @@ export const searchPublishedStories = publicFn({
           COALESCE(s."language",'English') AS language,
           COALESCE(s."aiAssisted",false) AS "aiAssisted",
           COALESCE(s."aiDisclosure",'') AS "aiDisclosure",
+          COALESCE(s."homepageSections",'[]'::jsonb) AS "homepageSections",
           (SELECT COUNT(*) FROM "Stories" a WHERE a."ownerUserId"=s."ownerUserId" AND a."storyStatus"='Published') AS "authorStoryCount",
           (SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '7 days') AS "trendingOpens7d",
           (SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '24 hours') AS "trendingOpens24h",
@@ -162,6 +164,7 @@ export const searchPublishedStories = publicFn({
   const total = Number(countResult.rows[0]?.total ?? 0);
   const stories = pageResult.rows.map((row: any) => ({
     id: String(row.id),
+    homepageSections: Array.isArray(row.homepageSections) ? row.homepageSections : [],
     title: String(row.title ?? 'Untitled story'),
     authorId: String(row.authorId ?? ''),
     authorStoryCount: Number(row.authorStoryCount ?? 0),
