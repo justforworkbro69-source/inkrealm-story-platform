@@ -8,6 +8,7 @@ import {AdminPanel,AuthorFeatureControls,BrandingPanel} from './index';
 import SupportQueuePanel from '../components/SupportQueuePanel';
 import PolicyManagementPanel from '../components/PolicyManagementPanel';
 import OwnerTransferPanel from '../components/OwnerTransferPanel';
+import AdminStoryCataloguePanel from '../components/AdminStoryCataloguePanel';
 
 export const Route=createFileRoute('/admin')({component:InkRealmAdminRoute});
 function InkRealmAdminRoute(){
@@ -29,6 +30,7 @@ function InkRealmAdminRoute(){
     {label:'Overview',group:'WORKSPACE'},
     {label:'Moderation queue'},
     {label:'Approved stories'},
+    {label:'Story placement'},
     {label:'Story performance'},
     {label:'Users & hierarchy'},
     {label:'Announcements'},
@@ -55,6 +57,7 @@ function InkRealmAdminRoute(){
     {activeSection==='Overview'&&<><section className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#292d3a] bg-[#292d3a] md:grid-cols-5">{[['Registered accounts',stats?.registeredAccounts],['Published stories',stats?.publishedStories],['Published chapters',stats?.publishedChapters],['Review queue',(stats?.pendingStories??0)+(stats?.pendingChapters??0)],['Tracked opens',stats?.totalTrackedOpens]].map(([label,value])=><article key={String(label)} className="bg-[#171a21] px-4 py-4"><p className="text-[11px] font-semibold text-[#9299ad]">{label}</p><p className="mt-2 text-2xl font-black tabular-nums text-white">{stats?Number(value??0).toLocaleString():'—'}</p></article>)}</section><AdminPanel user={user}/></>}
     {activeSection==='Moderation queue'&&<AdminPanel user={user} initialTab="Moderation"/>}
     {activeSection==='Approved stories'&&<AdminPanel user={user} initialTab="Approved stories"/>}
+    {activeSection==='Story placement'&&<AdminStoryCataloguePanel/>}
     {activeSection==='Story performance'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Story performance" hideNavigation/>}
     {activeSection==='Users & hierarchy'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Users & hierarchy" hideNavigation/>}
     {activeSection==='Announcements'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Announcements" hideNavigation/>}
