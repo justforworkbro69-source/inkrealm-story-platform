@@ -121,6 +121,9 @@ export type StoriesRecordType = {
   /** Read-only. "Story Sequence". Automatically assigned unique submission order. */
   storySequence?: number;
   storyId?: string;
+  homepageSections?: ("Discover Stories" | "Published Stories" | "Trending Now" | "Top Rated" | "New Voices" | "Fresh Stories" | "Upcoming Releases" | "Most Read in INKREALM" | "Recently Updated" | string)[];
+  homepageRecommendedBy?: string;
+  homepageRecommendedAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Stories" table. */
@@ -147,6 +150,9 @@ export type StoriesRecordInput = {
   trashPreviousStatus: string | null;
   nextReleaseAt: string | Date | null;
   storyId: string | null;
+  homepageSections: "Discover Stories" | "Published Stories" | "Trending Now" | "Top Rated" | "New Voices" | "Fresh Stories" | "Upcoming Releases" | "Most Read in INKREALM" | "Recently Updated" | string | ("Discover Stories" | "Published Stories" | "Trending Now" | "Top Rated" | "New Voices" | "Fresh Stories" | "Upcoming Releases" | "Most Read in INKREALM" | "Recently Updated" | string)[] | null;
+  homepageRecommendedBy: string | null;
+  homepageRecommendedAt: string | Date | null;
 };
 
 /** A record in the "Chapters" table, as it is read back. */
