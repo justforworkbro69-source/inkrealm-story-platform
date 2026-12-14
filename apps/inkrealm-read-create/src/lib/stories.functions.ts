@@ -85,7 +85,7 @@ export const searchPublishedStories = publicFn({
   genre: z.string().trim().max(100).default(''),
   tag: z.string().trim().max(100).default(''),
   status: z.enum(['', 'Ongoing', 'Completed', 'Hiatus']).default(''),
-  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read', 'new_voices']).default('all'),
+  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read', 'new_voices', 'trending', 'recently_updated']).default('all'),
   sort: z.enum(['popular', 'rating', 'newest', 'title']).default('popular'),
   page: z.number().int().min(1).max(10000).default(1),
 })).handler(async ({ data }) => {
