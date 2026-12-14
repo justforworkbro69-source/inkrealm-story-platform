@@ -41,6 +41,10 @@ export const listPublishedStories = publicFn({
   const seriesNames=new Map(seriesRecords.map(s=>[s.id,s.seriesTitle??'Series']));
   const {records:publishedChapters}=await zite.chapters.findAll({filters:{publicationStatus:'Published'},sort:[{field:'publishedAt',direction:'desc'}],limit:2000});
   const {records:scheduledChapters}=await zite.chapters.findAll({filters:{publicationStatus:'Scheduled'},sort:[{field:'scheduledPublishAt',direction:'asc'}],limit:1000});
+  const recentOpenResult=await zite.sql({query:`SELECT "storyId", COUNT(*) FILTER (WHERE "openedAt">=now()-interval '7 days')::int AS "opens7d", COUNT(*) FILTER (WHERE "openedAt">=now()-interval '24 hours')::int AS "opens24h" FROM "ChapterOpenEvents" WHERE "openedAt">=now()-interval '7 days' GROUP BY "storyId"`});
+  const recentOpensByStory=new Map<string,{opens7d:number;opens24h:number}>((recentOpenResult.rows??[]).map((row:any)=>[String(row.storyId),{opens7d:Number(row.opens7d??0),opens24h:Number(row.opens24h??0)}]));
+  const authorStoryCounts=new Map<string,number>();
+  for(const story of records){const authorId=story.ownerUserId??'';if(authorId)authorStoryCounts.set(authorId,(authorStoryCounts.get(authorId)??0)+1);}
   const latestByStory=new Map<string,string>();const nextReleaseByStory=new Map<string,string>();
   for(const chapter of publishedChapters){const storyId=chapter.storyId??'';const stamp=chapter.publishedAt??chapter.createdAt??'';if(storyId&&stamp&&!latestByStory.has(storyId))latestByStory.set(storyId,stamp);}
   for(const chapter of scheduledChapters){const storyId=chapter.storyId??'',stamp=chapter.scheduledPublishAt??'';if(storyId&&stamp&&new Date(stamp).getTime()>Date.now()&&!nextReleaseByStory.has(storyId))nextReleaseByStory.set(storyId,stamp);}
@@ -48,6 +52,9 @@ export const listPublishedStories = publicFn({
     id: story.id,
     title: story.storyTitle ?? 'Untitled story',
     authorId:story.ownerUserId??'',
+    authorStoryCount:authorStoryCounts.get(story.ownerUserId??'')??0,
+    trendingOpens7d:recentOpensByStory.get(story.id)?.opens7d??0,
+    trendingOpens24h:recentOpensByStory.get(story.id)?.opens24h??0,
     createdAt:story.createdAt??'',
     lastUpdatedAt:latestByStory.get(story.id)??story.createdAt??'',
     nextReleaseAt:nextReleaseByStory.get(story.id)??'',
@@ -78,7 +85,7 @@ export const searchPublishedStories = publicFn({
   genre: z.string().trim().max(100).default(''),
   tag: z.string().trim().max(100).default(''),
   status: z.enum(['', 'Ongoing', 'Completed', 'Hiatus']).default(''),
-  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read', 'new_voices']).default('all'),
+  view: z.enum(['all', 'rated', 'upcoming', 'fantasy', 'fresh', 'most_read', 'new_voices', 'trending', 'recently_updated']).default('all'),
   sort: z.enum(['popular', 'rating', 'newest', 'title']).default('popular'),
   page: z.number().int().min(1).max(10000).default(1),
 })).handler(async ({ data }) => {
@@ -100,7 +107,7 @@ export const searchPublishedStories = publicFn({
       AND c."publicationStatus" = 'Scheduled' AND c."scheduledPublishAt" > now()))
     AND ($5 <> 'fantasy' OR s."genres" ?| ARRAY['Fantasy','Lord','Cultivation','System'])
   `;
-  const effectiveSort = data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'newest' : data.view === 'new_voices' ? 'new_voices' : data.sort;
+  const effectiveSort = data.view === 'rated' ? 'rating' : data.view === 'upcoming' ? 'upcoming' : data.view === 'fresh' ? 'newest' : data.view === 'new_voices' ? 'new_voices' : data.view === 'trending' ? 'trending' : data.view === 'recently_updated' ? 'recently_updated' : data.sort;
   const orderBy = effectiveSort === 'rating'
     ? 'COALESCE(s."rating",0) DESC, s.created_at DESC, s.id ASC'
     : effectiveSort === 'newest'
@@ -108,7 +115,11 @@ export const searchPublishedStories = publicFn({
       : effectiveSort === 'title'
         ? 'LOWER(s."storyTitle") ASC, s.id ASC'
          : effectiveSort === 'new_voices'
-          ? 'COALESCE(s."totalChapterOpens",0) ASC, s.created_at DESC, s.id ASC'
+          ? `(SELECT COUNT(*) FROM "Stories" a WHERE a."ownerUserId"=s."ownerUserId" AND a."storyStatus"='Published') ASC, COALESCE(s."totalChapterOpens",0) ASC, s.created_at DESC, s.id ASC`
+        : effectiveSort === 'trending'
+          ? `(SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '7 days') DESC, s.created_at DESC, s.id ASC`
+        : effectiveSort === 'recently_updated'
+          ? `(SELECT COALESCE(c."publishedAt",c.created_at) FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Published' ORDER BY c."publishedAt" DESC NULLS LAST,c.created_at DESC LIMIT 1) DESC NULLS LAST, s.created_at DESC, s.id ASC`
         : effectiveSort === 'upcoming'
           ? `(SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
           : 'COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC';
@@ -129,6 +140,9 @@ export const searchPublishedStories = publicFn({
           COALESCE(s."language",'English') AS language,
           COALESCE(s."aiAssisted",false) AS "aiAssisted",
           COALESCE(s."aiDisclosure",'') AS "aiDisclosure",
+          (SELECT COUNT(*) FROM "Stories" a WHERE a."ownerUserId"=s."ownerUserId" AND a."storyStatus"='Published') AS "authorStoryCount",
+          (SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '7 days') AS "trendingOpens7d",
+          (SELECT COUNT(*) FROM "ChapterOpenEvents" e WHERE e."storyId"=s.id::text AND e."openedAt">=now()-interval '24 hours') AS "trendingOpens24h",
           COALESCE(a."seriesTitle",'') AS "seriesName", COALESCE(s."seriesOrder",0) AS "seriesOrder",
           (SELECT COALESCE(c."publishedAt",c.created_at)::text FROM "Chapters" c
             WHERE c."storyId"=s.id::text AND c."publicationStatus"='Published'
@@ -150,6 +164,9 @@ export const searchPublishedStories = publicFn({
     id: String(row.id),
     title: String(row.title ?? 'Untitled story'),
     authorId: String(row.authorId ?? ''),
+    authorStoryCount: Number(row.authorStoryCount ?? 0),
+    trendingOpens7d: Number(row.trendingOpens7d ?? 0),
+    trendingOpens24h: Number(row.trendingOpens24h ?? 0),
     createdAt: String(row.createdAt ?? ''),
     lastUpdatedAt: String(row.lastUpdatedAt ?? row.createdAt ?? ''),
     nextReleaseAt: String(row.nextReleaseAt ?? ''),
