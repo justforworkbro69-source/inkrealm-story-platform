@@ -16,7 +16,7 @@ async function ensurePermanentStoryId(story: any, submittedAt = new Date()): Pro
  const sequence = Number(persisted?.storySequence);
  if (!Number.isSafeInteger(sequence) || sequence < 1) throw new ZiteError('CONFLICT', 'INKREALM could not issue a permanent Story ID. Please contact support before retrying.');
  const pad = (value: number) => String(value).padStart(2, '0');
- const issued = pad(submittedAt.getUTCHours()) + pad(submittedAt.getUTCMinutes()) + pad(submittedAt.getUTCDate()) + pad(submittedAt.getUTCMonth() + 1) + String(submittedAt.getUTCFullYear()) + String(sequence).padStart(3, '0');
+ const issued = pad(submittedAt.getUTCHours()) + pad(submittedAt.getUTCMinutes()) + pad(submittedAt.getUTCDate()) + pad(submittedAt.getUTCMonth() + 1) + String(submittedAt.getUTCFullYear()) + String(sequence).padStart(2, '0');
  await zite.stories.update({ id: story.id, record: { storyId: issued } });
  return issued;
 }

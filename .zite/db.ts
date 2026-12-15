@@ -118,11 +118,12 @@ export type StoriesRecordType = {
   trashPreviousStatus?: string;
   /** "Next Release At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   nextReleaseAt?: string;
-  /** Read-only. "Story Sequence". Automatically assigned unique submission order. */
+  /** Read-only. "Story Sequence" */
   storySequence?: number;
   storyId?: string;
   homepageSections?: ("Discover Stories" | "Published Stories" | "Trending Now" | "Top Rated" | "New Voices" | "Fresh Stories" | "Upcoming Releases" | "Most Read in INKREALM" | "Recently Updated" | string)[];
   homepageRecommendedBy?: string;
+  /** "Homepage Recommended At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   homepageRecommendedAt?: string;
 };
 

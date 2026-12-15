@@ -21,7 +21,7 @@ async function ensurePermanentStoryId(story: any, submittedAt = new Date()): Pro
  const sequence = Number(persisted?.storySequence);
  if (!Number.isSafeInteger(sequence) || sequence < 1) throw new ZiteError('CONFLICT', 'INKREALM could not issue a permanent Story ID. Please contact support before retrying.');
  const pad = (value: number) => String(value).padStart(2, '0');
- const issued = pad(submittedAt.getUTCHours()) + pad(submittedAt.getUTCMinutes()) + pad(submittedAt.getUTCDate()) + pad(submittedAt.getUTCMonth() + 1) + String(submittedAt.getUTCFullYear()) + String(sequence).padStart(3, '0');
+ const issued = pad(submittedAt.getUTCHours()) + pad(submittedAt.getUTCMinutes()) + pad(submittedAt.getUTCDate()) + pad(submittedAt.getUTCMonth() + 1) + String(submittedAt.getUTCFullYear()) + String(sequence).padStart(2, '0');
  await zite.stories.update({ id: story.id, record: { storyId: issued } });
  return issued;
 }
@@ -880,7 +880,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
     COUNT(*) FILTER(WHERE "listCategory"='Reading List')::int AS reading_lists,
     COUNT(*) FILTER(WHERE "listCategory"='Completed')::int AS completed_saves,
     COUNT(*) FILTER(WHERE "listCategory"='Following' AND "createdAt">=now()-interval '7 days')::int AS new_followers_7d
-   FROM "Library and Follows" WHERE "targetType"='Story' GROUP BY "targetId"
+   FROM "LibraryAndFollows" WHERE "targetType"='Story' GROUP BY "targetId"
   ), chapter_stats AS (
    SELECT "storyId" AS story_id,
     COUNT(*) FILTER(WHERE "publicationStatus"='Published')::int AS published_chapters,
@@ -1007,7 +1007,7 @@ export const getAdminStoryChapterStatistics=signedInFn({method:'GET',description
     COUNT(*) FILTER(WHERE "rating" IS NOT NULL)::int AS review_count,
     COALESCE(AVG("rating"),0)::numeric AS avg_rating,
     COUNT(*) FILTER(WHERE "rating" IS NULL)::int AS comment_count
-   FROM "Reviews and Comments" WHERE "moderationStatus"='Visible' GROUP BY "targetStoryOrChapterId"
+   FROM "ReviewsAndComments" WHERE "moderationStatus"='Visible' GROUP BY "targetStoryOrChapterId"
   )
   SELECT c.id,c."chapterNumber",c."chapterTitle",c."wordCount",c."publishedAt",
    COALESCE(c."chapterOpens",0)::int AS "storedOpens",COALESCE(o.event_opens,0) AS "eventOpens",
@@ -2475,8 +2475,8 @@ export const getOwnerPlatformAnalytics = signedInFn({method:'GET',description:'R
     (SELECT COUNT(*) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day') AND "completed"=true)::int AS completions,
     (SELECT COALESCE(SUM("readDurationSeconds"),0) FROM "ChapterReadingSignals" WHERE "lastSeenAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS reading_seconds,
     (SELECT COUNT(*) FROM "ReadingProgress" WHERE "updatedAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS progress_updates,
-    (SELECT COUNT(*) FROM "Library and Follows" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS library_actions,
-    (SELECT COUNT(*) FROM "Reviews and Comments" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS community_actions
+    (SELECT COUNT(*) FROM "LibraryAndFollows" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS library_actions,
+    (SELECT COUNT(*) FROM "ReviewsAndComments" WHERE "createdAt" >= current_date - (($1::int - 1) * interval '1 day'))::int AS community_actions
   `,params:[days]})
  ]);
  const t=totals.rows[0]??{};
