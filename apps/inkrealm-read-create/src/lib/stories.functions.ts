@@ -824,19 +824,34 @@ export const reviewSubmission = signedInFn({
  if(item.targetType==='Chapter'&&first?.id!==item.targetId)throw new ZiteError('FORBIDDEN','Only the first chapter of a story can be approved by moderation.');
  if(data.decision==='Approve'&&(!first||first.publicationStatus!=='Submitted'||!first.chapterBody?.trim()))throw new ZiteError('CONFLICT','This story cannot be approved until its first chapter has been submitted with it.');
  recipientUserId=story.ownerUserId;targetTitle=story.storyTitle??'your story';
- await zite.stories.update({id:story.id,record:{storyStatus:data.decision==='Approve'?'Approved':'Rejected'}});
- if(first&&first.publicationStatus==='Submitted')await zite.chapters.update({id:first.id,record:{publicationStatus:data.decision==='Approve'?'Approved':'Draft'}});
+ const approvedAt=new Date().toISOString();
+ if(data.decision==='Approve'){
+  if(!first||!first.chapterTitle?.trim()||!first.chapterBody?.trim())throw new ZiteError('CONFLICT','This story cannot be approved until its first chapter has a saved title and text.');
+  await zite.chapters.update({id:first.id,record:{publicationStatus:'Published',publishedAt:approvedAt,scheduledPublishAt:null}});
+  const publishedFirst=await zite.chapters.findOne({id:first.id});
+  if(!publishedFirst||publishedFirst.publicationStatus!=='Published')throw new ZiteError('CONFLICT','The first chapter could not be verified as published; the story was not published.');
+  await zite.stories.update({id:story.id,record:{storyStatus:'Published'}});
+  const publishedStory=await zite.stories.findOne({id:story.id});
+  if(!publishedStory||publishedStory.storyStatus!=='Published'){
+   await zite.chapters.update({id:first.id,record:{publicationStatus:'Approved',publishedAt:null}});
+   throw new ZiteError('CONFLICT','The story could not be verified as published; the first chapter was returned to Approved.');
+  }
+  await refreshStoryStats(story.id);
+ }else{
+  await zite.stories.update({id:story.id,record:{storyStatus:'Rejected'}});
+  if(first&&first.publicationStatus==='Submitted')await zite.chapters.update({id:first.id,record:{publicationStatus:'Draft'}});
+ }
  const openCases=[...(await zite.moderationAndAudit.findAll({filters:{targetType:'Story',targetId:story.id,caseType:'Story Submission',caseStatus:'Open'},limit:20})).records,...(first?(await zite.moderationAndAudit.findAll({filters:{targetType:'Chapter',targetId:first.id,caseType:'Story Submission',caseStatus:'Open'},limit:20})).records:[])];
  for(const c of [item,...openCases.filter(c=>c.id!==item.id)])await zite.moderationAndAudit.update({id:c.id,record:{caseStatus:'Actioned',decisionNotes:data.decision+' (story + first chapter): '+data.notes,reviewedBy:context.user.id}});
- if(recipientUserId)await platformNotifications.create({record:{notificationTitle:'Submission '+(data.decision==='Approve'?'approved':'needs revision'),notificationMessage:'Your submission “'+targetTitle+'” was '+data.decision.toLowerCase()+'. Reviewer note: '+data.notes,recipientUserId,notificationType:'Submission',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
- return {reviewed:true,decision:data.decision};
+ if(recipientUserId)await platformNotifications.create({record:{notificationTitle:'Submission '+(data.decision==='Approve'?'approved and published':'needs revision'),notificationMessage:'Your submission “'+targetTitle+'” was '+(data.decision==='Approve'?'approved and published':'rejected')+'. Reviewer note: '+data.notes,recipientUserId,notificationType:'Submission',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
+ return {reviewed:true,decision:data.decision,published:data.decision==='Approve'};
 });
 
 
 const homepageSectionOptions=['Discover Stories','Published Stories','Trending Now','Top Rated','New Voices','Fresh Stories','Upcoming Releases','Most Read in INKREALM','Recently Updated'] as const;
 type HomepageSection=typeof homepageSectionOptions[number];
 
-export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists every approved or published story with real reader, rating, retention and release statistics'}).handler(async({context})=>{
+export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists published stories with real reader, rating, retention and release statistics'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
  const [reviewRowsResult,chapterRowsResult]=await Promise.all([zite.reviewsAndComments.findAll({filters:{moderationStatus:'Visible'},limit:2000}),zite.chapters.findAll({limit:2000})]);
@@ -926,7 +941,7 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
   LEFT JOIN chapter_stats cs ON cs.story_id=s.id::text
   LEFT JOIN hourly h ON h.story_id=s.id::text AND h.rank=1
   LEFT JOIN referrer_stats ref ON ref.story_id=s.id::text AND ref.rank=1
-  WHERE s."storyStatus" IN ('Approved','Published')
+  WHERE s."storyStatus" = 'Published'
   ORDER BY s.created_at DESC LIMIT 1000
  `});
  const rows:any[]=[];
@@ -971,14 +986,13 @@ export const listAdminStoryCatalogue=signedInFn({method:'GET',description:'Lists
  return rows;
 });
 
-export const setStoryHomepageRecommendation=signedInFn({method:'POST',description:'Adds or removes an approved story from a curated INKREALM homepage section'}).validator(z.object({
+export const setStoryHomepageRecommendation=signedInFn({method:'POST',description:'Adds or removes a published story from a curated INKREALM homepage section'}).validator(z.object({
  storyId:z.string(),section:z.enum(homepageSectionOptions),recommended:z.boolean()
 })).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
  const story=await zite.stories.findOne({id:data.storyId});
- if(!story||!['Approved','Published'].includes(story.storyStatus??''))throw new ZiteError('NOT_FOUND','Only approved or published stories can be recommended.');
- if(data.section==='Published Stories'&&story.storyStatus!=='Published')throw new ZiteError('CONFLICT','Publish this approved story before featuring it in Published Stories.');
+ if(!story||story.storyStatus!=='Published')throw new ZiteError('NOT_FOUND','Only published stories can be recommended.');
  const current=Array.isArray(story.homepageSections)?story.homepageSections:[];
  const next=data.recommended?[...new Set([...current,data.section])]:current.filter(section=>section!==data.section);
  const recommendedAt=new Date().toISOString();

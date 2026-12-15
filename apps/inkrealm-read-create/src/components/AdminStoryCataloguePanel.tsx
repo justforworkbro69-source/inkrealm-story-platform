@@ -18,7 +18,7 @@ export default function AdminStoryCataloguePanel(){
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
  const [query,setQuery]=useState('');
- const [statusFilter,setStatusFilter]=useState<'All'|'Approved'|'Published'>('All');
+ const [statusFilter,setStatusFilter]=useState<'All'|'Published'>('Published');
  const [busyKey,setBusyKey]=useState('');
  const [selected,setSelected]=useState<StoryRow|null>(null);
  const [chapterStats,setChapterStats]=useState<ChapterStats[]>([]);
@@ -34,12 +34,12 @@ export default function AdminStoryCataloguePanel(){
  }),[rows,statusFilter,query]);
  const recommend=async(row:StoryRow,section:Section)=>{
   const recommended=row.homepageSections.includes(section);
-  if(section==='Published Stories'&&row.status!=='Published'){setMessage('Publish this approved story before recommending it to Published Stories.');return;}
+  
   const key=row.id+':'+section;setBusyKey(key);setMessage('');
   try{
    const result=await setStoryHomepageRecommendation({data:{storyId:row.id,section,recommended:!recommended}});
    setRows(current=>current.map(item=>item.id===row.id?{...item,homepageSections:result.homepageSections,homepageRecommendedBy:result.recommendedBy,homepageRecommendedAt:result.recommendedAt}:item));
-   setMessage(recommended?'Removed from '+section+': '+row.storyId:(row.status==='Published'?'Recommended in '+section+': '+row.storyId:'Saved in '+section+': '+row.storyId+'. This story will appear on the homepage once it is published.'));
+   setMessage(recommended?'Removed from '+section+': '+row.storyId:'Recommended in '+section+': '+row.storyId);
   }catch(e){setMessage(e instanceof Error?e.message:'The homepage recommendation could not be saved.');}
   finally{setBusyKey('');}
  };
@@ -51,16 +51,16 @@ export default function AdminStoryCataloguePanel(){
  };
  return <section className="space-y-4 text-[#e8eaf2]">
   <header className="flex flex-wrap items-end justify-between gap-3">
-   <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#d8bf76]">Editorial control · Story distribution</p><h2 className="mt-1 text-xl font-black text-white">Approved story catalogue</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-[#9ca5ba]">Every approved or published story appears here. Review its real reading statistics and recommend it to homepage sections. Approved stories remain private until you publish them. Recommendations are saved on the existing Stories record.</p></div>
+   <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#d8bf76]">Editorial control · Story distribution</p><h2 className="mt-1 text-xl font-black text-white">Published story catalogue</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-[#9ca5ba]">Every approved story is published automatically after moderation approval. Select published books here and use Recommend to feature them in reader-facing homepage sections. Recommendations are saved on the existing Stories record.</p></div>
    <div className="flex items-center gap-2"><span className="rounded-lg border border-[#343847] px-3 py-2 text-xs text-[#c4ccdc]">{number(filtered.length)} stories</span><button type="button" onClick={()=>void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-[#41495c] px-3 py-2 text-xs font-bold hover:bg-[#252b37] disabled:opacity-40"><RefreshCw size={14}/> Refresh</button></div>
   </header>
   <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#292d3a] bg-[#171a21] p-3">
    <label className="relative min-w-[220px] flex-1"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#818ba2]"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search Story ID, title or author" className="w-full rounded-lg border border-[#343847] bg-[#10131a] py-2 pl-9 pr-3 text-sm text-white outline-none focus:border-[#d8bf76]"/></label>
-   <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-lg border border-[#343847] bg-[#10131a] px-3 py-2 text-sm text-white"><option>All</option><option>Approved</option><option>Published</option></select>
+   <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-lg border border-[#343847] bg-[#10131a] px-3 py-2 text-sm text-white"><option>Published</option></select>
   </div>
   {error&&<p role="alert" className="rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">{error}</p>}
   {message&&<p role="status" className="rounded-lg border border-[#4b3d70] bg-[#211b36] p-3 text-sm text-[#e3d9ff]">{message}</p>}
-  {loading?<p role="status" className="p-8 text-center text-sm text-[#aab2c5]">Loading approved and published stories with their statistics…</p>:<div className="overflow-x-auto rounded-xl border border-[#343847] bg-[#11141b]">
+  {loading?<p role="status" className="p-8 text-center text-sm text-[#aab2c5]">Loading published books with their statistics…</p>:<div className="overflow-x-auto rounded-xl border border-[#343847] bg-[#11141b]">
    <table className="min-w-[3300px] border-collapse text-left text-[11px]">
     <thead className="sticky top-0 z-10 bg-[#202431] text-[#dce2f0]"><tr>
      <th className="sticky left-0 z-20 min-w-[235px] border-b border-r border-[#3b4253] bg-[#202431] px-3 py-3">Story ID</th>
@@ -98,7 +98,7 @@ export default function AdminStoryCataloguePanel(){
      const engagementPer100=row.totalOpens>0?((row.reviewCount+row.commentCount+row.followers+row.favorites)/row.totalOpens)*100:0;
      return <tr key={row.id} className="border-b border-[#292f3c] align-top hover:bg-[#191e29]">
       <td className="sticky left-0 z-[1] border-r border-[#343847] bg-[#151923] px-3 py-3"><div className="font-mono text-xs font-black tracking-wide text-[#f1d78b]">{row.storyId||'ID unavailable'}</div><div className="mt-1 max-w-[205px] truncate text-[10px] text-[#c2c9d8]" title={row.title}>{row.title}</div><div className="mt-1 text-[10px] text-[#7f8ba2]">{row.author}</div>{row.legacyIdBackfilled&&<span className="mt-1 inline-block rounded bg-[#46371c] px-1.5 py-0.5 text-[9px] text-[#f3d58a]">Legacy ID</span>}</td>
-      <td className="px-3 py-3"><span className={`rounded px-2 py-1 font-bold ${row.status==='Published'?'bg-emerald-950 text-emerald-300':'bg-amber-950 text-amber-200'}`}>{row.status}</span>{row.status==='Approved'&&<div className="mt-2 max-w-[150px] rounded border border-amber-500/40 bg-amber-950/40 px-2 py-1.5 text-[10px] font-bold leading-4 text-amber-200">Not public until published</div>}</td>
+      <td className="px-3 py-3"><span className={`rounded px-2 py-1 font-bold ${row.status==='Published'?'bg-emerald-950 text-emerald-300':'bg-amber-950 text-amber-200'}`}>{row.status}</span></td>
       <td className="px-3 py-3 font-bold tabular-nums">{number(row.totalOpens)}</td><td className="px-3 py-3 tabular-nums">{number(row.opens7d)}</td><td className="px-3 py-3 tabular-nums">{number(row.opens24h)}</td>
       <td className="px-3 py-3 tabular-nums">{growth==null?'—':(growth>0?'+':'')+growth.toFixed(1)+'%'}</td>
       <td className="px-3 py-3 text-[#f0d78b]">{row.averageRating.toFixed(2)} / 5</td><td className="px-3 py-3">{number(row.reviewCount)}</td><td className="px-3 py-3">{number(row.commentCount)}</td>
