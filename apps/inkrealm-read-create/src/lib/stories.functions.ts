@@ -1080,11 +1080,11 @@ export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:
  ,zite.libraryAndFollows.findAll({filters:{targetType:'Story',targetId:data.storyId},limit:2000})
  ,zite.chapters.findAll({filters:{storyId:data.storyId},limit:2000})
  ]);
- return {
  const chapterIds=new Set((chapterRowsResult.records??[]).map((chapter:any)=>chapter.id));
  const relevantReviews=(reviewRowsResult.records??[]).filter((review:any)=>review.targetStoryOrChapterId===data.storyId||chapterIds.has(String(review.targetStoryOrChapterId??'')));
  const relevantFollows=followRowsResult.records??[];
  const daily=(dailyResult.rows??[]).map((r:any)=>{const day=String(r.day);const dayReviews=relevantReviews.filter((review:any)=>String(review.createdAt??'').slice(0,10)===day);const dayRatings=dayReviews.filter((review:any)=>review.rating!==null&&review.rating!==undefined&&review.rating!=='');const dayFollows=relevantFollows.filter((follow:any)=>String(follow.createdAt??'').slice(0,10)===day);return{day,opens:Number(r.opens??0),sessions:Number(r.sessions??0),completions:Number(r.completions??0),readSeconds:Number(r.read_seconds??0),reviews:dayRatings.length,comments:dayReviews.length-dayRatings.length,averageRating:dayRatings.length?dayRatings.reduce((sum:number,review:any)=>sum+Number(review.rating??0),0)/dayRatings.length:0,newFollowers:dayFollows.filter((follow:any)=>follow.listCategory==='Following').length,newFavorites:dayFollows.filter((follow:any)=>follow.listCategory==='Favorites').length};});
+ return {
   daily,
   monthlyWords:(monthlyResult.rows??[]).map((r:any)=>({month:String(r.month),chapters:Number(r.chapters??0),words:Number(r.words??0)})),
   referrers:(referrerResult.rows??[]).map((r:any)=>({source:String(r.source??'direct'),medium:String(r.medium??'—'),campaign:String(r.campaign??'—'),opens:Number(r.opens??0)}))
