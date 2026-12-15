@@ -1043,7 +1043,7 @@ export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
  const story=await zite.stories.findOne({id:data.storyId});
  if(!story||!['Approved','Published'].includes(story.storyStatus??''))throw new ZiteError('NOT_FOUND','Approved story not found.');
- const [dailyResult,monthlyResult,referrerResult]=await Promise.all([
+ const [dailyResult,monthlyResult,referrerResult,reviewRowsResult,followRowsResult,chapterRowsResult]=await Promise.all([
   zite.sql({query:`
    WITH calendar AS (
     SELECT generate_series(current_date-(($1::int-1)*interval '1 day'),current_date,interval '1 day')::date AS day
@@ -1055,32 +1055,11 @@ export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:
      COUNT(*) FILTER(WHERE "completed"=true)::int AS completions,
      COALESCE(SUM("readDurationSeconds"),0)::bigint AS read_seconds
     FROM "ChapterReadingSignals" WHERE "storyId"=$2 AND "lastSeenAt">=current_date-(($1::int-1)*interval '1 day') GROUP BY 1
-   ), reviews AS (
-    SELECT date_trunc('day',r."createdAt")::date AS day,
-     COUNT(*) FILTER(WHERE r."rating" IS NOT NULL)::int AS review_count,
-     COUNT(*) FILTER(WHERE r."rating" IS NULL)::int AS comment_count,
-     COALESCE(AVG(r."rating"),0)::numeric AS avg_rating
-    FROM "Reviews and Comments" r
-    LEFT JOIN "Stories" s ON r."targetStoryOrChapterId"=s.id::text
-    LEFT JOIN "Chapters" ch ON r."targetStoryOrChapterId"=ch.id::text
-    WHERE r."moderationStatus"='Visible' AND COALESCE(s.id::text,ch."storyId")=$2
-     AND r."createdAt">=current_date-(($1::int-1)*interval '1 day')
-    GROUP BY 1
-   ), follows AS (
-    SELECT date_trunc('day',"createdAt")::date AS day,
-     COUNT(*) FILTER(WHERE "listCategory"='Following')::int AS followers,
-     COUNT(*) FILTER(WHERE "listCategory"='Favorites')::int AS favorites
-    FROM "Library and Follows" WHERE "targetType"='Story' AND "targetId"=$2
-     AND "createdAt">=current_date-(($1::int-1)*interval '1 day')
-    GROUP BY 1
    )
    SELECT calendar.day::text AS day,COALESCE(opens.opens,0) AS opens,
     COALESCE(signals.sessions,0) AS sessions,COALESCE(signals.completions,0) AS completions,
-    COALESCE(signals.read_seconds,0) AS read_seconds,COALESCE(reviews.review_count,0) AS reviews,
-    COALESCE(reviews.comment_count,0) AS comments,COALESCE(reviews.avg_rating,0) AS avg_rating,
-    COALESCE(follows.followers,0) AS new_followers,COALESCE(follows.favorites,0) AS new_favorites
-   FROM calendar LEFT JOIN opens USING(day) LEFT JOIN signals USING(day)
-   LEFT JOIN reviews USING(day) LEFT JOIN follows USING(day) ORDER BY calendar.day
+    COALESCE(signals.read_seconds,0) AS read_seconds
+   FROM calendar LEFT JOIN opens USING(day) LEFT JOIN signals USING(day) ORDER BY calendar.day
   `,params:[data.days,data.storyId]}),
   zite.sql({query:`
    SELECT to_char(date_trunc('month',"publishedAt"),'YYYY-MM') AS month,
@@ -1097,10 +1076,16 @@ export const getAdminStoryStatisticsTrends=signedInFn({method:'GET',description:
    FROM "ChapterOpenEvents" WHERE "storyId"=$1
    GROUP BY COALESCE(NULLIF("referrerSource",''),'direct'),COALESCE(NULLIF("referrerMedium",''),'—'),COALESCE(NULLIF("referrerCampaign",''),'—')
    ORDER BY COUNT(*) DESC LIMIT 20
-  `,params:[data.storyId]})
+  `,params:[data.storyId]}) ,zite.reviewsAndComments.findAll({filters:{moderationStatus:'Visible'},limit:2000})
+ ,zite.libraryAndFollows.findAll({filters:{targetType:'Story',targetId:data.storyId},limit:2000})
+ ,zite.chapters.findAll({filters:{storyId:data.storyId},limit:2000})
  ]);
  return {
-  daily:(dailyResult.rows??[]).map((r:any)=>({day:String(r.day),opens:Number(r.opens??0),sessions:Number(r.sessions??0),completions:Number(r.completions??0),readSeconds:Number(r.read_seconds??0),reviews:Number(r.reviews??0),comments:Number(r.comments??0),averageRating:Number(r.avg_rating??0),newFollowers:Number(r.new_followers??0),newFavorites:Number(r.new_favorites??0)})),
+ const chapterIds=new Set((chapterRowsResult.records??[]).map((chapter:any)=>chapter.id));
+ const relevantReviews=(reviewRowsResult.records??[]).filter((review:any)=>review.targetStoryOrChapterId===data.storyId||chapterIds.has(String(review.targetStoryOrChapterId??'')));
+ const relevantFollows=followRowsResult.records??[];
+ const daily=(dailyResult.rows??[]).map((r:any)=>{const day=String(r.day);const dayReviews=relevantReviews.filter((review:any)=>String(review.createdAt??'').slice(0,10)===day);const dayRatings=dayReviews.filter((review:any)=>review.rating!==null&&review.rating!==undefined&&review.rating!=='');const dayFollows=relevantFollows.filter((follow:any)=>String(follow.createdAt??'').slice(0,10)===day);return{day,opens:Number(r.opens??0),sessions:Number(r.sessions??0),completions:Number(r.completions??0),readSeconds:Number(r.read_seconds??0),reviews:dayRatings.length,comments:dayReviews.length-dayRatings.length,averageRating:dayRatings.length?dayRatings.reduce((sum:number,review:any)=>sum+Number(review.rating??0),0)/dayRatings.length:0,newFollowers:dayFollows.filter((follow:any)=>follow.listCategory==='Following').length,newFavorites:dayFollows.filter((follow:any)=>follow.listCategory==='Favorites').length};});
+  daily,
   monthlyWords:(monthlyResult.rows??[]).map((r:any)=>({month:String(r.month),chapters:Number(r.chapters??0),words:Number(r.words??0)})),
   referrers:(referrerResult.rows??[]).map((r:any)=>({source:String(r.source??'direct'),medium:String(r.medium??'—'),campaign:String(r.campaign??'—'),opens:Number(r.opens??0)}))
  };
