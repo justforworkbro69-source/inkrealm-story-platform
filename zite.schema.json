@@ -147,6 +147,11 @@
                   "value": "mGji",
                   "label": "Academy",
                   "color": "pink"
+                },
+                {
+                  "value": "viTd",
+                  "label": "Magic",
+                  "color": "lime"
                 }
               ],
               "disableColors": false
