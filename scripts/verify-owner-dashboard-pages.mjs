@@ -25,5 +25,5 @@ has(analytics,/Chapter opens[\s\S]*?Reading sessions[\s\S]*?Completions recorded
 has(analytics,/strokeDasharray[\s\S]*?tracked actions/,'Analytics must render a coloured usage distribution chart');
 has(analytics,/data\.trackingNote/,'Analytics must disclose measurement limits');
 has(functions,/export const getOwnerPlatformAnalytics[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner'\]\)/,'Analytics data must be protected server-side');
-has(functions,/"ChapterOpenEvents"[\s\S]*?"ChapterReadingSignals"[\s\S]*?"ReadingProgress"[\s\S]*?"Library and Follows"[\s\S]*?"Reviews and Comments"/,'Analytics must use real platform activity tables');
+has(functions,/"ChapterOpenEvents"[\s\S]*?"ChapterReadingSignals"[\s\S]*?"ReadingProgress"[\s\S]*?"LibraryAndFollows"[\s\S]*?"ReviewsAndComments"/,'Analytics must use real platform activity tables');
 console.log('Owner/Co-owner dashboard navigation, story placement and analytics checks passed.');
