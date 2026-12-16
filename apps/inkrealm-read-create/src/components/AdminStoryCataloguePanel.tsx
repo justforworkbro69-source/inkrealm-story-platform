@@ -18,7 +18,7 @@ export default function AdminStoryCataloguePanel(){
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
  const [query,setQuery]=useState('');
- const [statusFilter,setStatusFilter]=useState<'All'|'Published'>('Published');
+ const [statusFilter,setStatusFilter]=useState<'All'|'Approved'|'Published'>('All');
  const [busyKey,setBusyKey]=useState('');
  const [selected,setSelected]=useState<StoryRow|null>(null);
  const [chapterStats,setChapterStats]=useState<ChapterStats[]>([]);
@@ -38,8 +38,8 @@ export default function AdminStoryCataloguePanel(){
   const key=row.id+':'+section;setBusyKey(key);setMessage('');
   try{
    const result=await setStoryHomepageRecommendation({data:{storyId:row.id,section,recommended:!recommended}});
-   setRows(current=>current.map(item=>item.id===row.id?{...item,homepageSections:result.homepageSections,homepageRecommendedBy:result.recommendedBy,homepageRecommendedAt:result.recommendedAt}:item));
-   setMessage(recommended?'Removed from '+section+': '+row.storyId:'Recommended in '+section+': '+row.storyId);
+   setRows(current=>current.map(item=>item.id===row.id?{...item,status:result.status,homepageSections:result.homepageSections,homepageRecommendedBy:result.recommendedBy,homepageRecommendedAt:result.recommendedAt}:item));
+   setMessage(recommended?'Removed from '+section+': '+row.storyId:(row.status==='Approved'?'Published and recommended in ':'Recommended in ')+section+': '+row.storyId);
   }catch(e){setMessage(e instanceof Error?e.message:'The homepage recommendation could not be saved.');}
   finally{setBusyKey('');}
  };
@@ -51,16 +51,16 @@ export default function AdminStoryCataloguePanel(){
  };
  return <section className="space-y-4 text-[#e8eaf2]">
   <header className="flex flex-wrap items-end justify-between gap-3">
-   <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#d8bf76]">Editorial control · Story distribution</p><h2 className="mt-1 text-xl font-black text-white">Published story catalogue</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-[#9ca5ba]">Every approved story is published automatically after moderation approval. Select published books here and use Recommend to feature them in reader-facing homepage sections. Recommendations are saved on the existing Stories record.</p></div>
+   <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-[#d8bf76]">Editorial control · Story distribution</p><h2 className="mt-1 text-xl font-black text-white">Approved &amp; published stories</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-[#9ca5ba]">Approved stories publish automatically after moderation. Recommend also publishes any legacy approved story whose first chapter is approved, then adds it to the selected reader-facing section.</p></div>
    <div className="flex items-center gap-2"><span className="rounded-lg border border-[#343847] px-3 py-2 text-xs text-[#c4ccdc]">{number(filtered.length)} stories</span><button type="button" onClick={()=>void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-[#41495c] px-3 py-2 text-xs font-bold hover:bg-[#252b37] disabled:opacity-40"><RefreshCw size={14}/> Refresh</button></div>
   </header>
   <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#292d3a] bg-[#171a21] p-3">
    <label className="relative min-w-[220px] flex-1"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#818ba2]"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search Story ID, title or author" className="w-full rounded-lg border border-[#343847] bg-[#10131a] py-2 pl-9 pr-3 text-sm text-white outline-none focus:border-[#d8bf76]"/></label>
-   <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-lg border border-[#343847] bg-[#10131a] px-3 py-2 text-sm text-white"><option>Published</option></select>
+   <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-lg border border-[#343847] bg-[#10131a] px-3 py-2 text-sm text-white"><option>All</option><option>Approved</option><option>Published</option></select>
   </div>
   {error&&<p role="alert" className="rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">{error}</p>}
   {message&&<p role="status" className="rounded-lg border border-[#4b3d70] bg-[#211b36] p-3 text-sm text-[#e3d9ff]">{message}</p>}
-  {loading?<p role="status" className="p-8 text-center text-sm text-[#aab2c5]">Loading published books with their statistics…</p>:<div className="overflow-x-auto rounded-xl border border-[#343847] bg-[#11141b]">
+  {loading?<p role="status" className="p-8 text-center text-sm text-[#aab2c5]">Loading approved and published books with their statistics…</p>:<div className="overflow-x-auto rounded-xl border border-[#343847] bg-[#11141b]">
    <table className="min-w-[3300px] border-collapse text-left text-[11px]">
     <thead className="sticky top-0 z-10 bg-[#202431] text-[#dce2f0]"><tr>
      <th className="sticky left-0 z-20 min-w-[235px] border-b border-r border-[#3b4253] bg-[#202431] px-3 py-3">Story ID</th>
@@ -108,7 +108,7 @@ export default function AdminStoryCataloguePanel(){
       <td className="px-3 py-3">{number(row.followers)}</td><td className="px-3 py-3">{number(row.newFollowers7d)}</td><td className="px-3 py-3">{number(row.favorites)}</td><td className="px-3 py-3">{number(row.readingLists)}</td><td className="px-3 py-3">{number(row.completedSaves)}</td>
       <td className="px-3 py-3">{number(row.publishedChapters)}</td><td className="px-3 py-3">{number(row.totalWords)}</td><td className="px-3 py-3">{number(row.averageWordsPerChapter)}</td>
       <td className="px-3 py-3">{date(row.lastUpdatedAt)}</td><td className="px-3 py-3">{date(row.nextReleaseAt)}</td>
-      {sections.map(section=>{const active=row.homepageSections.includes(section),disabled=section==='Published Stories'&&row.status!=='Published',key=row.id+':'+section;return <td key={section} className="px-3 py-3"><button type="button" onClick={()=>void recommend(row,section)} disabled={disabled||busyKey===key} aria-pressed={active} title={disabled?'Publish this story first':active?'Click to remove this recommendation':'Recommend this story in '+section} className={`min-w-[112px] rounded-md border px-2 py-2 text-[10px] font-black transition disabled:cursor-not-allowed disabled:opacity-35 ${active?'border-red-400 bg-red-950 text-red-200 hover:bg-red-900':'border-red-600 bg-red-600 text-white hover:bg-red-500'}`}>{busyKey===key?'Saving…':active?'Recommended ✓':'Recommend'}</button></td>;})}
+      {sections.map(section=>{const active=row.status==='Published'&&row.homepageSections.includes(section),disabled=section==='Published Stories'&&row.status!=='Published'&&row.status!=='Approved',key=row.id+':'+section;return <td key={section} className="px-3 py-3"><button type="button" onClick={()=>void recommend(row,section)} disabled={disabled||busyKey===key} aria-pressed={active} title={disabled?'This story is not published':active?'Click to remove this recommendation':row.status==='Approved'?'Publish and recommend this approved story in '+section:'Recommend this story in '+section} className={`min-w-[112px] rounded-md border px-2 py-2 text-[10px] font-black transition disabled:cursor-not-allowed disabled:opacity-35 ${active?'border-red-400 bg-red-950 text-red-200 hover:bg-red-900':'border-red-600 bg-red-600 text-white hover:bg-red-500'}`}>{busyKey===key?'Saving…':active?'Recommended ✓':row.status==='Approved'?'Publish & Recommend':'Recommend'}</button></td>;})}
       <td className="px-3 py-3"><button type="button" onClick={()=>void openDetails(row)} className="inline-flex items-center gap-1 rounded-md border border-[#7860b5] px-3 py-2 font-bold text-[#dfd2ff] hover:bg-[#30234f]"><BarChart3 size={13}/> Details</button><div className="mt-1 text-[9px] text-[#8c94a8]">{engagementPer100.toFixed(1)} actions / 100 views</div></td>
      </tr>;
     })}</tbody>
