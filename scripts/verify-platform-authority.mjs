@@ -5,6 +5,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const stories = read('apps/inkrealm-read-create/src/lib/stories.functions.ts');
 const help = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
 const admin = read('apps/inkrealm-read-create/src/routes/admin.tsx');
+const controlCenter = read('apps/inkrealm-read-create/src/components/AdminControlCenter.tsx');
 const administrator = read('apps/inkrealm-read-create/src/routes/administrator.tsx');
 const operations = read('apps/inkrealm-read-create/src/components/OwnerOperationsPanel.tsx');
 const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.tsx');
@@ -34,24 +35,27 @@ has(stories, /data\.role==='Co-owner'&&actor!=='Owner'/, 'Only Owner may revoke 
 has(stories, /targetRoles\.records\.some\(r=>r\.role==='Owner'\)/, 'No staff member may remove the Owner role');
 
 // Invitation creation, acceptance, resend and revocation are guarded on the server, not just hidden in UI.
-has(stories, /createPlatformInvite[\s\S]*?Only the Owner or Co-owner can invite a new Administrator/, 'Only Owner/Co-owner can create Admin invitations');
+has(stories, /createPlatformInvite[\s\S]*?Only the Owner or Co-owner can invite Administrators, Chief Editors or Supermoderators/, 'Only Owner/Co-owner can create Admin invitations');
 has(stories, /acceptPlatformInvite[\s\S]*?inviteStatus!=='Pending'[\s\S]*?expiresAt[\s\S]*?Sign in using the email address this invitation was sent to[\s\S]*?requirePlatformRole\(invite\.invitedByUserId\?\?''\s*,\s*\['Owner','Co-owner'\]\)/, 'Invite acceptance must validate single use, expiry, email and inviter authority');
 has(stories, /resendPlatformInvite[\s\S]*?Only the Owner or Co-owner can resend an Administrator invitation/, 'Admin invitations cannot be resent by an Admin');
 has(stories, /revokePlatformInvite[\s\S]*?Only the inviter, Owner or Co-owner can revoke this invitation/, 'Invitation revocation must enforce inviter or leadership authority');
 has(stories, /listMyPlatformInvites[\s\S]*?\['Owner','Co-owner'\]/, 'Owner and Co-owner must be able to view the platform-wide invitation queue');
 
 // The Co-owner receives the shared dashboard and policy features; ownership transfer stays Owner-only.
-has(admin, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Owner Control Center must authorize both Owner and Co-owner');
-has(staffLinks, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Staff navigation must expose the shared dashboard to Co-owner');
-has(admin, /\.\.\.\(roles\.includes\('Owner'\)\?\[\{label:'Ownership transfer'\}\]:\[\]\)/, 'Ownership transfer navigation must remain Owner-only');
-has(admin, /activeSection==='Ownership transfer'&&roles\.includes\('Owner'\)&&<OwnerTransferPanel\/>/, 'Ownership transfer page must be inaccessible to Co-owner');
-has(admin, /activeSection==='Policy management'&&<PolicyManagementPanel\/>/, 'Co-owner must receive policy management as a dedicated page');
+has(admin, /roles\.some\(r\s*=>\s*\['Owner',\s*'Co-owner'\]\.includes\(r\)\)/, 'Owner Control Center must authorize both Owner and Co-owner');
+has(staffLinks, /roles\.some\(r\s*=>\s*\['Owner',\s*'Co-owner'\]\.includes\(r\)\)/, 'Staff navigation must expose the shared dashboard to Co-owner');
+has(controlCenter, /\{ label: 'Ownership transfer', page: 'Ownership transfer', group: 'SECURITY', ownerOnly: true/, 'Ownership transfer navigation must remain Owner-only');
+has(controlCenter, /activeSection === 'Ownership transfer' && roles\.includes\('Owner'\) && \(/, 'Ownership transfer page must be inaccessible to Co-owner');
+has(admin, /ADMIN_NAVIGATION\.filter\(item => !item\.ownerOnly \|\| roles\.includes\('Owner'\)\)/, 'Ownership transfer navigation must be filtered to the Owner only');
+has(controlCenter, /\{activeSection === 'Policy management' && <PolicyManagementPanel \/>\}/, 'Co-owner must receive policy management as a dedicated page');
+has(help, /const roles = effectiveRoles\(records as any\[\]\)/, 'Server staff-role resolver must resolve delegated staff roles');
 has(help, /const role = \['Owner', 'Co-owner', 'Admin', 'Moderator'\]/, 'Server staff-role resolver must recognize Co-owner');
 has(help, /role !== 'Owner' && role !== 'Co-owner'/, 'Co-owner must receive Owner-equivalent protected policy authority');
 has(policy, /roles\.some\(r=>\['Owner','Co-owner'\]\.includes\(r\)\)/, 'Policy controls must be enabled for Co-owner');
 
-has(admin, /activeSection==='Story placement'&&<AdminStoryCataloguePanel\/>/, 'Owner and Co-owner must have Story placement in the shared dashboard');
-has(administrator, /adminArea==='story-placement'\?<AdminStoryCataloguePanel\/>/, 'Administrator portal must expose Story placement separately');
+has(controlCenter, /contentTab === 'Story placement' && <AdminStoryCataloguePanel \/>/, 'Owner and Co-owner must have Story placement in the shared dashboard');
+has(controlCenter, /contentTab === 'Story placement' && <AdminStoryCataloguePanel \/>/, 'Story placement stays reachable for platform administrators through Content Management');
+has(administrator, /dashboard="secondary-admin"/, 'Administrator portal must resolve to the Secondary Admin dashboard');
 has(stories, /listAdminStoryCatalogue[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)/, 'Story catalogue must be protected for Owner, Co-owner and Admin');
 has(stories, /setStoryHomepageRecommendation[\s\S]*?requirePlatformRole\(context\.user\.id,\['Owner','Co-owner','Admin'\]\)/, 'Homepage recommendations must be protected server-side');
 

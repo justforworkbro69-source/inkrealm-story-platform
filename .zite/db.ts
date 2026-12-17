@@ -240,6 +240,8 @@ export type ReaderProfilesRecordType = {
   /** "Last Active At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   lastActiveAt?: string;
   privacySettings?: string;
+  /** "Reading Daily Goal (minutes)". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  readingDailyGoalMinutes?: number;
 };
 
 /** What you may write when creating or updating a record in the "Reader Profiles" table. */
@@ -255,6 +257,7 @@ export type ReaderProfilesRecordInput = {
   coverImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
   lastActiveAt: string | Date | null;
   privacySettings: string | null;
+  readingDailyGoalMinutes: string | number | null;
 };
 
 /** A record in the "Reading Progress" table, as it is read back. */
@@ -380,21 +383,33 @@ export type PlatformRolesRecordType = {
   id: string;
   /** Primary field. "User ID" */
   userId?: string;
-  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | string;
+  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | "Secondary Admin" | "Chief Editor" | "Supermoderator" | string;
   scope?: string;
   active?: boolean;
   grantedByUserId?: string;
   grantNotes?: string;
+  staffDesignation?: string;
+  permissions?: string;
+  department?: string;
+  assignedGuildIds?: string;
+  contentCategories?: string;
+  staffStatus?: string;
 };
 
 /** What you may write when creating or updating a record in the "Platform Roles" table. */
 export type PlatformRolesRecordInput = {
   userId: string | null;
-  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | string | null;
+  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | "Secondary Admin" | "Chief Editor" | "Supermoderator" | string | null;
   scope: string | null;
   active: string | boolean | null;
   grantedByUserId: string | null;
   grantNotes: string | null;
+  staffDesignation: string | null;
+  permissions: string | null;
+  department: string | null;
+  assignedGuildIds: string | null;
+  contentCategories: string | null;
+  staffStatus: string | null;
 };
 
 /** A record in the "Platform Invitations" table, as it is read back. */
@@ -1641,6 +1656,72 @@ export type InkDropsTransactionsRecordInput = {
   idempotencyKey: string | null;
 };
 
+/** A record in the "Staff Tasks" table, as it is read back. */
+export type StaffTasksRecordType = {
+  id: string;
+  /** Primary field. "Task Title" */
+  taskTitle?: string;
+  taskType?: "Editorial" | "Moderation" | "Administrative" | string;
+  assignedToUserId?: string;
+  assignedByUserId?: string;
+  taskPriority?: "Low" | "Normal" | "High" | "Urgent" | string;
+  /** "Deadline". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  deadline?: string;
+  staffTaskStatus?: "New" | "Assigned" | "In Progress" | "Awaiting Review" | "Escalated" | "Completed" | "Cancelled" | string;
+  /** "Progress Percent". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  progressPercent?: number;
+  taskDetails?: string;
+  internalNotes?: string;
+  relatedCaseId?: string;
+  relatedStoryId?: string;
+  relatedGuildId?: string;
+  /** "Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  updatedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Staff Tasks" table. */
+export type StaffTasksRecordInput = {
+  taskTitle: string | null;
+  taskType: "Editorial" | "Moderation" | "Administrative" | string | null;
+  assignedToUserId: string | null;
+  assignedByUserId: string | null;
+  taskPriority: "Low" | "Normal" | "High" | "Urgent" | string | null;
+  deadline: string | Date | null;
+  staffTaskStatus: "New" | "Assigned" | "In Progress" | "Awaiting Review" | "Escalated" | "Completed" | "Cancelled" | string | null;
+  progressPercent: string | number | null;
+  taskDetails: string | null;
+  internalNotes: string | null;
+  relatedCaseId: string | null;
+  relatedStoryId: string | null;
+  relatedGuildId: string | null;
+  updatedAt: string | Date | null;
+};
+
+/** A record in the "Platform Settings" table, as it is read back. */
+export type PlatformSettingsRecordType = {
+  id: string;
+  /** Primary field. "Setting Key" */
+  settingKey?: string;
+  settingValue?: string;
+  settingCategory?: "General" | "Reading" | "Genre Catalogue" | "Homepage" | "Recommendation Sections" | "Appearance" | "Notifications" | "Security" | string;
+  settingLabel?: string;
+  settingDescription?: string;
+  updatedByUserId?: string;
+  /** "Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  updatedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Settings" table. */
+export type PlatformSettingsRecordInput = {
+  settingKey: string | null;
+  settingValue: string | null;
+  settingCategory: "General" | "Reading" | "Genre Catalogue" | "Homepage" | "Recommendation Sections" | "Appearance" | "Notifications" | "Security" | string | null;
+  settingLabel: string | null;
+  settingDescription: string | null;
+  updatedByUserId: string | null;
+  updatedAt: string | Date | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1704,6 +1785,8 @@ export const zite = {
   guildPostReactions: createTableClient<GuildPostReactionsRecordType, GuildPostReactionsRecordInput>('GuildPostReactions'), // "Guild Post Reactions"
   genreCatalogue: createTableClient<GenreCatalogueRecordType, GenreCatalogueRecordInput>('GenreCatalogue'), // "Genre Catalogue"
   inkDropsTransactions: createTableClient<InkDropsTransactionsRecordType, InkDropsTransactionsRecordInput>('InkDropsTransactions'), // "InkDrops Transactions"
+  staffTasks: createTableClient<StaffTasksRecordType, StaffTasksRecordInput>('StaffTasks'), // "Staff Tasks"
+  platformSettings: createTableClient<PlatformSettingsRecordType, PlatformSettingsRecordInput>('PlatformSettings'), // "Platform Settings"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

@@ -11,8 +11,9 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import { createTableClient } from 'zitejs/runtime';
+import { effectiveRoles, resolveStaffStatus } from '@project/components/platform/permissions';
 
-export type Capability = 'guilds' | 'guildMembers' | 'guildModerators' | 'guildPostReactions' | 'genreCatalogue' | 'inkDropsTransactions';
+export type Capability = 'guilds' | 'guildMembers' | 'guildModerators' | 'guildPostReactions' | 'genreCatalogue' | 'inkDropsTransactions' | 'staffTasks' | 'platformSettings';
 
 const TABLE_CLASS: Record<Capability, string> = {
   guilds: 'Guilds',
@@ -21,6 +22,8 @@ const TABLE_CLASS: Record<Capability, string> = {
   guildPostReactions: 'GuildPostReactions',
   genreCatalogue: 'GenreCatalogue',
   inkDropsTransactions: 'InkDropsTransactions',
+  staffTasks: 'StaffTasks',
+  platformSettings: 'PlatformSettings',
 };
 
 const clients: Partial<Record<Capability, any>> = {};
@@ -139,14 +142,31 @@ export async function listAuthUsers(limit = 2000): Promise<any[]> {
   }
 }
 
+/**
+ * Active roles for an account. Role rows stored under an existing select
+ * option with a delegated `staffDesignation`/`[staff:…]` note resolve to their
+ * exact staff role, and suspended staff rows contribute no authority.
+ */
 export async function listActiveRoles(userId: string): Promise<string[]> {
   try {
     const rows = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 50 });
-    return rows.records.map(r => String(r.role ?? '')).filter(Boolean);
+    return effectiveRoles(rows.records as any[]);
   } catch {
     return [];
   }
 }
+
+/** Active roles WITHOUT staff suspension filtering, for staff-management views. */
+export async function listActiveRoleRows(userId: string): Promise<any[]> {
+  try {
+    const rows = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 50 });
+    return rows.records as any[];
+  } catch {
+    return [];
+  }
+}
+
+export { resolveStaffStatus };
 
 export async function isStaff(userId: string): Promise<boolean> {
   const roles = await listActiveRoles(userId);
@@ -171,17 +191,26 @@ export function parseJson<T>(raw: unknown, fallback: T): T {
   }
 }
 
-export type PlatformRoleName = 'Owner' | 'Co-owner' | 'Admin' | 'Moderator' | 'Editor' | 'Author' | 'Reader';
+export type PlatformRoleName = 'Owner' | 'Co-owner' | 'Secondary Admin' | 'Chief Editor' | 'Supermoderator' | 'Admin' | 'Moderator' | 'Editor' | 'Author' | 'Reader';
 
 /** Server-side role gate. Returns the highest role held; throws FORBIDDEN otherwise. */
 export async function requirePlatformRole(userId: string, allowed: string[]): Promise<string> {
   const roles = await listActiveRoles(userId);
-  if (!roles.some(role => allowed.includes(role))) {
+  const familyAllowed: Record<string, string[]> = {
+    Admin: ['Admin', 'Secondary Admin'],
+    Editor: ['Editor', 'Chief Editor'],
+    Moderator: ['Moderator', 'Supermoderator'],
+  };
+  const satisfied = roles.some(role => allowed.includes(role) || (familyAllowed[role] ?? []).some(member => allowed.includes(member)) || Object.entries(familyAllowed).some(([base, family]) => family.includes(role) && allowed.includes(base)));
+  if (!satisfied) {
     throw new ZiteError('FORBIDDEN', 'You do not have permission to perform this action.');
   }
   if (roles.includes('Owner')) return 'Owner';
   if (roles.includes('Co-owner')) return 'Co-owner';
+  if (roles.includes('Secondary Admin')) return 'Admin';
   if (roles.includes('Admin')) return 'Admin';
+  if (roles.includes('Chief Editor')) return 'Chief Editor';
+  if (roles.includes('Supermoderator')) return 'Supermoderator';
   if (roles.includes('Moderator')) return 'Moderator';
   if (roles.includes('Editor')) return 'Editor';
   return roles[0] ?? 'Reader';

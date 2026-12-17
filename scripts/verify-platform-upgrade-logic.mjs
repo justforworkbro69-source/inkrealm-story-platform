@@ -23,6 +23,7 @@ const modules = [
   'packages/components/platform/guilds.ts',
   'packages/components/genres/catalogue.ts',
   'packages/components/platform/genre-catalogue.ts',
+  'packages/components/platform/permissions.ts',
 ];
 
 let failures = 0;
@@ -172,6 +173,76 @@ try {
   check('primary genre empty for empty list', cat.resolvePrimaryGenre([], null) === '');
   const parent = cat.parentGenreKeyOf('fantasy');
   check('parentGenreKeyOf returns a string or null', parent === null || typeof parent === 'string');
+  // ---- Staff authority / permissions engine -------------------------------
+  const perms = await load('packages/components/platform/permissions.ts');
+  check('every role family has at least one permission', perms.ROLE_FAMILIES.every(family => family.length > 0));
+  check('Owner receives every permission', perms.ROLE_PERMISSIONS.Owner.length === perms.ALL_PERMISSIONS.length);
+  check('Co-owner receives every permission', perms.ROLE_PERMISSIONS['Co-owner'].length === perms.ALL_PERMISSIONS.length);
+  check('Editor cannot approve submissions outright', perms.hasPermission(perms.ROLE_PERMISSIONS.Editor, 'editorial.approve_submission') === false);
+  check('Editor can recommend approval', perms.hasPermission(perms.ROLE_PERMISSIONS.Editor, 'editorial.recommend_approval') === true);
+  check('Moderator cannot view staff management permission', perms.hasPermission(perms.ROLE_PERMISSIONS.Moderator, 'platform.manage_staff') === false);
+  check('Secondary Admin inherits Admin capabilities', perms.canonicalRole('Admin') === 'Secondary Admin');
+  check('unknown canonical role is blank', perms.canonicalRole('Guildmaster') === '');
+  check('role hierarchy order holds', perms.roleRank('Owner') < perms.roleRank('Co-owner') && perms.roleRank('Co-owner') < perms.roleRank('Secondary Admin') && perms.roleRank('Chief Editor') < perms.roleRank('Editor'));
+  check('every assignable role has a dashboard', perms.APPOINTABLE_ROLES.every(role => Boolean(perms.ROLE_DASHBOARDS[role])));
+  check('dashboards resolve to distinct paths', new Set(Object.values(perms.DASHBOARD_PATHS)).size === Object.values(perms.DASHBOARD_PATHS).length);
+  check('dashboardForRoles prefers the highest role', perms.dashboardForRoles(['Editor', 'Chief Editor']) === 'chief-editor');
+  check('leadership is limited to Owner/Co-owner', perms.isLeadership(['Co-owner']) === true && perms.isLeadership(['Secondary Admin']) === false);
+  check('staff tokens round-trip', (() => {
+    const note = perms.composeGrantNotes('Promoted by owner', { designation: 'Chief Editor', permissions: ['editorial.assign_editors', 'staff.tasks'], status: 'Active' });
+    const parsed = perms.parseStaffTokens(note);
+    return parsed.designation === 'Chief Editor' && parsed.status === 'Active' && parsed.permissions.includes('editorial.assign_editors') && parsed.human === 'Promoted by owner';
+  })());
+  check('suspended staff tokens parse', perms.parseStaffTokens('[staff:Editor] [status:Suspended]').status === 'Suspended');
+  check('permission list parsing drops invalid entries', perms.parsePermissionList('staff.tasks, not.a.perm').join(',') === 'staff.tasks');
+  check('permission list parsing accepts arrays', perms.parsePermissionList(['staff.tasks']).length === 1);
+  const editorRow = { role: 'Editor', active: true, staffDesignation: 'Editor', grantNotes: '' };
+  const chiefRow = { role: 'Editor', active: true, staffDesignation: 'Chief Editor', grantNotes: '' };
+  check('effectiveRole reflects designation over base option', perms.effectiveRole(chiefRow) === 'Chief Editor');
+  check('effectiveRole keeps base when no designation', perms.effectiveRole(editorRow) === 'Editor');
+  check('effectiveRole rejects mismatched designation', perms.effectiveRole({ role: 'Moderator', active: true, staffDesignation: 'Chief Editor', grantNotes: '' }) === 'Moderator');
+  check('suspended rows resolve to suspended status', perms.resolveStaffStatus({ active: true, staffStatus: 'Suspended' }) === 'Suspended');
+  check('inactive rows resolve to removed status', perms.resolveStaffStatus({ active: false }) === 'Removed');
+  const suspendedRows = perms.effectiveRoles([{ role: 'Editor', active: true, staffDesignation: 'Editor', staffStatus: 'Suspended', grantNotes: '' }]);
+  check('suspended staff contribute no roles', suspendedRows.length === 0);
+  const resolvedPerms = perms.resolvePermissions([{ role: 'Chief Editor', active: true, grantNotes: '' }]);
+  check('resolvePermissions includes role defaults', resolvedPerms.includes('editorial.assign_editors'));
+  const overridePerms = perms.resolvePermissions([{ role: 'Moderator', active: true, permissions: 'analytics.platform' }]);
+  check('explicit permissions extend role defaults', overridePerms.includes('analytics.platform') && overridePerms.includes('moderation.view_reports'));
+  const tokenPerms = perms.resolvePermissions([{ role: 'Moderator', active: true, grantNotes: '[perms:analytics.platform] pre-sync override' }]);
+  check('pre-sync grant-note tokens extend role defaults', tokenPerms.includes('analytics.platform'));
+  check('sensitive permissions are declared', perms.SENSITIVE_PERMISSIONS.includes('platform.manage_staff'));
+  const appointOk = perms.checkRoleAssignment({ actorRoles: ['Owner'], actorPermissions: perms.ROLE_PERMISSIONS.Owner, targetRoles: ['Reader'], nextRole: 'Chief Editor' });
+  check('owner can appoint a Chief Editor', appointOk.ok === true);
+  const appointSelfRank = perms.checkRoleAssignment({ actorRoles: ['Secondary Admin'], actorPermissions: perms.ROLE_PERMISSIONS['Secondary Admin'], targetRoles: ['Reader'], nextRole: 'Chief Editor' });
+  check('secondary admin cannot appoint peer leadership', appointSelfRank.ok === false);
+  const appointLower = perms.checkRoleAssignment({ actorRoles: ['Chief Editor'], actorPermissions: ['platform.manage_staff'], targetRoles: ['Reader'], nextRole: 'Editor' });
+  check('delegated staff manager can appoint lower-ranked roles', appointLower.ok === true);
+  const appointHigher = perms.checkRoleAssignment({ actorRoles: ['Chief Editor'], actorPermissions: ['platform.manage_staff'], targetRoles: ['Reader'], nextRole: 'Chief Editor' });
+  check('delegated staff manager cannot appoint at own rank or above', appointHigher.ok === false);
+  const protectOwner = perms.checkRoleAssignment({ actorRoles: ['Owner'], actorPermissions: perms.ROLE_PERMISSIONS.Owner, targetRoles: ['Owner'], removing: true });
+  check('the Owner role is protected from staff management', protectOwner.ok === false);
+  const appointOwner = perms.checkRoleAssignment({ actorRoles: ['Co-owner'], actorPermissions: perms.ROLE_PERMISSIONS['Co-owner'], targetRoles: ['Reader'], nextRole: 'Owner' });
+  check('Co-owner cannot mint an Owner', appointOwner.ok === false);
+  const appointPeer = perms.checkRoleAssignment({ actorRoles: ['Co-owner'], actorPermissions: perms.ROLE_PERMISSIONS['Co-owner'], targetRoles: ['Reader'], nextRole: 'Co-owner' });
+  check('Co-owner cannot appoint another Co-owner', appointPeer.ok === false);
+  check('only owner-co-owner can grant sensitive permissions', perms.checkExtraPermissions(['Secondary Admin'], ['platform.manage_staff']).ok === false && perms.checkExtraPermissions(['Owner'], ['platform.manage_staff']).ok === true);
+  check('task status flow allows New -> Assigned', perms.canTransitionTaskStatus('New', 'Assigned') === true);
+  check('task status flow blocks Completed -> New', perms.canTransitionTaskStatus('Completed', 'New') === false);
+  check('overdue flag detects past deadlines', perms.isTaskOverdue({ deadline: '2020-01-01T00:00:00Z', staffTaskStatus: 'In Progress' }, Date.parse('2026-01-01T00:00:00Z')) === true);
+  check('completed tasks are never overdue', perms.isTaskOverdue({ deadline: '2020-01-01T00:00:00Z', staffTaskStatus: 'Completed' }, Date.parse('2026-01-01T00:00:00Z')) === false);
+  const sorted = perms.sortStaffTasks([
+    { id: 'a', deadline: '2030-01-01T00:00:00Z', staffTaskStatus: 'In Progress', taskPriority: 'Low', createdAt: '2025-01-01' },
+    { id: 'b', deadline: '2020-01-01T00:00:00Z', staffTaskStatus: 'In Progress', taskPriority: 'High', createdAt: '2025-01-02' },
+    { id: 'c', deadline: '2030-01-01T00:00:00Z', staffTaskStatus: 'In Progress', taskPriority: 'High', createdAt: '2024-01-01' },
+  ], Date.parse('2026-01-01T00:00:00Z'));
+  check('task sort surfaces overdue tasks first, then priority', sorted[0].id === 'b' && sorted[1].id === 'c' && sorted[sorted.length - 1].id === 'a');
+  check('permission matrix covers every role', perms.permissionMatrix().length >= 7);
+  check('permission labels resolve', perms.permissionLabel('staff.tasks').length > 0);
+  const audit = perms.buildStaffAuditRecord({ actorUserId: 'u1', actorRole: 'Owner', action: 'Role changed', targetUserId: 'u2', targetRole: 'Editor', summary: 'Promoted', detail: 'Reason: strong work', at: '2026-01-01T00:00:00Z' });
+  check('staff audit record marks targetType Staff Authority', audit.targetType === 'Staff Authority' && audit.caseType === 'Security');
+  check('roleSatisfies matches family aliases', perms.roleSatisfies(['Secondary Admin'], ['Admin']) === true);
+
   const pc = await load('packages/components/platform/genre-catalogue.ts');
   check('platform genre-catalogue re-exports filter forms', typeof pc.genreFilterForms === 'function');
 

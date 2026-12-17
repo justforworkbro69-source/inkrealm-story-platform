@@ -7,6 +7,7 @@ import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 import { Email } from 'zitejs/email';
 import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms } from '@project/components/platform/genre-catalogue';
+import { effectiveRoles, composeGrantNotes } from '@project/components/platform/permissions';
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
 const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
@@ -59,6 +60,7 @@ export const listPublishedStories = publicFn({
   for(const chapter of scheduledChapters){const storyId=chapter.storyId??'',stamp=chapter.scheduledPublishAt??'';if(storyId&&stamp&&new Date(stamp).getTime()>Date.now()&&!nextReleaseByStory.has(storyId))nextReleaseByStory.set(storyId,stamp);}
   return records.map((story) => ({
     id: story.id,
+    storyId: story.storyId ?? '',
     homepageSections:story.homepageSections??[],
     title: story.storyTitle ?? 'Untitled story',
     authorId:story.ownerUserId??'',
@@ -146,7 +148,7 @@ export const searchPublishedStories = publicFn({
     zite.sql({ query: 'SELECT COUNT(*) AS total FROM "Stories" s WHERE ' + where, params }),
     zite.sql({
       query: `
-        SELECT s.id, s."storyTitle" AS title, s."ownerUserId" AS "authorId",
+        SELECT s.id, COALESCE(s."storyId",'') AS "storyId", s."storyTitle" AS title, s."ownerUserId" AS "authorId",
           s.created_at AS "createdAt", COALESCE(s."author",'INKREALM Author') AS author,
           COALESCE(s."synopsis",'') AS synopsis, COALESCE(s."genres",'[]'::jsonb) AS genres,
           COALESCE(s."tags",'[]'::jsonb) AS tags, COALESCE(s."rating",0) AS rating,
@@ -181,6 +183,7 @@ export const searchPublishedStories = publicFn({
   const total = Number(countResult.rows[0]?.total ?? 0);
   const stories = pageResult.rows.map((row: any) => ({
     id: String(row.id),
+    storyId: String(row.storyId ?? ''),
     homepageSections: Array.isArray(row.homepageSections) ? row.homepageSections : [],
     title: String(row.title ?? 'Untitled story'),
     authorId: String(row.authorId ?? ''),
@@ -269,6 +272,7 @@ export const getPublishedStoryPage = publicFn({
   const series = story.seriesId ? await zite.authorSeries.findOne({ id: story.seriesId }) : undefined;
   return {
     id: story.id,
+    storyId: story.storyId ?? '',
     authorId: story.ownerUserId ?? '',
     title: story.storyTitle ?? 'Untitled story',
     author: story.author ?? 'INKREALM Author',
@@ -782,9 +786,13 @@ async function notifyStoryFollowers(story:any,title:string,message:string,kind:'
 
 async function requirePlatformRole(userId:string,allowed:string[]) {
  const {records}=await zite.platformRoles.findAll({filters:{userId,active:true},limit:50});
- const roles=records.map(r=>r.role??'');
- if(!roles.some(role=>allowed.includes(role)))throw new ZiteError('FORBIDDEN','You do not have permission to perform this moderation action');
- return roles.includes('Owner')?'Owner':roles.includes('Co-owner')?'Co-owner':roles.includes('Admin')?'Admin':roles.includes('Moderator')?'Moderator':'Editor';
+ // Delegated staff roles resolve through the shared engine (designations,
+ // family equivalence and staff suspension) so role gates stay consistent.
+ const roles=effectiveRoles(records as any[]);
+ const familyAllowed:Record<string,string[]>={Admin:['Admin','Secondary Admin'],Editor:['Editor','Chief Editor'],Moderator:['Moderator','Supermoderator']};
+ const ok=roles.some(role=>allowed.includes(role)||(familyAllowed[role]??[]).some(m=>allowed.includes(m))||Object.entries(familyAllowed).some(([base,fam])=>fam.includes(role)&&allowed.includes(base)));
+ if(!ok)throw new ZiteError('FORBIDDEN','You do not have permission to perform this moderation action');
+ return roles.includes('Owner')?'Owner':roles.includes('Co-owner')?'Co-owner':(roles.includes('Secondary Admin')||roles.includes('Admin'))?'Admin':(roles.includes('Supermoderator')||roles.includes('Moderator'))?'Moderator':'Editor';
 }
 
 async function requireAccountNotRestricted(userId:string){
@@ -845,7 +853,8 @@ export const getMyPlatformRole = signedInFn({
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
  const {records}=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});
- const roles=records.map(r=>r.role??'Reader');
+ // Resolve delegated staff roles (designation tokens) and drop suspended staff authority.
+ const roles=effectiveRoles(records as any[]);
  const owned=(await zite.stories.findAll({filters:{ownerUserId:context.user.id},limit:1})).records;
  if(owned.length&&!roles.includes('Author'))roles.push('Author');
  if(!roles.length)roles.push('Reader');
@@ -1517,13 +1526,18 @@ export const createPlatformInvite = signedInFn({
   description: 'Creates a secure INKREALM invitation and emails its single-use link',
 }).validator(z.object({
   email: z.string().trim().email().max(254),
-  role: z.enum(['Reader','Author','Moderator','Editor','Admin']).default('Reader'),
+  role: z.enum(['Reader','Author','Moderator','Editor','Admin','Secondary Admin','Chief Editor','Supermoderator']).default('Reader'),
   purpose: z.enum(['Join INKREALM','Collaborate on a story','Try INKREALM']).default('Join INKREALM'),
 }))
 .handler(async ({data,context}) => {
  await requireAccountNotRestricted(context.user.id);
-  if(['Admin','Moderator','Editor'].includes(data.role)){
-   const inviter=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']); if(inviter==='Admin'&&data.role==='Admin')throw new ZiteError('FORBIDDEN','Only the Owner or Co-owner can invite a new Administrator');
+  // Delegated staff roles are stored under their compatible base option, with the exact designation kept in the audit trail.
+  const DESIGNATION_TO_BASE:Record<string,string>={ 'Secondary Admin':'Admin','Chief Editor':'Editor','Supermoderator':'Moderator' };
+  const designation=DESIGNATION_TO_BASE[data.role]?data.role:'';
+  const storedRole=DESIGNATION_TO_BASE[data.role]??data.role;
+  if(['Admin','Moderator','Editor'].includes(storedRole)){
+   const inviter=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
+   if(inviter==='Admin'&&(storedRole==='Admin'||designation))throw new ZiteError('FORBIDDEN','Only the Owner or Co-owner can invite Administrators, Chief Editors or Supermoderators');
   }
   const email = data.email.trim().toLowerCase();
   const {records:pending} = await platformInvitations.findAll({filters:{invitedByUserId:context.user.id,inviteStatus:'Pending'},limit:100});
@@ -1535,7 +1549,7 @@ export const createPlatformInvite = signedInFn({
   const token=crypto.randomUUID()+'.'+crypto.randomUUID();
   const expiresAt=new Date(now+7*24*60*60*1000).toISOString();
   const created=await platformInvitations.create({record:{
-    inviteEmail:email,inviteTokenHash:await hashInviteToken(token),inviteRole:data.role,
+    inviteEmail:email,inviteTokenHash:await hashInviteToken(token),inviteRole:storedRole as any,
     inviteStatus:'Pending',invitedByUserId:context.user.id,expiresAt,acceptedUserId:null,inviteSentAt:null,
   }});
   const inviteUrl=process.env.ZITE_APP_URL+'/?invite='+encodeURIComponent(token);
@@ -1550,7 +1564,7 @@ export const createPlatformInvite = signedInFn({
   }catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
   if(emailSent)await platformInvitations.update({id:created.id,record:{inviteSentAt:new Date().toISOString()}});
   const matched=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});const invitedAccount=matched.records.find(u=>(u.email??'').toLowerCase()===email);if(invitedAccount){await platformNotifications.create({record:{notificationTitle:'You have an INKREALM invitation',notificationMessage:(context.user.name||'An INKREALM member')+' invited you to '+data.purpose.toLowerCase()+' as '+data.role+'. Check your email or open the invitation page to accept.',recipientUserId:invitedAccount.id,notificationType:'Invite',targetUrl:process.env.ZITE_APP_URL+'/?invite='+encodeURIComponent(token),read:false}});}
-  await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:created.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation created for '+email,decisionNotes:'Purpose '+data.purpose+'; role '+data.role+'; email sent '+emailSent,reviewedBy:context.user.id}});
+  await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:created.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation created for '+email,decisionNotes:'Purpose '+data.purpose+'; role '+storedRole+'; email sent '+emailSent+(designation?'; Designation: '+designation:''),reviewedBy:context.user.id}});
   return {created:true,emailSent,warnings,inviteUrl,expiresAt,role:data.role};
 });
 
@@ -1601,7 +1615,8 @@ export const resendPlatformInvite = signedInFn({
  let emailSent=false;let warnings:string[]=[];
  try{const result=await Email.send({to:invite.inviteEmail,subject:'Your INKREALM invitation has been resent',lang:'en',html:'<h1>Your INKREALM invitation</h1><p>Your invitation has a new secure link and expires in seven days.</p><a class="button" href="'+escapeInviteHtml(inviteUrl)+'">Accept your INKREALM invitation</a>'});emailSent=result.success;warnings=result.warnings??[];}catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
  if(emailSent)await platformInvitations.update({id:invite.id,record:{inviteSentAt:new Date().toISOString()}});
- await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation resent to '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Role '+invitedRole+'; email sent '+emailSent+'; expiry '+expiresAt,reviewedBy:context.user.id}});
+ const priorDesignation=/Designation: ([^;]+)/.exec((await zite.moderationAndAudit.findAll({filters:{targetType:'Platform Invitation',targetId:invite.id},limit:5}).catch(()=>({records:[] as any[]}))).records.map((row:any)=>String(row.decisionNotes??'')).join(' '))?.[1]?.trim();
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation resent to '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Role '+invitedRole+'; email sent '+emailSent+'; expiry '+expiresAt+(priorDesignation?'; Designation: '+priorDesignation:''),reviewedBy:context.user.id}});
  return {resent:true,emailSent,warnings,inviteUrl,expiresAt};
 });
 
@@ -1623,9 +1638,14 @@ export const acceptPlatformInvite = signedInFn({
     throw new ZiteError('FORBIDDEN','Sign in using the email address this invitation was sent to');
   const {records:roles}=await zite.platformRoles.findAll({filters:{userId:context.user.id,scope:'Platform',active:true},limit:20});
   if(!roles.some(r=>r.role===invite.inviteRole)){
-    const invitedRole=['Admin','Moderator','Editor','Author','Reader'].includes(invite.inviteRole??'')?invite.inviteRole:'Reader';
-    if(invitedRole==='Admin')await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner']); else if(['Moderator','Editor'].includes(invitedRole??''))await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner','Admin']);
-    await zite.platformRoles.create({record:{userId:context.user.id,role:invitedRole,scope:'Platform',active:true,grantedByUserId:invite.invitedByUserId,grantNotes:'Accepted verified single-use platform invitation.'}});
+    const baseInvitedRole=['Admin','Moderator','Editor','Author','Reader'].includes(invite.inviteRole??'')?invite.inviteRole:'Reader';
+    if(baseInvitedRole==='Admin')await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner']); else if(['Moderator','Editor'].includes(baseInvitedRole??''))await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner','Admin']);
+    // Delegated staff roles are invited under their base option; recover the exact designation from the invitation audit trail.
+    const inviteAudit=await zite.moderationAndAudit.findAll({filters:{targetType:'Platform Invitation',targetId:invite.id},limit:5}).catch(()=>({records:[] as any[]}));
+    const designated=/Designation: ([^;]+)/.exec(inviteAudit.records.map((row:any)=>String(row.decisionNotes??'')).join(' '))?.[1]?.trim();
+    const exactRole=designated&&['Secondary Admin','Chief Editor','Supermoderator'].includes(designated)?designated:baseInvitedRole;
+    const {composeGrantNotes}=await import('@project/components/platform/permissions');
+    await zite.platformRoles.create({record:{userId:context.user.id,role:baseInvitedRole,scope:'Platform',active:true,grantedByUserId:invite.invitedByUserId,grantNotes:composeGrantNotes('Accepted verified single-use platform invitation.',{designation:exactRole==='Admin'?'Secondary Admin':exactRole,status:'Active'})}});
   }
   await platformInvitations.update({id:invite.id,record:{inviteStatus:'Accepted',acceptedUserId:context.user.id}});
   await platformNotifications.create({record:{notificationTitle:'Invitation accepted',notificationMessage:(context.user.name||context.user.email)+' accepted your INKREALM invitation.',recipientUserId:invite.invitedByUserId,notificationType:'Invite',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
@@ -2322,7 +2342,7 @@ export const listOwnerStoryPerformance = signedInFn({method:'GET',description:'L
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
  const [stories,chapters]=await Promise.all([zite.stories.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:2000}),zite.chapters.findAll({limit:2000})]);
- const chapterRows=chapters.records;return stories.records.map(st=>{const ch=chapterRows.filter(c=>c.storyId===st.id);const chapterOpens=ch.reduce((sum,c)=>sum+(Number(c.chapterOpens)||0),0);return {id:st.id,title:st.storyTitle??'Untitled',author:st.author??'Author',status:st.storyStatus??'Draft',rating:Number(st.rating)||0,storyOpens:Number(st.totalChapterOpens)||0,chapterOpens,opens:Math.max(Number(st.totalChapterOpens)||0,chapterOpens),chapters:ch.filter(c=>c.publicationStatus==='Published').length,createdAt:st.createdAt??''};});
+ const chapterRows=chapters.records;return stories.records.map(st=>{const ch=chapterRows.filter(c=>c.storyId===st.id);const chapterOpens=ch.reduce((sum,c)=>sum+(Number(c.chapterOpens)||0),0);return {id:st.id,storyId:st.storyId??'',title:st.storyTitle??'Untitled',author:st.author??'Author',status:st.storyStatus??'Draft',rating:Number(st.rating)||0,storyOpens:Number(st.totalChapterOpens)||0,chapterOpens,opens:Math.max(Number(st.totalChapterOpens)||0,chapterOpens),chapters:ch.filter(c=>c.publicationStatus==='Published').length,createdAt:st.createdAt??''};});
 });
 
 export const listPublicAnnouncements = publicFn({method:'GET',description:'Lists published INKREALM announcements addressed to everyone'}).handler(async()=>{
@@ -2379,6 +2399,8 @@ export const getOwnerDashboardOverview = signedInFn({method:'GET',description:'R
   totalTrackedOpens:Number(totals.totalTrackedOpens??0),
   readingSessions:Number(totals.readingSessions??0),
   auditEvents:Number(totals.auditEvents??0),
+  pendingAppeals:Number(((await zite.accountAppeals.findAll({filters:{status:{in:['Submitted','Under Review','Awaiting Information']}},limit:500}).catch(()=>({records:[] as any[]}))).records).length),
+  scheduledChapters:Number(((await zite.chapters.findAll({filters:{publicationStatus:'Scheduled'},limit:500}).catch(()=>({records:[] as any[]}))).records).length),
   hasMore:false,
   trackingSourceAvailable:false,
  };

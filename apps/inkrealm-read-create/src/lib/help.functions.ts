@@ -2,6 +2,7 @@ import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
 import { createTableClient } from 'zitejs/runtime';
 import { zite } from 'zitejs/db';
+import { effectiveRoles } from '@project/components/platform/permissions';
 
 const tickets = createTableClient<any, any>('SupportTickets');
 const ticketMessages = createTableClient<any, any>('SupportTicketMessages');
@@ -14,8 +15,9 @@ const notifications = createTableClient<any, any>('PlatformNotifications');
 
 async function staffRole(userId: string) {
   const { records } = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 30 });
-  const roles = records.map(r => r.role ?? '');
-  const role = ['Owner', 'Co-owner', 'Admin', 'Moderator'].find(r => roles.includes(r));
+  // Resolve delegated designations and honour staff suspension through the shared engine.
+  const roles = effectiveRoles(records as any[]);
+  const role = ['Owner', 'Co-owner', 'Admin', 'Moderator'].find(r => roles.includes(r)) ?? (roles.includes('Secondary Admin') ? 'Admin' : roles.includes('Supermoderator') ? 'Moderator' : undefined);
   if (!role) throw new ZiteError('FORBIDDEN', 'Authorized support or moderation staff access is required');
   if (role !== 'Owner' && role !== 'Co-owner') {
     const { records: active } = await zite.accountEnforcement.findAll({ filters: { targetUserId: userId, status: 'Active' }, limit: 50 });

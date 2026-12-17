@@ -165,3 +165,8 @@ body{background:var(--canvas);color:var(--ink);-webkit-font-smoothing:antialiase
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important;scroll-behavior:auto !important}
 }
+
+/* Shared inkrealm design tokens (spacing / radius / type / focus) for Studio analytics surfaces. */
+:root{--ds-space-2:.5rem;--ds-space-3:.75rem;--ds-space-4:1rem;--ds-radius-md:.75rem;--ds-radius-lg:1rem;--ds-focus-ring:2px;--ds-focus-offset:2px;--ds-focus-color:var(--gold)}
+.inkrealm-ds button:focus-visible,.inkrealm-ds a:focus-visible,.inkrealm-ds [role="tab"]:focus-visible,.inkrealm-ds select:focus-visible{outline:var(--ds-focus-ring) solid var(--ds-focus-color);outline-offset:var(--ds-focus-offset);border-radius:.5rem}
+@media (prefers-reduced-motion:reduce){.inkrealm-ds *{animation-duration:.01ms !important;transition-duration:.01ms !important}}

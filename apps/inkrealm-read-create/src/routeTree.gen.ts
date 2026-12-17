@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdministratorRouteImport } from './routes/administrator'
+import { Route as ChiefEditorRouteImport } from './routes/chief-editor'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as ModeratorRouteImport } from './routes/moderator'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as SupermoderatorRouteImport } from './routes/supermoderator'
 import { Route as AuthorAuthorIdRouteImport } from './routes/author.$authorId'
 import { Route as ChapterChapterIdRouteImport } from './routes/chapter.$chapterId'
 import { Route as StoryStoryIdRouteImport } from './routes/story.$storyId'
@@ -34,6 +36,11 @@ const AdministratorRoute = AdministratorRouteImport.update({
   path: '/administrator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChiefEditorRoute = ChiefEditorRouteImport.update({
+  id: '/chief-editor',
+  path: '/chief-editor',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditorRoute = EditorRouteImport.update({
   id: '/editor',
   path: '/editor',
@@ -47,6 +54,11 @@ const ModeratorRoute = ModeratorRouteImport.update({
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupermoderatorRoute = SupermoderatorRouteImport.update({
+  id: '/supermoderator',
+  path: '/supermoderator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthorAuthorIdRoute = AuthorAuthorIdRouteImport.update({
@@ -69,9 +81,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/administrator': typeof AdministratorRoute
+  '/chief-editor': typeof ChiefEditorRoute
   '/editor': typeof EditorRoute
   '/moderator': typeof ModeratorRoute
   '/signin': typeof SigninRoute
+  '/supermoderator': typeof SupermoderatorRoute
   '/author/$authorId': typeof AuthorAuthorIdRoute
   '/chapter/$chapterId': typeof ChapterChapterIdRoute
   '/story/$storyId': typeof StoryStoryIdRoute
@@ -80,9 +94,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/administrator': typeof AdministratorRoute
+  '/chief-editor': typeof ChiefEditorRoute
   '/editor': typeof EditorRoute
   '/moderator': typeof ModeratorRoute
   '/signin': typeof SigninRoute
+  '/supermoderator': typeof SupermoderatorRoute
   '/author/$authorId': typeof AuthorAuthorIdRoute
   '/chapter/$chapterId': typeof ChapterChapterIdRoute
   '/story/$storyId': typeof StoryStoryIdRoute
@@ -92,9 +108,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/administrator': typeof AdministratorRoute
+  '/chief-editor': typeof ChiefEditorRoute
   '/editor': typeof EditorRoute
   '/moderator': typeof ModeratorRoute
   '/signin': typeof SigninRoute
+  '/supermoderator': typeof SupermoderatorRoute
   '/author/$authorId': typeof AuthorAuthorIdRoute
   '/chapter/$chapterId': typeof ChapterChapterIdRoute
   '/story/$storyId': typeof StoryStoryIdRoute
@@ -105,9 +123,11 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/administrator'
+    | '/chief-editor'
     | '/editor'
     | '/moderator'
     | '/signin'
+    | '/supermoderator'
     | '/author/$authorId'
     | '/chapter/$chapterId'
     | '/story/$storyId'
@@ -116,9 +136,11 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/administrator'
+    | '/chief-editor'
     | '/editor'
     | '/moderator'
     | '/signin'
+    | '/supermoderator'
     | '/author/$authorId'
     | '/chapter/$chapterId'
     | '/story/$storyId'
@@ -127,9 +149,11 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/administrator'
+    | '/chief-editor'
     | '/editor'
     | '/moderator'
     | '/signin'
+    | '/supermoderator'
     | '/author/$authorId'
     | '/chapter/$chapterId'
     | '/story/$storyId'
@@ -139,9 +163,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AdministratorRoute: typeof AdministratorRoute
+  ChiefEditorRoute: typeof ChiefEditorRoute
   EditorRoute: typeof EditorRoute
   ModeratorRoute: typeof ModeratorRoute
   SigninRoute: typeof SigninRoute
+  SupermoderatorRoute: typeof SupermoderatorRoute
   AuthorAuthorIdRoute: typeof AuthorAuthorIdRoute
   ChapterChapterIdRoute: typeof ChapterChapterIdRoute
   StoryStoryIdRoute: typeof StoryStoryIdRoute
@@ -170,6 +196,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdministratorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chief-editor': {
+      id: '/chief-editor'
+      path: '/chief-editor'
+      fullPath: '/chief-editor'
+      preLoaderRoute: typeof ChiefEditorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/editor': {
       id: '/editor'
       path: '/editor'
@@ -189,6 +222,13 @@ declare module '@tanstack/react-router' {
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/supermoderator': {
+      id: '/supermoderator'
+      path: '/supermoderator'
+      fullPath: '/supermoderator'
+      preLoaderRoute: typeof SupermoderatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/author/$authorId': {
@@ -219,9 +259,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AdministratorRoute: AdministratorRoute,
+  ChiefEditorRoute: ChiefEditorRoute,
   EditorRoute: EditorRoute,
   ModeratorRoute: ModeratorRoute,
   SigninRoute: SigninRoute,
+  SupermoderatorRoute: SupermoderatorRoute,
   AuthorAuthorIdRoute: AuthorAuthorIdRoute,
   ChapterChapterIdRoute: ChapterChapterIdRoute,
   StoryStoryIdRoute: StoryStoryIdRoute,
