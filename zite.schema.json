@@ -557,6 +557,15 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "f8u9iivKA0T",
+          "sdkName": "primaryGenre",
+          "definition": {
+            "name": "Primary Genre",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },
@@ -1049,6 +1058,47 @@
               "timeFormat": "12h",
               "displayTimeZone": false
             }
+          }
+        },
+        {
+          "id": "f8hlKQ2qWiD",
+          "sdkName": "memberId",
+          "definition": {
+            "name": "Member ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fLnAzfLeApN",
+          "sdkName": "coverImage",
+          "definition": {
+            "name": "Cover Image",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "flRKURMIEmn",
+          "sdkName": "lastActiveAt",
+          "definition": {
+            "name": "Last Active At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f6FmRHVwSke",
+          "sdkName": "privacySettings",
+          "definition": {
+            "name": "Privacy Settings",
+            "type": "long_text",
+            "template": {}
           }
         }
       ]
@@ -2031,6 +2081,31 @@
                   "value": "hKqT",
                   "label": "Community Event",
                   "color": "green"
+                },
+                {
+                  "value": "KULY",
+                  "label": "Guild Announcement",
+                  "color": "red"
+                },
+                {
+                  "value": "NsM3",
+                  "label": "Guild Discussion",
+                  "color": "blue"
+                },
+                {
+                  "value": "UVSj",
+                  "label": "Guild Question",
+                  "color": "pink"
+                },
+                {
+                  "value": "4knq",
+                  "label": "Guild Event",
+                  "color": "pink"
+                },
+                {
+                  "value": "PAcw",
+                  "label": "Featured Story",
+                  "color": "pink"
                 }
               ],
               "disableColors": false
@@ -2057,6 +2132,47 @@
                 }
               ],
               "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f85ItaYwIrF",
+          "sdkName": "guildId",
+          "definition": {
+            "name": "Guild",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fUnIO02tIG8",
+          "sdkName": "postImage",
+          "definition": {
+            "name": "Post Image",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmSulkVBH5E",
+          "sdkName": "postPinned",
+          "definition": {
+            "name": "Pinned",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fi0TzLDvstR",
+          "sdkName": "postUpdatedAt",
+          "definition": {
+            "name": "Updated At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
             }
           }
         }
@@ -3473,6 +3589,21 @@
                   "value": "dYAh",
                   "label": "Staff",
                   "color": "orange"
+                },
+                {
+                  "value": "eCnW",
+                  "label": "Guild Members",
+                  "color": "teal"
+                },
+                {
+                  "value": "HOY6",
+                  "label": "Platform Sections",
+                  "color": "pink"
+                },
+                {
+                  "value": "2EkN",
+                  "label": "Selected Members",
+                  "color": "red"
                 }
               ],
               "disableColors": false
@@ -3501,6 +3632,26 @@
                   "value": "tYY5",
                   "label": "Archived",
                   "color": "red"
+                },
+                {
+                  "value": "dM5Q",
+                  "label": "Scheduled",
+                  "color": "purple"
+                },
+                {
+                  "value": "DG2t",
+                  "label": "Active",
+                  "color": "cyan"
+                },
+                {
+                  "value": "AU6u",
+                  "label": "Paused",
+                  "color": "purple"
+                },
+                {
+                  "value": "PQ0B",
+                  "label": "Expired",
+                  "color": "cyan"
                 }
               ],
               "disableColors": false
@@ -3541,6 +3692,144 @@
           "definition": {
             "name": "Created By User ID",
             "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fWCNks0V7xi",
+          "sdkName": "announcementCategory",
+          "definition": {
+            "name": "Announcement Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "Bi1M",
+                  "label": "Platform Update",
+                  "color": "green"
+                },
+                {
+                  "value": "ijCF",
+                  "label": "Maintenance",
+                  "color": "gray"
+                },
+                {
+                  "value": "IS3W",
+                  "label": "Event",
+                  "color": "cyan"
+                },
+                {
+                  "value": "WAdh",
+                  "label": "Community",
+                  "color": "orange"
+                },
+                {
+                  "value": "DoMn",
+                  "label": "Policy",
+                  "color": "teal"
+                },
+                {
+                  "value": "UZyg",
+                  "label": "Feature Release",
+                  "color": "green"
+                },
+                {
+                  "value": "0ccK",
+                  "label": "Spotlight",
+                  "color": "purple"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fKaezkRlTos",
+          "sdkName": "announcementPriority",
+          "definition": {
+            "name": "Priority",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "Xbwk",
+                  "label": "Low",
+                  "color": "blue"
+                },
+                {
+                  "value": "9BCl",
+                  "label": "Normal",
+                  "color": "pink"
+                },
+                {
+                  "value": "21WE",
+                  "label": "High",
+                  "color": "pink"
+                },
+                {
+                  "value": "yIn7",
+                  "label": "Urgent",
+                  "color": "teal"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fCjxmYN7GLU",
+          "sdkName": "announcementImage",
+          "definition": {
+            "name": "Announcement Image",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fz7raVHPhlV",
+          "sdkName": "actionLabel",
+          "definition": {
+            "name": "Action Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f0laZto5L8F",
+          "sdkName": "actionUrl",
+          "definition": {
+            "name": "Action URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fYEeqi5m4DG",
+          "sdkName": "startsAt",
+          "definition": {
+            "name": "Starts At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fF95DhboL3h",
+          "sdkName": "pinned",
+          "definition": {
+            "name": "Pinned",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "foCCxKr1vIW",
+          "sdkName": "audienceTargets",
+          "definition": {
+            "name": "Audience Targets",
+            "type": "long_text",
             "template": {}
           }
         }
@@ -4393,6 +4682,21 @@
                   "value": "ttV8",
                   "label": "Other",
                   "color": "pink"
+                },
+                {
+                  "value": "Fjg0",
+                  "label": "Guild",
+                  "color": "cyan"
+                },
+                {
+                  "value": "czg6",
+                  "label": "Guild Post",
+                  "color": "orange"
+                },
+                {
+                  "value": "9ubd",
+                  "label": "Guild Reply",
+                  "color": "purple"
                 }
               ],
               "disableColors": false
@@ -6297,6 +6601,716 @@
           "definition": {
             "name": "Added At",
             "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tJKAcPqoY8l",
+      "sdkName": "guilds",
+      "name": "Guilds",
+      "primaryFieldId": "fr521SF4ymS",
+      "fields": [
+        {
+          "id": "fr521SF4ymS",
+          "sdkName": "guildName",
+          "definition": {
+            "name": "Guild Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frUkT7lz6DM",
+          "sdkName": "guildSlug",
+          "definition": {
+            "name": "Guild Slug",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdklRv8o6j5",
+          "sdkName": "guildCategory",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "PluY",
+                  "label": "Fantasy",
+                  "color": "purple"
+                },
+                {
+                  "value": "pAaO",
+                  "label": "Science Fiction",
+                  "color": "green"
+                },
+                {
+                  "value": "WTG3",
+                  "label": "Romance",
+                  "color": "blue"
+                },
+                {
+                  "value": "d0Qn",
+                  "label": "Mystery & Detective",
+                  "color": "orange"
+                },
+                {
+                  "value": "q8Uu",
+                  "label": "Horror",
+                  "color": "yellow"
+                },
+                {
+                  "value": "862H",
+                  "label": "Action & Adventure",
+                  "color": "purple"
+                },
+                {
+                  "value": "4zAs",
+                  "label": "Historical Fiction",
+                  "color": "yellow"
+                },
+                {
+                  "value": "V0CZ",
+                  "label": "Cultivation & Martial Arts",
+                  "color": "orange"
+                },
+                {
+                  "value": "rEeg",
+                  "label": "General",
+                  "color": "pink"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fmvwBk3b1Nt",
+          "sdkName": "guildDescription",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "flbd42aS1qS",
+          "sdkName": "guildRules",
+          "definition": {
+            "name": "Rules",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhvcLqD83s7",
+          "sdkName": "guildBanner",
+          "definition": {
+            "name": "Banner",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcDHdmfZZ0I",
+          "sdkName": "guildEmblem",
+          "definition": {
+            "name": "Emblem",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqDmW4Z4eXT",
+          "sdkName": "guildStatus",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "Qtb5",
+                  "label": "Active",
+                  "color": "teal"
+                },
+                {
+                  "value": "9epO",
+                  "label": "Suspended",
+                  "color": "purple"
+                },
+                {
+                  "value": "rnto",
+                  "label": "Archived",
+                  "color": "purple"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fL9e2feEnQ1",
+          "sdkName": "guildOfficial",
+          "definition": {
+            "name": "Official Guild",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxpbyTwcNHd",
+          "sdkName": "creatorUserId",
+          "definition": {
+            "name": "Creator User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqD5frWQjXq",
+          "sdkName": "memberCount",
+          "definition": {
+            "name": "Member Count",
+            "type": "number",
+            "template": {
+              "decimalPlaces": 0,
+              "numberFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fQUXK5W0nIo",
+          "sdkName": "lastActivityAt",
+          "definition": {
+            "name": "Last Activity At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f5w4VP19mvt",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tXNZWonCmXi",
+      "sdkName": "guildMembers",
+      "name": "Guild Members",
+      "primaryFieldId": "f2r5oP55WGo",
+      "fields": [
+        {
+          "id": "f2r5oP55WGo",
+          "sdkName": "memberGuildId",
+          "definition": {
+            "name": "Guild ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcHdq0GPjLG",
+          "sdkName": "memberUserId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9Yx9iN4SAZ",
+          "sdkName": "memberRole",
+          "definition": {
+            "name": "Role",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "V2ve",
+                  "label": "Member",
+                  "color": "teal"
+                },
+                {
+                  "value": "Kj9a",
+                  "label": "Moderator",
+                  "color": "purple"
+                },
+                {
+                  "value": "CUx7",
+                  "label": "Leader",
+                  "color": "red"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fRqqQ1APie6",
+          "sdkName": "memberStatus",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "j9rF",
+                  "label": "Active",
+                  "color": "green"
+                },
+                {
+                  "value": "xwOn",
+                  "label": "Suspended",
+                  "color": "green"
+                },
+                {
+                  "value": "VXbF",
+                  "label": "Removed",
+                  "color": "pink"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fnJeTJ7CNRb",
+          "sdkName": "interestAnswers",
+          "definition": {
+            "name": "Interest Answers",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fT5g6QAx2Ur",
+          "sdkName": "memberPreferences",
+          "definition": {
+            "name": "Preferences",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fFWINIbX0V1",
+          "sdkName": "joinedAt",
+          "definition": {
+            "name": "Joined At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fRusk4AcBvN",
+          "sdkName": "lastActiveAt",
+          "definition": {
+            "name": "Last Active At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t2XAUwGHspT",
+      "sdkName": "guildModerators",
+      "name": "Guild Moderators",
+      "primaryFieldId": "fosCGjTNZ4z",
+      "fields": [
+        {
+          "id": "fosCGjTNZ4z",
+          "sdkName": "moderatorGuildId",
+          "definition": {
+            "name": "Guild ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1v66LCvXoj",
+          "sdkName": "moderatorUserId",
+          "definition": {
+            "name": "Moderator User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fs93jLkQFzL",
+          "sdkName": "assignedByUserId",
+          "definition": {
+            "name": "Assigned By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fRMSdX1sA4V",
+          "sdkName": "moderatorActive",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fm1CumBfGNO",
+          "sdkName": "assignedAt",
+          "definition": {
+            "name": "Assigned At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tDVwmZwEcox",
+      "sdkName": "guildPostReactions",
+      "name": "Guild Post Reactions",
+      "primaryFieldId": "fdhS7WIMw7d",
+      "fields": [
+        {
+          "id": "fdhS7WIMw7d",
+          "sdkName": "reactionTargetId",
+          "definition": {
+            "name": "Target ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fXWbWihWBWp",
+          "sdkName": "reactionTargetType",
+          "definition": {
+            "name": "Target Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "plxI",
+                  "label": "Post",
+                  "color": "red"
+                },
+                {
+                  "value": "GLIh",
+                  "label": "Reply",
+                  "color": "yellow"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fCrQ3baz3Qs",
+          "sdkName": "reactionUserId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fRaFztsUaVG",
+          "sdkName": "reactionType",
+          "definition": {
+            "name": "Reaction",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "QacJ",
+                  "label": "Like",
+                  "color": "red"
+                },
+                {
+                  "value": "zcGP",
+                  "label": "Love",
+                  "color": "cyan"
+                },
+                {
+                  "value": "kMgW",
+                  "label": "Insightful",
+                  "color": "blue"
+                },
+                {
+                  "value": "MB0m",
+                  "label": "Support",
+                  "color": "yellow"
+                },
+                {
+                  "value": "qLWw",
+                  "label": "Funny",
+                  "color": "pink"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fMWNXM0eIuE",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tj203BpTVAu",
+      "sdkName": "genreCatalogue",
+      "name": "Genre Catalogue",
+      "primaryFieldId": "fZTGDnneI0S",
+      "fields": [
+        {
+          "id": "fZTGDnneI0S",
+          "sdkName": "genreKey",
+          "definition": {
+            "name": "Genre Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fW3Zm4c9PvP",
+          "sdkName": "genreName",
+          "definition": {
+            "name": "Genre Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fN58c8I4vku",
+          "sdkName": "parentGenreKey",
+          "definition": {
+            "name": "Parent Genre Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fk2aO0vzDJB",
+          "sdkName": "genreAliases",
+          "definition": {
+            "name": "Aliases",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhH0JTJQnhV",
+          "sdkName": "genreDescription",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9T0fl6ljkv",
+          "sdkName": "genreStatus",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vaIv",
+                  "label": "Active",
+                  "color": "blue"
+                },
+                {
+                  "value": "StH4",
+                  "label": "Inactive",
+                  "color": "blue"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fzY6b1feXDu",
+          "sdkName": "genreOrder",
+          "definition": {
+            "name": "Order",
+            "type": "number",
+            "template": {
+              "decimalPlaces": 0,
+              "numberFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fcYJxnPH8JR",
+          "sdkName": "mergedIntoKey",
+          "definition": {
+            "name": "Merged Into",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fZtNikOwpYV",
+          "sdkName": "updatedByUserId",
+          "definition": {
+            "name": "Updated By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fVdhtWzbElm",
+          "sdkName": "updatedAt",
+          "definition": {
+            "name": "Updated At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tV1RtRRTJNY",
+      "sdkName": "inkDropsTransactions",
+      "name": "InkDrops Transactions",
+      "primaryFieldId": "f2PJgqD6h7t",
+      "fields": [
+        {
+          "id": "f2PJgqD6h7t",
+          "sdkName": "transactionReference",
+          "definition": {
+            "name": "Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fAdORN4XytB",
+          "sdkName": "transactionUserId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fzUJZo9pMox",
+          "sdkName": "transactionAmount",
+          "definition": {
+            "name": "Amount",
+            "type": "number",
+            "template": {
+              "decimalPlaces": 0,
+              "numberFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fG89bFXlP8s",
+          "sdkName": "transactionType",
+          "definition": {
+            "name": "Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "Ns5r",
+                  "label": "Credit",
+                  "color": "pink"
+                },
+                {
+                  "value": "VaIz",
+                  "label": "Debit",
+                  "color": "orange"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fNr1RAE9Ag0",
+          "sdkName": "transactionReason",
+          "definition": {
+            "name": "Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fSWlgbxYAjN",
+          "sdkName": "transactionBalanceAfter",
+          "definition": {
+            "name": "Balance After",
+            "type": "number",
+            "template": {
+              "decimalPlaces": 0,
+              "numberFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fZLt3QfbGL4",
+          "sdkName": "idempotencyKey",
+          "definition": {
+            "name": "Idempotency Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdcc84ConUk",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
             "template": {
               "timezone": "",
               "dateFormat": "local",
