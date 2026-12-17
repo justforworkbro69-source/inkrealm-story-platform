@@ -6,6 +6,7 @@ import { z } from 'zod';
 import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 import { Email } from 'zitejs/email';
+import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms } from '@project/components/platform/genre-catalogue';
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
 const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
@@ -139,7 +140,8 @@ export const searchPublishedStories = publicFn({
         : effectiveSort === 'upcoming'
           ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Upcoming Releases' THEN 1 ELSE 0 END DESC, (SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
           : `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Discover Stories' THEN 1 ELSE 0 END DESC, COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC`;
-  const params = [data.query, data.genre, data.tag, data.status, data.view];
+  const genreForms = data.genre ? genreFilterForms(data.genre) : [];
+  const params = [data.query, data.genre, data.tag, data.status, data.view, genreForms];
   const [countResult, pageResult] = await Promise.all([
     zite.sql({ query: 'SELECT COUNT(*) AS total FROM "Stories" s WHERE ' + where, params }),
     zite.sql({
@@ -309,7 +311,10 @@ export const getPublicAuthorProfile = publicFn({
   return {
     id: authorUser.id,
     name,
+    memberId: profile?.memberId ?? null,
     image: profile?.profilePicture?.[0]?.url ?? authorUser.image ?? null,
+    cover: profile?.coverImage?.[0]?.url ?? '',
+    joinDate: profile?.createdAt ?? (authorUser as any).createdAt ?? null,
     bio: profile?.bio ?? '',
     stories: stories.records.map(story => ({
       id: story.id,
@@ -353,7 +358,8 @@ export const createStorySubmission = signedInFn({
 }).validator(z.object({
   title: z.string().trim().min(2).max(160),
   synopsis: z.string().trim().min(30).max(6000),
-  genres: z.array(z.string()).min(1).max(5),
+  genres: z.array(z.string().trim().min(1).max(60)).min(1).max(8),
+  primaryGenre: z.string().trim().max(60).optional(),
   tags: z.array(z.string()).max(40),
   coverUrl: z.string().url({ error: 'Upload a cover image before submitting your story.' }),
   firstChapterTitle: z.string().trim().min(1).max(180),
@@ -374,7 +380,8 @@ export const createStorySubmission = signedInFn({
     author: publicAccountName(context.user.name, 'INKREALM Author'),
     synopsis: data.synopsis,
     coverImage: data.coverUrl ? [{ url: data.coverUrl, filename: 'story-cover' }] : null,
-    genres: data.genres,
+    genres: normaliseGenreList(data.genres).length ? normaliseGenreList(data.genres) : data.genres,
+    primaryGenre: resolvePrimaryGenre(data.genres, data.primaryGenre) || null,
     tags: data.tags,
     audienceRating: data.audienceRating,
     contentWarnings: data.contentWarnings,

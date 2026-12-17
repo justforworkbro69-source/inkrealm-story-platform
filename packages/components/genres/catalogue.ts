@@ -431,3 +431,39 @@ export function parentGenreKeyOf(value: string): string | null {
 
 export const GENRE_ALIASES = LEGACY_GENRE_ALIASES;
 export const GENRE_CATALOGUE = REQUIRED_GENRE_CATALOGUE;
+
+/**
+ * Returns the accepted stored forms for a genre filter: the value itself, and
+ * when it is a parent genre, every child genre's key and label. Used so that
+ * filtering by "Fantasy" also matches stories tagged with its children, and
+ * filtering by a child also matches legacy label spellings.
+ */
+export function genreFilterForms(value: string): string[] {
+  indexCatalogue();
+  const key = normaliseGenreKey(value);
+  if (!key) return [];
+  const out = new Set<string>();
+  const add = (g: FlatGenre) => {
+    out.add(g.key);
+    out.add(g.name);
+    for (const alias of g.aliases) out.add(alias);
+  };
+  const self = byKey.get(key);
+  if (self) add(self);
+  // Children of this key
+  for (const g of byKey.values()) {
+    if (g.parentKey === key) add(g);
+  }
+  // Legacy aliases that map to this key or its children
+  const childKeys = new Set([key, ...[...byKey.values()].filter(g => g.parentKey === key).map(g => g.key)]);
+  for (const [alias, target] of Object.entries(LEGACY_GENRE_ALIASES)) {
+    if (childKeys.has(target)) out.add(alias);
+  }
+  // If the value is a child, include its parent label as a fallback match
+  if (self?.parentKey) {
+    const parent = byKey.get(self.parentKey);
+    if (parent) out.add(parent.name);
+  }
+  if (!out.size) out.add(String(value ?? '').trim());
+  return [...out].filter(Boolean);
+}

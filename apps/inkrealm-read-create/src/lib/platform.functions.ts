@@ -167,26 +167,6 @@ async function loadCatalogueRows(): Promise<any[]> {
   }
 }
 
-export async function liveGenreCatalogue(): Promise<FlatGenre[]> {
-  return catalogueFromRows(await loadCatalogueRows());
-}
-
-/** Builds a permission actor (platform roles + guild memberships + moderator assignments). */
-async function actorFor(userId: string): Promise<GuildPermissionActor> {
-  const roles = await listActiveRoles(userId);
-  let memberships: { guildId: string; role: string; status: string }[] = [];
-  let moderatorGuildIds: string[] = [];
-  if (await hasCapability('guildMembers')) {
-    const rows = await tableClient('guildMembers').findAll({ filters: { memberUserId: userId }, limit: 500 }).catch(() => ({ records: [] as any[] }));
-    memberships = rows.records.map((r: any) => ({ guildId: String(r.memberGuildId ?? ''), role: String(r.memberRole ?? 'Member'), status: String(r.memberStatus ?? 'Active') }));
-  }
-  if (await hasCapability('guildModerators')) {
-    const rows = await tableClient('guildModerators').findAll({ filters: { moderatorUserId: userId, moderatorActive: true }, limit: 500 }).catch(() => ({ records: [] as any[] }));
-    moderatorGuildIds = rows.records.map((r: any) => String(r.moderatorGuildId ?? '')).filter(Boolean);
-  }
-  return { userId, roles, guildMemberships: memberships, moderatorGuildIds };
-}
-
 async function notify(recipientUserId: string, title: string, message: string, type: 'Submission' | 'Invite' | 'Community' | 'System' = 'Community', targetUrl?: string) {
   try {
     await zite.platformNotifications.create({
@@ -388,6 +368,7 @@ export const getMyMemberProfile = signedInFn({
   const refreshed = member.issued ? await zite.readerProfiles.findOne({ id: profile.id }).catch(() => profile) : profile;
   const current = refreshed ?? profile;
   return {
+    userId: context.user.id,
     profile: {
       id: current.id,
       displayName: current.displayName ?? '',
@@ -900,4 +881,138 @@ export const deleteAnnouncement = signedInFn({
   await zite.platformAnnouncements.delete({ id: data.id });
   await audit('Platform Announcement', data.id, 'Announcement deleted', String(existing.announcementTitle ?? ''), context.user.id, 'Security');
   return { deleted: true };
+});
+
+// ---------------------------------------------------------------------------
+// Public member profile — grouped tabs backed by real platform tables
+// ---------------------------------------------------------------------------
+
+const identityCache = new Map<string, { at: number; value: any }>();
+async function cachedAuthUser(userId: string) {
+  if (!userId) return undefined;
+  const hit = identityCache.get(userId);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const value = await findAuthUser(userId);
+  identityCache.set(userId, { at: Date.now(), value });
+  return value;
+}
+
+export const getMemberProfileTabs = publicFn({
+  method: 'GET',
+  description: 'Returns real profile tabs (fiction, reviews, favorites, collections, threads, posts, achievements, reputation) with privacy applied',
+}).validator(z.object({ userId: z.string().min(1) }))
+.handler(async ({ data, context }) => {
+  const viewerId = (context as any)?.user?.id as string | undefined;
+  const user = await cachedAuthUser(data.userId);
+  if (!user) throw new ZiteError('NOT_FOUND', 'This member profile is not available.');
+  const profile = user.email ? await findProfileByEmail(String(user.email)) : undefined;
+  const privacy = parseProfilePrivacy(profile?.privacySettings);
+  const isOwner = Boolean(viewerId && viewerId === data.userId);
+  const isFollowing = viewerId && viewerId !== data.userId
+    ? (await zite.libraryAndFollows.findAll({ filters: { readerId: viewerId, targetType: 'Author', targetId: data.userId, listCategory: 'Following' }, limit: 1 }).catch(() => ({ records: [] }))).records.length > 0
+    : false;
+  const viewer = { isOwner, isFollower: isFollowing, isStaff: viewerId ? await isStaff(viewerId) : false };
+  const showAuthor = canView(privacy, 'authorDetails', viewer);
+  const showFavorites = canView(privacy, 'favorites', viewer);
+  const showCollections = canView(privacy, 'collections', viewer);
+  const showActivity = canView(privacy, 'activity', viewer);
+
+  const [stories, reviews, favorites, collections, collectionEntries, posts, replies, progress, bookmarks] = await Promise.all([
+    zite.stories.findAll({ filters: { ownerUserId: data.userId, storyStatus: 'Published' }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 60 }).catch(() => ({ records: [] as any[] })),
+    zite.reviewsAndComments.findAll({ filters: { authorUserId: data.userId, moderationStatus: 'Visible' }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 100 }).catch(() => ({ records: [] as any[] })),
+    zite.libraryAndFollows.findAll({ filters: { readerId: data.userId, targetType: 'Story' }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 200 }).catch(() => ({ records: [] as any[] })),
+    zite.readerCollections.findAll({ filters: { ownerUserId: data.userId }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 100 }).catch(() => ({ records: [] as any[] })),
+    (await hasCapability('guildMembers')) ? tableClient('guildMembers').findAll({ filters: { memberUserId: data.userId }, limit: 200 }).catch(() => ({ records: [] as any[] })) : Promise.resolve({ records: [] as any[] }),
+    zite.guildHallPosts.findAll({ filters: { postAuthorUserId: data.userId }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 100 }).catch(() => ({ records: [] as any[] })),
+    zite.guildHallReplies.findAll({ filters: { replyAuthorUserId: data.userId }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 100 }).catch(() => ({ records: [] as any[] })),
+    zite.readingProgress.findAll({ filters: { readerId: data.userId }, sort: [{ field: 'updatedAt', direction: 'desc' }], limit: 30 }).catch(() => ({ records: [] as any[] })),
+    zite.libraryAndFollows.findAll({ filters: { readerId: data.userId, listCategory: 'Bookmarks' }, limit: 100 }).catch(() => ({ records: [] as any[] })),
+  ]);
+
+  const favoriteStoryIds = favorites.records.filter((f: any) => f.listCategory === 'Favorites').map((f: any) => String(f.targetId ?? ''));
+  const favStories = favoriteStoryIds.length
+    ? (await zite.stories.findAll({ filters: { storyStatus: 'Published' }, limit: 2000 }).catch(() => ({ records: [] as any[] }))).records.filter((s: any) => favoriteStoryIds.includes(String(s.id)))
+    : [];
+  const storyById = new Map<string, any>();
+  for (const s of stories.records) storyById.set(String(s.id), s);
+  const reviewTargets = reviews.records.map((r: any) => String(r.targetStoryOrChapterId ?? '')).filter(Boolean);
+  const reviewStories = reviewTargets.length
+    ? (await zite.stories.findAll({ filters: { storyStatus: 'Published' }, limit: 2000 }).catch(() => ({ records: [] as any[] }))).records.filter((s: any) => reviewTargets.includes(String(s.id)))
+    : [];
+  const reviewTargetTitle = new Map<string, string>(reviewStories.map((s: any) => [String(s.id), String(s.storyTitle ?? 'Untitled')]));
+
+  // Achievements computed from real records.
+  const publishedChapters = (await zite.chapters.findAll({ filters: { authorId: data.userId, publicationStatus: 'Published' }, limit: 2000 }).catch(() => ({ records: [] as any[] }))).records;
+  const chapterOpens = (publishedChapters as any[]).reduce((n: number, c: any) => n + Number(c.chapterOpens ?? 0), 0);
+  const followers = (await zite.libraryAndFollows.findAll({ filters: { targetType: 'Author', targetId: data.userId, listCategory: 'Following' }, limit: 2000 }).catch(() => ({ records: [] as any[] }))).records.length;
+  const ratings = stories.records.map((s: any) => Number(s.rating ?? 0)).filter((n: number) => n > 0);
+  const avgRating = ratings.length ? ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length : 0;
+
+  const achievements = [
+    { key: 'first-story', label: 'First Story Published', earned: stories.records.length > 0, detail: `${stories.records.length} published` },
+    { key: 'prolific', label: 'Prolific Author', earned: publishedChapters.length >= 10, detail: `${publishedChapters.length} chapters` },
+    { key: 'popular', label: '1,000 Chapter Opens', earned: chapterOpens >= 1000, detail: `${chapterOpens.toLocaleString()} opens` },
+    { key: 'loved', label: 'Reader Favourite', earned: followers >= 25, detail: `${followers} followers` },
+    { key: 'reviewer', label: 'Active Reviewer', earned: reviews.records.length >= 5, detail: `${reviews.records.length} reviews & comments` },
+    { key: 'community', label: 'Guild Contributor', earned: posts.records.length + replies.records.length >= 5, detail: `${posts.records.length + replies.records.length} guild posts` },
+  ];
+
+  const reputation = {
+    score: Math.round(avgRating * 20 + Math.min(chapterOpens / 100, 50) + Math.min(followers, 30)),
+    averageRating: Number(avgRating.toFixed(2)),
+    totalChapterOpens: chapterOpens,
+    followers,
+    publishedStories: stories.records.length,
+  };
+
+  // Threads: guild posts authored by the member (public) and their guild memberships (privacy-free summary).
+  const guildNames = new Map<string, string>();
+  if (await hasCapability('guilds')) {
+    const guilds = await findAllRows<any>(tableClient('guilds'), {});
+    for (const g of guilds) guildNames.set(String(g.id), String(g.guildName ?? 'Guild'));
+  }
+
+  return {
+    displayName: String(profile?.displayName ?? '').trim() || publicAccountName(user.name, 'INKREALM Member'),
+    memberId: isValidMemberId(profile?.memberId) ? profile.memberId : null,
+    overview: {
+      bio: String(profile?.bio ?? ''),
+      joinDate: formatJoinDate(profile?.createdAt ?? user?.createdAt),
+      image: profile?.profilePicture?.[0]?.url ?? user?.image ?? '',
+      cover: profile?.coverImage?.[0]?.url ?? '',
+      online: canView(privacy, 'onlineStatus', viewer) ? isRecentlyOnline(profile?.lastActiveAt) : null,
+      recentlyActive: canView(privacy, 'recentlyActive', viewer) && canView(privacy, 'onlineStatus', viewer) ? describeLastActive(profile?.lastActiveAt) : null,
+      activityVisible: showActivity,
+      followers,
+      following: (await zite.libraryAndFollows.findAll({ filters: { readerId: data.userId, targetType: 'Author', listCategory: 'Following' }, limit: 2000 }).catch(() => ({ records: [] as any[] }))).records.length,
+      isFollowing: Boolean(isFollowing),
+      isOwner,
+    },
+    fiction: showAuthor ? stories.records.map((s: any) => ({ id: s.id, title: s.storyTitle ?? 'Untitled', cover: s.coverImage?.[0]?.url ?? '', synopsis: s.synopsis ?? '', genres: s.genres ?? [], primaryGenre: (s as any).primaryGenre ?? '', rating: s.rating ?? 0, chapterCount: s.chapterCount ?? 0, opens: s.totalChapterOpens ?? 0 })) : [],
+    fictionVisible: showAuthor,
+    reviews: reviews.records.map((r: any) => ({ id: r.id, content: r.content ?? '', rating: r.rating ?? 0, targetId: r.targetStoryOrChapterId ?? '', targetTitle: reviewTargetTitle.get(String(r.targetStoryOrChapterId ?? '')) ?? 'Story', createdAt: r.createdAt ?? '' })),
+    favorites: showFavorites ? favStories.map((s: any) => ({ id: s.id, title: s.storyTitle ?? 'Untitled', cover: s.coverImage?.[0]?.url ?? '', author: s.author ?? '' })) : [],
+    favoritesVisible: showFavorites,
+    collections: showCollections ? collections.records.map((c: any) => ({ id: c.id, key: c.collectionKey ?? '', title: c.title ?? 'Untitled collection', description: c.description ?? '', visibility: c.visibility ?? 'Public', storyCount: storyById.size ? undefined : undefined })) : [],
+    collectionsVisible: showCollections,
+    threads: posts.records.map((p: any) => ({ id: p.id, title: p.postTitle ?? 'Guild post', guild: guildNames.get(String((p as any).guildId ?? '')) ?? 'Guild Hall', category: p.postCategory ?? 'Reader Discussion', createdAt: p.createdAt ?? '', replies: replies.records.filter((r: any) => r.replyPostId === p.id).length })),
+    posts: replies.records.map((r: any) => ({ id: r.id, content: r.replyContent ?? '', createdAt: r.createdAt ?? '' })),
+    guilds: collectionEntries.records.filter((m: any) => (m.memberStatus ?? 'Active') === 'Active').map((m: any) => ({ id: String(m.memberGuildId ?? ''), name: guildNames.get(String(m.memberGuildId ?? '')) ?? 'Guild', role: m.memberRole ?? 'Member' })),
+    achievements,
+    reputation,
+    reading: showActivity ? progress.records.map((p: any) => ({ storyId: p.storyId ?? '', chapterId: p.chapterId ?? '', updatedAt: p.updatedAt ?? '' })) : [],
+    bookmarks: bookmarks.records.length,
+  };
+});
+
+/** Marks a profile as recently active for the signed-in user (called after sign-in). */
+export const recordMemberPresence = signedInFn({
+  method: 'POST',
+  description: 'Records the signed-in member’s presence timestamp for online/recently-active indicators',
+}).handler(async ({ context }) => {
+  await requireNotRestricted(context.user.id);
+  const email = String((context.user as any).email ?? '').trim();
+  const profile = await ensureMyProfile(context.user.id, email, context.user.name ?? '');
+  if (profile) await touchLastActive(profile);
+  return { recorded: Boolean(profile) };
 });

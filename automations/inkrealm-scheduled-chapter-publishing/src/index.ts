@@ -44,6 +44,38 @@ export default createAutomation({
       });
       if (publishResult?.published) published++;
     }
+    // Auto-activate and auto-expire platform announcements, with no admin online.
+    // Statuses: Scheduled -> Active at startsAt/publishedAt; Active/Published -> Expired at expiresAt.
+    let announcementsActivated = 0;
+    let announcementsExpired = 0;
+    {
+      const nowMs = Date.now();
+      const { records: announcementRows } = await zite.platformAnnouncements.findAll({ limit: 2000 });
+      for (const announcement of announcementRows) {
+        const stored = String(announcement.status ?? 'Draft');
+        if (!['Scheduled', 'Published', 'Active'].includes(stored)) continue;
+        const startRaw = (announcement as any).startsAt ?? announcement.publishedAt ?? null;
+        const startMs = startRaw ? new Date(startRaw).getTime() : null;
+        const endMs = announcement.expiresAt ? new Date(announcement.expiresAt).getTime() : null;
+        const isExpired = endMs !== null && !Number.isNaN(endMs) && endMs <= nowMs;
+        const isFuture = startMs !== null && !Number.isNaN(startMs) && startMs > nowMs;
+        const target = isExpired ? 'Expired' : isFuture ? 'Scheduled' : 'Active';
+        if (target === stored) continue;
+        const result = await step.run('announcement-' + target.toLowerCase() + '-' + announcement.id, async () => {
+          const latest = await zite.platformAnnouncements.findOne({ id: announcement.id });
+          if (!latest || String(latest.status ?? '') === target) return null;
+          const record: Record<string, unknown> = { status: target === 'Expired' ? 'Expired' : latest.status };
+          try {
+            await zite.platformAnnouncements.update({ id: announcement.id, record: { ...record, status: target } as any });
+          } catch {
+            await zite.platformAnnouncements.update({ id: announcement.id, record });
+          }
+          return target;
+        });
+        if (result === 'Active') announcementsActivated++;
+        if (result === 'Expired') announcementsExpired++;
+      }
+    }
     // Auto-publish on approval: any story still in the Approved state whose first
     // chapter is approved with saved content is released automatically. This makes
     // approval idempotent even if the inline publish step was interrupted.
@@ -77,6 +109,6 @@ export default createAutomation({
       });
       if (publishResult?.published) autoPublished++;
     }
-    return { checked: records.length, published, approvedChecked: approvedStories.length, autoPublished, enforcementChecked: activeRestrictions.length, restrictionsExpired: restored };
+    return { checked: records.length, published, approvedChecked: approvedStories.length, autoPublished, enforcementChecked: activeRestrictions.length, restrictionsExpired: restored, announcementsActivated, announcementsExpired };
   },
 });
