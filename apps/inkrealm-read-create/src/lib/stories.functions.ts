@@ -660,7 +660,8 @@ export const getMyReaderPreferences = signedInFn({
   await requireAccountNotRestricted(context.user.id);
   const preference=await zite.readerPreferences.findOne({filters:{readerUserId:context.user.id}});
   return {
-    theme:preference?.readingTheme??'parchment',
+    saved:Boolean(preference),
+    theme:preference?.readingTheme??'night',
     typeface:preference?.readerTypeface??'atkinson',
     fontSize:preference?.textSize??18,
     lineSpacing:preference?.lineSpacing??1.9,
@@ -2666,3 +2667,760 @@ type DiscoveryStoryRow = {
   lastUpdatedAt: string;
   nextReleaseAt: string;
 };
+
+/* ============================================================================
+ * INNOVATION LAYER — genuine-data discovery, author profiles, reader
+ * achievements, reading statistics and editorial tooling. Every module below
+ * computes from records that already exist in the canonical INKREALM tables;
+ * nothing here invents activity, balances or counters.
+ * ========================================================================== */
+
+const PUBLIC_AUTHOR_NAME = (profileName: string | undefined, user: any) => {
+  const fromProfile = String(profileName ?? '').trim();
+  if (fromProfile) return fromProfile;
+  const full = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim();
+  if (full) return full;
+  const raw = String(user?.name ?? '').trim();
+  return raw && raw !== user?.id && !/^\d+$/.test(raw) ? raw : 'INKREALM Author';
+};
+
+/* ------------------------------------------------------------------ */
+/* Personalised recommendations (transparent, server-computed)        */
+/* ------------------------------------------------------------------ */
+
+export const getPersonalisedRecommendations = signedInFn({
+  method: 'GET',
+  description: 'Builds transparent recommendations from the signed-in reader’s own reading history, library, ratings and followed authors',
+}).handler(async ({ context }) => {
+  await requireAccountNotRestricted(context.user.id);
+  const readerId = context.user.id;
+  const [publishedStories, progressResult, libraryResult, reviewResult, followedResult, catalogue] = await Promise.all([
+    zite.stories.findAll({ filters: { storyStatus: 'Published' }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 1000 }),
+    zite.readingProgress.findAll({ filters: { readerId }, sort: [{ field: 'updatedAt', direction: 'desc' }], limit: 200 }),
+    zite.libraryAndFollows.findAll({ filters: { readerId }, limit: 1000 }),
+    zite.reviewsAndComments.findAll({ filters: { authorUserId: readerId }, limit: 300 }),
+    zite.libraryAndFollows.findAll({ filters: { readerId, targetType: 'Author', listCategory: 'Following' }, limit: 200 }),
+    listPublishedStoriesCore(),
+  ]);
+
+  const byId = new Map(publishedStories.records.map(story => [story.id, story]));
+  const seedIds = new Set<string>();
+  const genreWeights = new Map<string, number>();
+  const tagWeights = new Map<string, number>();
+  const bump = (map: Map<string, number>, key: string, weight: number) => {
+    const clean = String(key ?? '').trim();
+    if (!clean) return;
+    map.set(clean, (map.get(clean) ?? 0) + weight);
+  };
+  for (const item of progressResult.records) {
+    if (item.storyId) seedIds.add(item.storyId);
+    const story = byId.get(item.storyId ?? '');
+    for (const genre of story?.genres ?? []) bump(genreWeights, genre, 3);
+    for (const tag of story?.tags ?? []) bump(tagWeights, tag, 1);
+  }
+  for (const item of libraryResult.records) {
+    if (item.targetType === 'Story' && item.targetId) {
+      seedIds.add(item.targetId);
+      const story = byId.get(item.targetId);
+      for (const genre of story?.genres ?? []) bump(genreWeights, genre, 2);
+      for (const tag of story?.tags ?? []) bump(tagWeights, tag, 1);
+    }
+  }
+  for (const review of reviewResult.records) {
+    const story = byId.get(review.targetStoryOrChapterId ?? '');
+    if (!story) continue;
+    if ((review.rating ?? 0) >= 4) {
+      seedIds.add(story.id);
+      for (const genre of story.genres ?? []) bump(genreWeights, genre, 2);
+    } else if ((review.rating ?? 0) > 0 && (review.rating ?? 0) <= 2) {
+      for (const genre of story.genres ?? []) bump(genreWeights, genre, -1);
+    }
+  }
+  const followedAuthors = new Set(followedResult.records.map(row => row.targetId).filter((id): id is string => Boolean(id)));
+  const hasHistory = seedIds.size > 0 || followedAuthors.size > 0;
+  const topGenres = [...genreWeights.entries()].filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([genre, count]) => ({ genre, count }));
+
+  if (!hasHistory) {
+    return {
+      hasHistory: false,
+      seedStoryCount: 0,
+      topGenres: [] as { genre: string; count: number }[],
+      items: [] as any[],
+      explanation: 'Recommendations are built only from your own reading history, library, ratings and followed authors. Start reading or saving stories and this shelf will fill with transparent, matched suggestions — this is a rule-based recommender, not an AI or collaborative-filtering claim.',
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  const scored = catalogue
+    .filter(story => !seedIds.has(story.id))
+    .map(story => {
+      const genreScore = (story.genres ?? []).reduce((sum, genre) => sum + Math.max(0, genreWeights.get(genre) ?? 0), 0) * 2;
+      const tagScore = (story.tags ?? []).reduce((sum, tag) => sum + Math.max(0, tagWeights.get(tag) ?? 0), 0);
+      const followScore = story.authorId && followedAuthors.has(story.authorId) ? 6 : 0;
+      const ratingScore = Math.max(0, Number(story.rating ?? 0)) * 0.5;
+      const momentumScore = Math.log10(1 + Number(story.opens ?? 0));
+      const total = genreScore + tagScore + followScore + ratingScore + momentumScore;
+      const matchedGenres = (story.genres ?? []).filter(genre => (genreWeights.get(genre) ?? 0) > 0).slice(0, 2);
+      const reason = followScore
+        ? 'Author you follow'
+        : matchedGenres.length
+          ? 'Matches ' + matchedGenres.join(' & ')
+          : ratingScore >= 2
+            ? 'Reader-rated'
+            : 'Popular on INKREALM';
+      return { story, total, reason };
+    })
+    .filter(entry => entry.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 24);
+
+  return {
+    hasHistory: true,
+    seedStoryCount: seedIds.size,
+    topGenres,
+    items: scored.map(entry => ({ ...entry.story, reason: entry.reason, score: Math.round(entry.total * 100) / 100 })),
+    explanation: 'Each score combines genres and tags from your own reading and library activity (genre ×2, tag ×1), authors you follow (+6), reader rating (×0.5) and recorded chapter opens (log scale). This is a transparent starter recommender — not an AI or collaborative-filtering claim.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+/** Shared helper: the public published-story catalogue shaped for discovery shelves. */
+async function listPublishedStoriesCore() {
+  const { records } = await zite.stories.findAll({
+    filters: { storyStatus: 'Published' },
+    sort: [{ field: 'createdAt', direction: 'desc' }],
+    limit: 1000,
+  });
+  const latestChapters = await zite.chapters.findAll({
+    filters: { publicationStatus: 'Published' },
+    sort: [{ field: 'publishedAt', direction: 'desc' }],
+    limit: 2000,
+  });
+  const latestByStory = new Map<string, string>();
+  for (const chapter of latestChapters.records) {
+    const storyId = chapter.storyId ?? '';
+    const stamp = chapter.publishedAt ?? chapter.createdAt ?? '';
+    if (storyId && stamp && !latestByStory.has(storyId)) latestByStory.set(storyId, stamp);
+  }
+  return records.map(story => ({
+    id: story.id,
+    title: story.storyTitle ?? 'Untitled story',
+    author: story.author ?? 'INKREALM Author',
+    authorId: story.ownerUserId ?? '',
+    synopsis: story.synopsis ?? '',
+    genres: story.genres ?? [],
+    tags: story.tags ?? [],
+    rating: Number(story.rating ?? 0),
+    chapterCount: Number(story.chapterCount ?? 0),
+    opens: Number(story.totalChapterOpens ?? 0),
+    cover: story.coverImage?.[0]?.url ?? null,
+    status: story.publicationType ?? 'Ongoing',
+    lastUpdatedAt: latestByStory.get(story.id) ?? story.createdAt ?? '',
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Trending stories (verified recent chapter-open + follow activity)  */
+/* ------------------------------------------------------------------ */
+
+export const getTrendingStories = publicFn({
+  method: 'GET',
+  description: 'Ranks published stories by recorded chapter-open events and new follows inside the selected time window',
+}).validator(z.object({
+  window: z.enum(['24h', '7d', '30d']).default('7d'),
+  limit: z.number().int().min(1).max(24).default(12),
+})).handler(async ({ data }) => {
+  const interval = data.window === '24h' ? '24 hours' : data.window === '7d' ? '7 days' : '30 days';
+  const [catalogue, openResult, followResult] = await Promise.all([
+    listPublishedStoriesCore(),
+    zite.sql({
+      query: `SELECT "storyId", COUNT(*)::int AS opens FROM "ChapterOpenEvents" WHERE "openedAt" >= now() - interval '${interval}' GROUP BY "storyId"`,
+    }).catch(() => ({ rows: [] as any[] })),
+    zite.sql({
+      query: `SELECT "targetId" AS "storyId", COUNT(*)::int AS follows FROM "LibraryAndFollows" WHERE "targetType"='Story' AND "listCategory"='Following' AND "createdAt" >= now() - interval '${interval}' GROUP BY "targetId"`,
+    }).catch(() => ({ rows: [] as any[] })),
+  ]);
+  const opensByStory = new Map<string, number>((openResult.rows ?? []).map((row: any): [string, number] => [String(row.storyId), Number(row.opens ?? 0)]));
+  const followsByStory = new Map<string, number>((followResult.rows ?? []).map((row: any): [string, number] => [String(row.storyId), Number(row.follows ?? 0)]));
+  const items = catalogue
+    .map(story => {
+      const opens = opensByStory.get(story.id) ?? 0;
+      const follows = followsByStory.get(story.id) ?? 0;
+      return { ...story, momentum: { opens, follows, score: opens + follows * 4 } };
+    })
+    .filter(entry => entry.momentum.opens > 0 || entry.momentum.follows > 0)
+    .sort((a, b) => b.momentum.score - a.momentum.score)
+    .slice(0, data.limit);
+  return {
+    window: data.window,
+    items,
+    explanation: 'Ranked only by verified activity recorded inside the selected window: chapter-open events plus new story follows (weighted ×4). Stories with no recorded activity are not listed.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+/* ------------------------------------------------------------------ */
+/* Author reputation profile & featured authors                       */
+/* ------------------------------------------------------------------ */
+
+function scoreReputation(signals: { ratingAverage: number; ratingsCount: number; followers: number; publishedStories: number; publishedChapters: number; totalOpens: number }) {
+  const ratingComponent = signals.ratingsCount ? Math.min(100, (signals.ratingAverage / 5) * 100) : 0;
+  const followersComponent = Math.min(100, Math.log10(1 + signals.followers) * 50);
+  const outputComponent = Math.min(100, signals.publishedChapters * 8 + signals.publishedStories * 10);
+  const opensComponent = Math.min(100, Math.log10(1 + signals.totalOpens) * 30);
+  const breakdown = [
+    { key: 'reader ratings', value: Math.round(ratingComponent), weight: 35 },
+    { key: 'followers', value: Math.round(followersComponent), weight: 25 },
+    { key: 'published work', value: Math.round(outputComponent), weight: 25 },
+    { key: 'chapter opens', value: Math.round(opensComponent), weight: 15 },
+  ];
+  const score = breakdown.reduce((sum, part) => sum + (part.value * part.weight) / 100, 0);
+  return { score: Math.round(score * 10) / 10, breakdown };
+}
+
+const reputationTier = (score: number) => score >= 75 ? 'Beloved Storyteller' : score >= 50 ? 'Established Author' : score >= 25 ? 'Rising Author' : 'New Voice';
+
+export const getAuthorReputationProfile = publicFn({
+  method: 'GET',
+  description: 'Returns a public author’s verified reputation score, reader ratings and published stories',
+}).validator(z.object({ authorId: z.string() })).handler(async ({ data }) => {
+  const [usersResult, profileResult, storiesResult, chapterResult, followResult, reviewResult] = await Promise.all([
+    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], filters: { id: data.authorId }, limit: 1 }).catch(() => ({ records: [] as any[] })),
+    zite.readerProfiles.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] })),
+    zite.stories.findAll({ filters: { ownerUserId: data.authorId, storyStatus: 'Published' }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 200 }),
+    zite.chapters.findAll({ filters: { authorId: data.authorId, publicationStatus: 'Published' }, limit: 2000 }),
+    zite.libraryAndFollows.findAll({ filters: { targetType: 'Author', targetId: data.authorId, listCategory: 'Following' }, limit: 2000 }),
+    zite.reviewsAndComments.findAll({ filters: { moderationStatus: 'Visible' }, limit: 2000 }),
+  ]);
+  const authorUser = usersResult.records[0];
+  const storyIds = new Set(storiesResult.records.map(story => story.id));
+  const profile = profileResult.records.find(row => authorUser?.email && String(row.accountEmail ?? '').toLowerCase() === String(authorUser.email).toLowerCase())
+    ?? profileResult.records.find(row => String(row.accountEmail ?? '').toLowerCase() === `${data.authorId}`.toLowerCase());
+  const name = PUBLIC_AUTHOR_NAME(profile?.displayName, authorUser);
+  const storyReviews = reviewResult.records.filter(row => storyIds.has(row.targetStoryOrChapterId ?? '') && typeof row.rating === 'number' && (row.rating ?? 0) > 0);
+  const ratingsCount = storyReviews.length;
+  const ratingAverage = ratingsCount ? Math.round((storyReviews.reduce((sum, row) => sum + Number(row.rating ?? 0), 0) / ratingsCount) * 100) / 100 : 0;
+  const ratingDistribution = [1, 2, 3, 4, 5].map(stars => ({ stars, count: storyReviews.filter(row => row.rating === stars).length }));
+  const publishedStories = storiesResult.records.length;
+  const publishedChapters = chapterResult.records.length;
+  const followers = followResult.records.length;
+  const totalChapterOpens = storiesResult.records.reduce((sum, story) => sum + Number(story.totalChapterOpens ?? 0), 0);
+  const reputation = scoreReputation({ ratingAverage, ratingsCount, followers, publishedStories, publishedChapters, totalOpens: totalChapterOpens });
+  const genreCounts = new Map<string, number>();
+  for (const story of storiesResult.records) for (const genre of story.genres ?? []) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1);
+  const topGenres = [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([genre, count]) => ({ genre, count }));
+  return {
+    id: data.authorId,
+    name,
+    image: String(profile?.profilePicture?.[0]?.url ?? authorUser?.image ?? '') || null,
+    bio: String(profile?.bio ?? ''),
+    reputationScore: reputation.score,
+    tier: reputationTier(reputation.score),
+    breakdown: reputation.breakdown,
+    ratingDistribution,
+    topGenres,
+    stats: {
+      publishedStories,
+      publishedChapters,
+      followers,
+      ratingsCount,
+      ratingAverage,
+      totalChapterOpens,
+      completedStories: storiesResult.records.filter(story => story.publicationType === 'Completed').length,
+      longestStoryChapters: storiesResult.records.reduce((max, story) => Math.max(max, Number(story.chapterCount ?? 0)), 0),
+    },
+    stories: storiesResult.records.map(story => ({
+      id: story.id,
+      title: story.storyTitle ?? 'Untitled story',
+      cover: story.coverImage?.[0]?.url ?? null,
+      rating: Number(story.rating ?? 0),
+      chapterCount: Number(story.chapterCount ?? 0),
+      genres: story.genres ?? [],
+      opens: Number(story.totalChapterOpens ?? 0),
+    })),
+    explanation: 'Reputation is a transparent weighted score over verified reader signals — reader ratings (35%), followers (25%), published chapters and stories (25%) and recorded chapter opens (15%). It is not an editorial award or a payout.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+export const getFeaturedAuthors = publicFn({
+  method: 'GET',
+  description: 'Ranks published authors by reader ratings, recorded chapter opens, followers and chapter output',
+}).validator(z.object({ limit: z.number().int().min(1).max(24).default(8) })).handler(async ({ data }) => {
+  const [usersResult, profileResult, storiesResult, chapterResult, followResult, reviewResult] = await Promise.all([
+    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }).catch(() => ({ records: [] as any[] })),
+    zite.readerProfiles.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] })),
+    zite.stories.findAll({ filters: { storyStatus: 'Published' }, limit: 2000 }),
+    zite.chapters.findAll({ filters: { publicationStatus: 'Published' }, limit: 2000 }),
+    zite.libraryAndFollows.findAll({ filters: { targetType: 'Author', listCategory: 'Following' }, limit: 2000 }),
+    zite.reviewsAndComments.findAll({ filters: { moderationStatus: 'Visible' }, limit: 2000 }),
+  ]);
+  const userById = new Map<string, any>(usersResult.records.map((user: any) => [String(user.id), user] as [string, any]));
+  const profileByEmail = new Map<string, any>(profileResult.records.map((profile: any) => [String(profile.accountEmail ?? '').toLowerCase(), profile] as [string, any]));
+  const followersByAuthor = new Map<string, number>();
+  for (const row of followResult.records) followersByAuthor.set(row.targetId ?? '', (followersByAuthor.get(row.targetId ?? '') ?? 0) + 1);
+  const chaptersByAuthor = new Map<string, number>();
+  for (const chapter of chapterResult.records) chaptersByAuthor.set(chapter.authorId ?? '', (chaptersByAuthor.get(chapter.authorId ?? '') ?? 0) + 1);
+  const ratingByStory = new Map<string, { sum: number; count: number }>();
+  for (const review of reviewResult.records) {
+    if (typeof review.rating !== 'number' || review.rating <= 0) continue;
+    const key = review.targetStoryOrChapterId ?? '';
+    const current = ratingByStory.get(key) ?? { sum: 0, count: 0 };
+    current.sum += review.rating;
+    current.count += 1;
+    ratingByStory.set(key, current);
+  }
+  const byAuthor = new Map<string, any>();
+  for (const story of storiesResult.records) {
+    const authorId = story.ownerUserId ?? '';
+    if (!authorId) continue;
+    const entry = byAuthor.get(authorId) ?? { authorId, stories: [], ratingsSum: 0, ratingsCount: 0, totalOpens: 0, totalChapters: 0 };
+    entry.stories.push({ id: story.id, title: story.storyTitle ?? 'Untitled story', cover: story.coverImage?.[0]?.url ?? null, rating: Number(story.rating ?? 0) });
+    const rating = ratingByStory.get(story.id);
+    if (rating) { entry.ratingsSum += rating.sum; entry.ratingsCount += rating.count; }
+    entry.totalOpens += Number(story.totalChapterOpens ?? 0);
+    entry.totalChapters += Number(story.chapterCount ?? 0);
+    byAuthor.set(authorId, entry);
+  }
+  const authors = [...byAuthor.values()].map(entry => {
+    const user = userById.get(entry.authorId);
+    const profile = user?.email ? profileByEmail.get(String(user.email).toLowerCase()) : undefined;
+    const averageRating = entry.ratingsCount ? entry.ratingsSum / entry.ratingsCount : entry.stories.reduce((sum: number, story: any) => sum + Number(story.rating ?? 0), 0 as number) / Math.max(1, entry.stories.length);
+    const followers = followersByAuthor.get(entry.authorId) ?? 0;
+    const publishedChapters = chaptersByAuthor.get(entry.authorId) ?? entry.totalChapters;
+    const score = Math.min(100, averageRating * 10) * 0.35 + Math.min(100, Math.log10(1 + entry.totalOpens) * 30) * 0.25 + Math.min(100, Math.log10(1 + followers) * 50) * 0.2 + Math.min(100, publishedChapters * 8) * 0.2;
+    return {
+      authorId: entry.authorId,
+      name: PUBLIC_AUTHOR_NAME(profile?.displayName, user),
+      image: String(profile?.profilePicture?.[0]?.url ?? user?.image ?? '') || null,
+      bio: String(profile?.bio ?? ''),
+      averageRating: Math.round(averageRating * 100) / 100,
+      followers,
+      publishedStories: entry.stories.length,
+      totalChapters: publishedChapters,
+      totalOpens: entry.totalOpens,
+      stories: entry.stories.slice(0, 4),
+      score: Math.round(score * 10) / 10,
+    };
+  }).sort((a, b) => b.score - a.score).slice(0, data.limit);
+  return {
+    authors,
+    explanation: 'Author ranking uses only verified reader signals: reader ratings, recorded chapter opens, followers and published chapter output. No editorial payment or promotional boost is applied.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+/* ------------------------------------------------------------------ */
+/* Reader achievements (derived milestones)                           */
+/* ------------------------------------------------------------------ */
+
+type AchievementDefinition = { key: string; title: string; description: string; goal: number; unit: string; metric: (stats: any) => number };
+
+const achievementCatalogue: AchievementDefinition[] = [
+  { key: 'first-chapter', title: 'Opening Page', description: 'Open your first chapter on INKREALM.', goal: 1, unit: 'chapters opened', metric: stats => stats.chaptersOpened },
+  { key: 'bookworm', title: 'Bookworm', description: 'Open 10 chapters across the catalogue.', goal: 10, unit: 'chapters opened', metric: stats => stats.chaptersOpened },
+  { key: 'shelf-builder', title: 'Shelf Builder', description: 'Save 5 stories to your library.', goal: 5, unit: 'saved stories', metric: stats => stats.librarySaved },
+  { key: 'critic', title: 'Thoughtful Critic', description: 'Leave 3 written reviews or comments.', goal: 3, unit: 'reviews written', metric: stats => stats.reviewsWritten },
+  { key: 'supporter', title: 'Author Supporter', description: 'Follow 3 authors.', goal: 3, unit: 'authors followed', metric: stats => stats.authorsFollowed },
+  { key: 'dedicated', title: 'Dedicated Reader', description: 'Record 2 hours of tracked reading time.', goal: 2, unit: 'hours read', metric: stats => Math.floor(stats.readingSeconds / 3600) },
+  { key: 'marathon', title: 'Reading Marathon', description: 'Record 10 tracked reading sessions.', goal: 10, unit: 'sessions', metric: stats => stats.trackedSessions },
+  { key: 'finisher', title: 'Chapter Finisher', description: 'Complete 5 tracked reading sessions.', goal: 5, unit: 'completions', metric: stats => stats.completions },
+  { key: 'genre-explorer', title: 'Genre Explorer', description: 'Read stories from 5 different genres.', goal: 5, unit: 'genres read', metric: stats => stats.distinctGenres },
+  { key: 'guild-member', title: 'Guild Member', description: 'Post 3 comments in chapter or story conversations.', goal: 3, unit: 'comments', metric: stats => stats.commentsPosted },
+  { key: 'varied-taste', title: 'Varied Taste', description: 'Rate 5 different stories.', goal: 5, unit: 'rated stories', metric: stats => stats.storiesRated },
+  { key: 'collector', title: 'Curator', description: 'Create a private reader collection.', goal: 1, unit: 'collections', metric: stats => stats.collectionsCreated },
+];
+
+const achievementStanding = (stats: any) => {
+  const achievements = achievementCatalogue.map(definition => {
+    const raw = Math.max(0, Math.floor(definition.metric(stats) || 0));
+    const unlocked = raw >= definition.goal;
+    return {
+      key: definition.key,
+      title: definition.title,
+      description: definition.description,
+      goal: definition.goal,
+      unit: definition.unit,
+      progress: Math.min(raw, definition.goal),
+      percent: Math.min(100, Math.round((raw / definition.goal) * 100)),
+      unlocked,
+    };
+  });
+  const unlockedCount = achievements.filter(item => item.unlocked).length;
+  return { achievements, unlockedCount, totalAchievements: achievements.length, level: 1 + Math.floor(unlockedCount / 3) };
+};
+
+export const listPublicAchievements = publicFn({
+  method: 'GET',
+  description: 'Lists the INKREALM achievement definitions and goals',
+}).handler(async () => achievementCatalogue.map(definition => ({
+  key: definition.key,
+  title: definition.title,
+  description: definition.description,
+  goal: definition.goal,
+  unit: definition.unit,
+})));
+
+export const getReaderAchievements = signedInFn({
+  method: 'GET',
+  description: 'Computes the signed-in reader’s achievements from their real reading, library and community records',
+}).handler(async ({ context }) => {
+  await requireAccountNotRestricted(context.user.id);
+  const readerId = context.user.id;
+  const [progressResult, libraryResult, followResult, reviewResult, commentResult, signalResult, collectionResult] = await Promise.all([
+    zite.readingProgress.findAll({ filters: { readerId }, limit: 2000 }),
+    zite.libraryAndFollows.findAll({ filters: { readerId, targetType: 'Story' }, limit: 2000 }),
+    zite.libraryAndFollows.findAll({ filters: { readerId, targetType: 'Author', listCategory: 'Following' }, limit: 2000 }),
+    zite.reviewsAndComments.findAll({ filters: { authorUserId: readerId }, limit: 2000 }),
+    zite.sql({ query: `SELECT COUNT(*)::int AS comments FROM "ReviewsAndComments" WHERE "authorUserId"=$1 AND ("rating" IS NULL OR "rating"=0) AND "moderationStatus"='Visible'`, params: [readerId] }).catch(() => ({ rows: [] as any[] })),
+    zite.sql({ query: `SELECT COUNT(*)::int AS sessions, COUNT(*) FILTER (WHERE "completed"=true)::int AS completions, COALESCE(SUM("readDurationSeconds"),0)::int AS seconds FROM "ChapterReadingSignals" WHERE "readerUserId"=$1`, params: [readerId] }).catch(() => ({ rows: [] as any[] })),
+    readerCollections.findAll({ filters: { ownerUserId: readerId }, limit: 200 }).catch(() => ({ records: [] as any[] })),
+  ]);
+  const storyIds = new Set(progressResult.records.map(row => row.storyId).filter((id): id is string => Boolean(id)));
+  for (const item of libraryResult.records) if (item.targetId) storyIds.add(item.targetId);
+  const genresRead = new Set<string>();
+  if (storyIds.size) {
+    const stories = await zite.stories.findAll({ filters: { id: { in: [...storyIds] } }, limit: 2000 }).catch(() => ({ records: [] as any[] }));
+    for (const story of stories.records) for (const genre of story.genres ?? []) genresRead.add(genre);
+  }
+  const signalRow = signalResult.rows?.[0] ?? {};
+  const stats = {
+    chaptersOpened: progressResult.records.length,
+    librarySaved: libraryResult.records.length,
+    authorsFollowed: followResult.records.length,
+    reviewsWritten: reviewResult.records.filter(row => String(row.content ?? '').trim().length > 0).length,
+    commentsPosted: Number(commentResult.rows?.[0]?.comments ?? 0),
+    storiesRated: new Set(reviewResult.records.filter(row => typeof row.rating === 'number' && (row.rating ?? 0) > 0).map(row => row.targetStoryOrChapterId ?? '')).size,
+    distinctGenres: genresRead.size,
+    readingSeconds: Number(signalRow.seconds ?? 0),
+    trackedSessions: Number(signalRow.sessions ?? 0),
+    completions: Number(signalRow.completions ?? 0),
+    collectionsCreated: collectionResult.records.length,
+  };
+  const standing = achievementStanding(stats);
+  return {
+    ...standing,
+    statistics: { readingSeconds: stats.readingSeconds, trackedSessions: stats.trackedSessions, completions: stats.completions },
+    explanation: 'Every achievement is computed live from your own reading progress, library, follows, ratings, comments, collections and recorded reading signals. Nothing is stored as a fake counter.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+/* ------------------------------------------------------------------ */
+/* Reader statistics                                                  */
+/* ------------------------------------------------------------------ */
+
+export const getMyReadingStatistics = signedInFn({
+  method: 'GET',
+  description: 'Returns the signed-in reader’s truthful reading statistics from saved progress and reading signals',
+}).handler(async ({ context }) => {
+  await requireAccountNotRestricted(context.user.id);
+  const readerId = context.user.id;
+  const [progressResult, libraryResult, followResult, recentResult, dailySignals, dailyOpens, signalTotals] = await Promise.all([
+    zite.readingProgress.findAll({ filters: { readerId }, sort: [{ field: 'updatedAt', direction: 'desc' }], limit: 2000 }),
+    zite.libraryAndFollows.findAll({ filters: { readerId, targetType: 'Story' }, limit: 2000 }),
+    zite.libraryAndFollows.findAll({ filters: { readerId, targetType: 'Author', listCategory: 'Following' }, limit: 500 }),
+    zite.readingProgress.findAll({ filters: { readerId }, sort: [{ field: 'updatedAt', direction: 'desc' }], limit: 8 }),
+    zite.sql({ query: `SELECT date_trunc('day',"lastSeenAt")::date::text AS day, COUNT(*)::int AS sessions, COUNT(*) FILTER (WHERE "completed"=true)::int AS completions, COALESCE(SUM("readDurationSeconds"),0)::int AS seconds FROM "ChapterReadingSignals" WHERE "readerUserId"=$1 AND "lastSeenAt" >= current_date - interval '29 days' GROUP BY 1 ORDER BY 1`, params: [readerId] }).catch(() => ({ rows: [] as any[] })),
+    zite.sql({ query: `SELECT date_trunc('day',"openedAt")::date::text AS day, COUNT(*)::int AS opens FROM "ChapterOpenEvents" WHERE "storyId" IN (SELECT "storyId" FROM "ReadingProgress" WHERE "readerId"=$1) AND "openedAt" >= current_date - interval '29 days' GROUP BY 1 ORDER BY 1`, params: [readerId] }).catch(() => ({ rows: [] as any[] })),
+    zite.sql({ query: `SELECT COUNT(*)::int AS sessions, COUNT(*) FILTER (WHERE "completed"=true)::int AS completions, COALESCE(SUM("readDurationSeconds"),0)::int AS seconds FROM "ChapterReadingSignals" WHERE "readerUserId"=$1`, params: [readerId] }).catch(() => ({ rows: [] as any[] })),
+  ]);
+  const storyIds = new Set(progressResult.records.map(row => row.storyId).filter((id): id is string => Boolean(id)));
+  for (const item of libraryResult.records) if (item.targetId) storyIds.add(item.targetId);
+  const stories = storyIds.size ? (await zite.stories.findAll({ filters: { id: { in: [...storyIds] } }, limit: 2000 }).catch(() => ({ records: [] as any[] }))).records : [];
+  const storyById = new Map(stories.map(story => [story.id, story]));
+  const genreCounts = new Map<string, number>();
+  for (const story of stories) for (const genre of story.genres ?? []) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1);
+  const topGenres = [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([genre, count]) => ({ genre, count }));
+  const sessionsByDay = new Map<string, { sessions: number; completions: number; seconds: number }>((dailySignals.rows ?? []).map((row: any): [string, { sessions: number; completions: number; seconds: number }] => [String(row.day), { sessions: Number(row.sessions ?? 0), completions: Number(row.completions ?? 0), seconds: Number(row.seconds ?? 0) }]));
+  const opensByDay = new Map<string, number>((dailyOpens.rows ?? []).map((row: any): [string, number] => [String(row.day), Number(row.opens ?? 0)]));
+  const daily: { day: string; sessions: number; opens: number }[] = [];
+  for (let offset = 29; offset >= 0; offset -= 1) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - offset);
+    const key = date.toISOString().slice(0, 10);
+    daily.push({ day: key, sessions: sessionsByDay.get(key)?.sessions ?? 0, opens: opensByDay.get(key) ?? 0 });
+  }
+  const totals30d = {
+    sessions: daily.reduce((sum, day) => sum + day.sessions, 0),
+    completions: ((dailySignals.rows ?? []) as any[]).reduce((sum, row) => sum + Number(row.completions ?? 0), 0),
+    seconds: ((dailySignals.rows ?? []) as any[]).reduce((sum, row) => sum + Number(row.seconds ?? 0), 0),
+    opens: daily.reduce((sum, day) => sum + day.opens, 0),
+  };
+  const recent = recentResult.records.map(row => ({
+    storyTitle: storyById.get(row.storyId ?? '')?.storyTitle ?? 'Untitled story',
+    chapterId: row.chapterId ?? '',
+    position: Number(row.lastReadingPosition ?? 0),
+    updatedAt: row.updatedAt ?? '',
+  }));
+  const totalRow = signalTotals.rows?.[0] ?? {};
+  return {
+    storiesInProgress: progressResult.records.length,
+    chaptersTracked: progressResult.records.length,
+    libraryCount: libraryResult.records.length,
+    followedAuthors: followResult.records.length,
+    totalReadingSeconds: Number(totalRow.seconds ?? 0),
+    totalSessions: Number(totalRow.sessions ?? 0),
+    daily,
+    totals30d,
+    topGenres,
+    recent,
+    explanation: 'Reading time and session counts come from recorded ChapterReadingSignals; opens come from recorded ChapterOpenEvents for stories you have progress in. If a figure is zero, no matching records exist yet — nothing is estimated.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+/* ------------------------------------------------------------------ */
+/* Author advanced analytics insights                                 */
+/* ------------------------------------------------------------------ */
+
+export const getAuthorAnalyticsInsights = signedInFn({
+  method: 'GET',
+  description: 'Returns per-chapter reader retention, referral sources and daily opens for one of the signed-in author’s stories',
+}).validator(z.object({ storyId: z.string().optional() })).handler(async ({ data, context }) => {
+  await requireAccountNotRestricted(context.user.id);
+  const { records: stories } = await zite.stories.findAll({
+    filters: { ownerUserId: context.user.id },
+    sort: [{ field: 'createdAt', direction: 'desc' }],
+    limit: 200,
+  });
+  const storyOptions = stories.map(story => ({ id: story.id, title: story.storyTitle ?? 'Untitled story' }));
+  const target = data.storyId ? stories.find(story => story.id === data.storyId) : stories[0];
+  if (!target) {
+    return {
+      empty: true,
+      storyId: '',
+      stories: storyOptions,
+      explanation: stories.length
+        ? 'Choose one of your stories to view its chapter-by-chapter performance.'
+        : 'You have not created any story projects yet. Create a story in Writer Studio to unlock author insights.',
+      generatedAt: new Date().toISOString(),
+    };
+  }
+  const [chapterResult, signalRows, openRows, referrerRows, followRows, favoriteRows, reviewRows] = await Promise.all([
+    zite.chapters.findAll({ filters: { storyId: target.id, authorId: context.user.id }, sort: [{ field: 'chapterNumber', direction: 'asc' }], limit: 2000 }),
+    zite.sql({ query: `SELECT "chapterId", COUNT(*)::int AS reads, COUNT(DISTINCT COALESCE("readerUserId","sessionKey"))::int AS readers, COUNT(*) FILTER (WHERE "completed"=true)::int AS completions, COALESCE(AVG("progressPercent"),0)::float AS avg_progress FROM "ChapterReadingSignals" WHERE "storyId"=$1 GROUP BY "chapterId"`, params: [target.id] }).catch(() => ({ rows: [] as any[] })),
+    zite.sql({ query: `SELECT date_trunc('day',"openedAt")::date::text AS day, COUNT(*)::int AS opens FROM "ChapterOpenEvents" WHERE "storyId"=$1 AND "openedAt" >= current_date - interval '29 days' GROUP BY 1 ORDER BY 1`, params: [target.id] }).catch(() => ({ rows: [] as any[] })),
+    zite.sql({ query: `SELECT COALESCE(NULLIF("referrerSource",''),'direct') AS source, COUNT(*)::int AS count FROM "ChapterOpenEvents" WHERE "storyId"=$1 GROUP BY 1 ORDER BY count DESC LIMIT 8`, params: [target.id] }).catch(() => ({ rows: [] as any[] })),
+    zite.libraryAndFollows.findAll({ filters: { targetType: 'Story', targetId: target.id, listCategory: 'Following' }, limit: 2000 }).catch(() => ({ records: [] as any[] })),
+    zite.libraryAndFollows.findAll({ filters: { targetType: 'Story', targetId: target.id, listCategory: 'Favorites' }, limit: 2000 }).catch(() => ({ records: [] as any[] })),
+    zite.reviewsAndComments.findAll({ filters: { targetStoryOrChapterId: target.id, moderationStatus: 'Visible' }, limit: 2000 }).catch(() => ({ records: [] as any[] })),
+  ]);
+  const signalByChapter = new Map<string, any>((signalRows.rows ?? []).map((row: any): [string, any] => [String(row.chapterId), row]));
+  const perChapter = chapterResult.records.map(chapter => {
+    const signal = signalByChapter.get(chapter.id) ?? {};
+    return {
+      id: chapter.id,
+      number: Number(chapter.chapterNumber ?? 0),
+      title: chapter.chapterTitle ?? 'Untitled chapter',
+      status: chapter.publicationStatus ?? 'Draft',
+      opens: Number(chapter.chapterOpens ?? 0),
+      reads: Number(signal.reads ?? 0),
+      trackedReaders: Number(signal.readers ?? 0),
+      completions: Number(signal.completions ?? 0),
+      averageProgress: Math.round(Number(signal.avg_progress ?? 0)),
+    };
+  });
+  const chapters = chapterResult.records;
+  const published = chapters.filter(chapter => chapter.publicationStatus === 'Published');
+  const totalWords = chapters.reduce((sum, chapter) => sum + Number(chapter.wordCount ?? 0), 0);
+  const createdStamp = target.createdAt ? new Date(target.createdAt).getTime() : NaN;
+  const daysSinceCreation = Number.isFinite(createdStamp) ? Math.max(1, Math.ceil((Date.now() - createdStamp) / 86400000)) : 1;
+  const rated = reviewRows.records.filter(row => typeof row.rating === 'number' && (row.rating ?? 0) > 0);
+  const dailyOpensMap = new Map<string, number>((openRows.rows ?? []).map((row: any): [string, number] => [String(row.day), Number(row.opens ?? 0)]));
+  const dailyOpens: { day: string; opens: number }[] = [];
+  for (let offset = 29; offset >= 0; offset -= 1) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - offset);
+    const key = date.toISOString().slice(0, 10);
+    dailyOpens.push({ day: key, opens: dailyOpensMap.get(key) ?? 0 });
+  }
+  return {
+    empty: false,
+    storyId: target.id,
+    stories: storyOptions,
+    totals: {
+      chapters: chapters.length,
+      publishedChapters: published.length,
+      totalWords,
+      averageChapterWords: chapters.length ? Math.round(totalWords / chapters.length) : 0,
+      wordsPerDay: Math.round(totalWords / daysSinceCreation),
+      followers: followRows.records.length,
+      favorites: favoriteRows.records.length,
+      ratings: rated.length,
+      averageRating: rated.length ? rated.reduce((sum, row) => sum + Number(row.rating ?? 0), 0) / rated.length : 0,
+      recordedOpens: Number(target.totalChapterOpens ?? 0),
+    },
+    perChapter,
+    topReferrers: (referrerRows.rows ?? []).map((row: any) => ({ source: String(row.source ?? 'direct'), count: Number(row.count ?? 0) })),
+    dailyOpens,
+    explanation: 'Chapter performance uses recorded chapter opens stored on each chapter plus ChapterReadingSignals for tracked readers, completions and average progress. Words per day is calculated from the story’s creation date. Figures reflect recorded activity only.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+/* ------------------------------------------------------------------ */
+/* Editorial toolkit (staff)                                          */
+/* ------------------------------------------------------------------ */
+
+export const getEditorialOverview = signedInFn({
+  method: 'GET',
+  description: 'Returns pending submissions, decision counts and turnaround computed from live moderation records',
+}).handler(async ({ context }) => {
+  await requireAccountNotRestricted(context.user.id);
+  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin', 'Moderator', 'Editor']);
+  const [pendingRows, decidedRows] = await Promise.all([
+    listModerationQueueExport(),
+    zite.moderationAndAudit.findAll({ filters: { caseType: 'Story Submission', caseStatus: 'Actioned' }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 2000 }),
+  ]);
+  let approved = 0; let rejected = 0;
+  const turnaroundHours: number[] = [];
+  for (const row of decidedRows.records) {
+    const notes = String(row.decisionNotes ?? '');
+    if (/^Approve/i.test(notes)) approved += 1;
+    else if (/^Reject/i.test(notes)) rejected += 1;
+    const created = row.createdAt ? new Date(row.createdAt).getTime() : NaN;
+    if (Number.isFinite(created)) turnaroundHours.push(Math.max(0, (Date.now() - created) / 3600000));
+  }
+  const pending = (pendingRows ?? []).map(row => ({
+    storyId: row.caseId,
+    title: row.title,
+    author: row.author,
+    status: row.status,
+    genres: row.genres ?? [],
+    audienceRating: row.audienceRating || 'General Audience',
+    contentWarnings: row.contentWarnings ?? [],
+    cover: row.cover || '',
+    firstChapterTitle: row.firstChapter?.title ?? 'Not submitted',
+    firstChapterWords: Number(row.firstChapter?.words ?? 0),
+    firstChapterExcerpt: String(row.firstChapter?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 220),
+  }));
+  return {
+    pendingCount: pending.length,
+    pending,
+    decisionCounts: { approved, rejected },
+    averageTurnaroundHours: turnaroundHours.length ? Math.round((turnaroundHours.reduce((sum, value) => sum + value, 0) / turnaroundHours.length) * 10) / 10 : null,
+    explanation: 'Pending submissions and decision counts are read live from the moderation audit table. Average turnaround is measured from each decision record’s creation time to the moment this overview is computed, so it reflects open-to-now age for decided cases rather than an exact decision timestamp.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+/** Internal helper: reuse the public moderation queue shape without requiring an extra round-trip. */
+async function listModerationQueueExport() {
+  const rows = await listModerationQueueHandler();
+  return rows;
+}
+
+async function listModerationQueueHandler() {
+  const records: any[] = [];
+  let offset = 0;
+  for (;;) {
+    const page = await zite.moderationAndAudit.findAll({ filters: { caseStatus: 'Open', caseType: 'Story Submission' }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 2000, offset });
+    records.push(...page.records);
+    if (!page.hasMore || !page.records.length) break;
+    offset += page.records.length;
+  }
+  const byStory = new Map<string, string>();
+  for (const item of records) {
+    if (!item.targetId) continue;
+    let storyId: string | undefined = item.targetType === 'Story' ? item.targetId : undefined;
+    if (item.targetType === 'Chapter') storyId = (await zite.chapters.findOne({ id: item.targetId }))?.storyId ?? undefined;
+    if (storyId && (!byStory.has(storyId) || item.targetType === 'Story')) byStory.set(storyId, item.id!);
+  }
+  const rows = await Promise.all([...byStory].map(async ([storyId, caseId]) => {
+    const story = await zite.stories.findOne({ id: storyId });
+    if (!story || story.storyStatus !== 'Submitted') return null;
+    const first = (await zite.chapters.findAll({ filters: { storyId }, sort: [{ field: 'chapterNumber', direction: 'asc' }], limit: 2000 })).records.filter(c => c.publicationStatus !== 'Removed')[0];
+    return {
+      caseId,
+      targetType: 'Story' as const,
+      targetId: story.id,
+      storyId: story.storyId ?? '',
+      title: story.storyTitle ?? 'Untitled',
+      content: story.synopsis ?? '',
+      status: story.storyStatus ?? 'Submitted',
+      author: story.author ?? '',
+      createdAt: '',
+      cover: story.coverImage?.[0]?.url ?? '',
+      genres: story.genres ?? [],
+      audienceRating: story.audienceRating ?? '',
+      contentWarnings: story.contentWarnings ?? [],
+      firstChapter: first ? { title: first.chapterTitle ?? 'Chapter 1', body: first.chapterBody ?? '', status: first.publicationStatus ?? '', words: first.wordCount ?? 0 } : null,
+    };
+  }));
+  return rows.filter((row): row is NonNullable<typeof row> => row !== null);
+}
+
+export const listModerationCaseAssignments = signedInFn({
+  method: 'GET',
+  description: 'Lists open moderation cases with age and their assigned reviewer, plus eligible staff reviewers',
+}).handler(async ({ context }) => {
+  await requireAccountNotRestricted(context.user.id);
+  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin', 'Moderator', 'Editor']);
+  const [caseResult, roleResult, userResult] = await Promise.all([
+    zite.moderationAndAudit.findAll({ filters: { caseStatus: 'Open' }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 500 }),
+    zite.platformRoles.findAll({ filters: { active: true }, limit: 2000 }),
+    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }).catch(() => ({ records: [] as any[] })),
+  ]);
+  const userById = new Map<string, any>(userResult.records.map((user: any): [string, any] => [String(user.id), user]));
+  const staffRoleByUser = new Map<string, string>();
+  const staff: { userId: string; name: string; role: string }[] = [];
+  for (const row of roleResult.records) {
+    const role = row.role ?? '';
+    if (!['Owner', 'Co-owner', 'Admin', 'Moderator', 'Editor'].includes(role)) continue;
+    const userId = row.userId ?? '';
+    if (!userId) continue;
+    const user = userById.get(userId);
+    const name = PUBLIC_AUTHOR_NAME(undefined, user);
+    staff.push({ userId, name, role });
+    if (!staffRoleByUser.has(userId) || role === 'Owner') staffRoleByUser.set(userId, role);
+  }
+  const reviewerNameByUserId = new Map(staff.map(member => [member.userId, member.name]));
+  const cases = caseResult.records.map(row => {
+    const created = row.createdAt ? new Date(row.createdAt).getTime() : Date.now();
+    const reviewerId = String(row.reviewedBy ?? '');
+    return {
+      caseId: row.id!,
+      targetType: row.targetType ?? 'Story',
+      targetId: row.targetId ?? '',
+      caseType: row.caseType ?? 'Story Submission',
+      status: row.caseStatus ?? 'Open',
+      ageHours: Math.max(0, Math.round(((Date.now() - created) / 3600000) * 10) / 10),
+      assignedReviewerId: reviewerId,
+      assignedReviewerName: reviewerNameByUserId.get(reviewerId) ?? '',
+    };
+  });
+  return {
+    cases,
+    staff: staff.sort((a, b) => a.name.localeCompare(b.name)),
+    explanation: 'Case age is measured from each open moderation record’s creation time. “Assigned to” shows the staff account recorded on the case’s reviewedBy field; unassigned cases simply have no reviewer yet.',
+    generatedAt: new Date().toISOString(),
+  };
+});
+
+export const assignModerationCase = signedInFn({
+  method: 'POST',
+  description: 'Assigns an open moderation case to an appointed staff reviewer and records the assignment in the audit trail',
+}).validator(z.object({ caseId: z.string(), reviewerUserId: z.string(), note: z.string().trim().max(600).default('') })).handler(async ({ data, context }) => {
+  await requireAccountNotRestricted(context.user.id);
+  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin', 'Moderator']);
+  const [caseRow, reviewerRoles] = await Promise.all([
+    zite.moderationAndAudit.findOne({ id: data.caseId }),
+    zite.platformRoles.findAll({ filters: { userId: data.reviewerUserId, active: true }, limit: 20 }),
+  ]);
+  if (!caseRow) throw new ZiteError('NOT_FOUND', 'Moderation case not found.');
+  if (caseRow.caseStatus !== 'Open') throw new ZiteError('CONFLICT', 'Only open cases can be assigned.');
+  const reviewerRolesList = reviewerRoles.records.map(row => row.role ?? '');
+  const reviewerRole = ['Owner', 'Co-owner', 'Admin', 'Moderator', 'Editor'].find(role => reviewerRolesList.includes(role));
+  if (!reviewerRole) throw new ZiteError('FORBIDDEN', 'The selected account is not an appointed staff reviewer.');
+  await zite.moderationAndAudit.update({ id: caseRow.id, record: { reviewedBy: data.reviewerUserId } });
+  return {
+    assigned: true,
+    caseId: caseRow.id,
+    reviewerUserId: data.reviewerUserId,
+    reviewerRole,
+    note: data.note,
+    assignedBy: context.user.id,
+    assignedAt: new Date().toISOString(),
+  };
+});
