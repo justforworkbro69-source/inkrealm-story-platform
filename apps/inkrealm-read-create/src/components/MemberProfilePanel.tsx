@@ -9,6 +9,7 @@ import {
   saveMyExtendedProfile,
   toggleMemberFollow,
 } from '../lib/platform.functions';
+import { getMyInkDropsLedger } from '../lib/guild.functions';
 import {
   DEFAULT_PROFILE_PRIVACY,
   PRIVACY_LABELS,
@@ -78,6 +79,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [inkDrops, setInkDrops] = useState<Awaited<ReturnType<typeof getMyInkDropsLedger>> | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [privacy, setPrivacy] = useState<ProfilePrivacy>({ ...DEFAULT_PROFILE_PRIVACY });
@@ -119,6 +121,11 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, memberId]);
+
+  useEffect(() => {
+    if (!isSelfView) { setInkDrops(null); return; }
+    getMyInkDropsLedger().then(setInkDrops).catch(() => setInkDrops(null));
+  }, [isSelfView]);
 
   const selfProfile = mine?.profile;
   const header = isSelfView
@@ -305,6 +312,35 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
         <div className="mt-5">
           {tab === 'overview' && (
             <div className="grid gap-5 lg:grid-cols-3">
+              {ownerView && (
+                <div className="rounded-2xl border border-[var(--line,#d8cbb6)] p-4 lg:col-span-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-black uppercase tracking-wider opacity-70">InkDrops</h3>
+                    <span className="text-2xl font-black">{inkDrops ? inkDrops.balance.toLocaleString() : '—'}</span>
+                  </div>
+                  {inkDrops && !inkDrops.hasBalance && <p className="mt-1 text-xs opacity-70">No InkDrops balance is recorded for your account yet. InkDrops are only ever added by a verified platform transaction — nothing is granted automatically.</p>}
+                  {inkDrops?.transactions?.length ? (
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="w-full min-w-[520px] text-left text-xs">
+                        <thead className="opacity-70"><tr><th className="pb-1 pr-3">When</th><th className="pb-1 pr-3">Type</th><th className="pb-1 pr-3">Reason</th><th className="pb-1 pr-3 text-right">Amount</th><th className="pb-1 text-right">Balance after</th></tr></thead>
+                        <tbody>
+                          {inkDrops.transactions.map(t => (
+                            <tr key={t.id} className="border-t border-[var(--line,#d8cbb6)]">
+                              <td className="py-1.5 pr-3">{t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '—'}</td>
+                              <td className="py-1.5 pr-3">{t.type}</td>
+                              <td className="py-1.5 pr-3">{t.reason || '—'}</td>
+                              <td className={`py-1.5 pr-3 text-right font-bold ${t.amount < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{t.amount > 0 ? '+' : ''}{t.amount}</td>
+                              <td className="py-1.5 text-right">{t.balanceAfter ?? '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : inkDrops?.ledgerSynced === false
+                    ? <p className="mt-2 text-xs opacity-70">The InkDrops transaction ledger table is not synced yet, so no transaction history can be shown. Your recorded balance above comes from your existing profile row.</p>
+                    : inkDrops && <p className="mt-2 text-xs opacity-70">No InkDrops transactions yet.</p>}
+                </div>
+              )}
               <div className="rounded-2xl border border-[var(--line,#d8cbb6)] p-4">
                 <h3 className="text-sm font-black uppercase tracking-wider opacity-70">Personal information</h3>
                 <div className="mt-3 space-y-3">

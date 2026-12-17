@@ -22,8 +22,39 @@ export const Route = createRootRouteWithContext<ZiteRouterContext>()({
     links: [{ rel: 'stylesheet', href: appCss }, { rel: 'manifest', href: '/manifest.webmanifest' }, { rel: 'icon', href: '/inkrealm-icon.svg', type: 'image/svg+xml' }, { rel: 'apple-touch-icon', href: '/inkrealm-icon.svg' }],
   }),
   component: Outlet,
+  errorComponent: RootError,
+  notFoundComponent: RootNotFound,
   shellComponent: RootDocument,
 });
+
+function RootError({ error, reset }: { error: Error; reset: () => void }) {
+  return (
+    <main id="main-content" role="alert" className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center text-[#efeaff]">
+      <p className="text-[11px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
+      <h1 className="text-2xl font-black">Something interrupted this page</h1>
+      <p className="text-sm leading-6 text-[#c9bde8]">Your account and saved work are unaffected. Try again, or return to the home page.</p>
+      <details className="w-full rounded-xl border border-[#3a2d63] bg-[#181434] p-3 text-left text-xs text-[#b9a9e6]">
+        <summary className="cursor-pointer font-bold">Technical detail</summary>
+        <p className="mt-2 break-words font-mono">{error?.message || 'Unknown error'}</p>
+      </details>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button onClick={() => reset()} className="rounded-xl bg-[#5D3FD3] px-4 py-2.5 text-sm font-extrabold text-white">Try again</button>
+        <a href="/" className="rounded-xl border border-[#3a2d63] px-4 py-2.5 text-sm font-bold">Return to INKREALM</a>
+      </div>
+    </main>
+  );
+}
+
+function RootNotFound() {
+  return (
+    <main id="main-content" className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center text-[#efeaff]">
+      <p className="text-[11px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
+      <h1 className="text-2xl font-black">This page is not in the story</h1>
+      <p className="text-sm leading-6 text-[#c9bde8]">The page you asked for does not exist or was moved. Discover is the best place to pick up again.</p>
+      <a href="/" className="rounded-xl bg-[#5D3FD3] px-4 py-2.5 text-sm font-extrabold text-white">Return to INKREALM</a>
+    </main>
+  );
+}
 
 function RootDocument({ children }: { children: ReactNode }) {
   // Apply the saved platform preference at the document shell so /admin and every

@@ -12,6 +12,7 @@ import AdminStoryCataloguePanel from '../components/AdminStoryCataloguePanel';
 import ApprovedStoriesPanel from '../components/ApprovedStoriesPanel';
 import OwnerAnalyticsDashboard from '../components/OwnerAnalyticsDashboard';
 import GuildSupervisionPanel from '../components/GuildSupervisionPanel';
+import GenreManagementPanel from '../components/GenreManagementPanel';
 
 export const Route=createFileRoute('/admin')({component:InkRealmAdminRoute});
 function InkRealmAdminRoute(){
@@ -39,6 +40,7 @@ function InkRealmAdminRoute(){
     {label:'Users & hierarchy'},
     {label:'Announcements'},
     {label:'Guilds and Supervision'},
+    {label:'Genre catalogue'},
     {label:'Enforcement'},
     {label:'Appeals'},
     {label:'Enforcement history'},
@@ -66,6 +68,7 @@ function InkRealmAdminRoute(){
     {activeSection==='Story performance'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Story performance" hideNavigation/>}
     {activeSection==='Analytics'&&<OwnerAnalyticsDashboard/>}
     {activeSection==='Guilds and Supervision'&&<GuildSupervisionPanel/>}
+    {activeSection==='Genre catalogue'&&<GenreManagementPanel/>}
     {activeSection==='Users & hierarchy'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Users & hierarchy" hideNavigation/>}
     {activeSection==='Announcements'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Announcements" hideNavigation/>}
     {activeSection==='Enforcement'&&<OwnerOperationsPanel key={activeSection} user={user} accessRole={roles.includes('Owner')?'Owner':'Co-owner'} initialTab="Enforcement" hideNavigation/>}
