@@ -36,6 +36,12 @@ jobs:
       - name: Verify Phase 2 author workflow
         if: always()
         run: node scripts/verify-phase-2-author-workflow.mjs
+      - name: Verify server-only import boundaries
+        if: always()
+        run: node scripts/verify-server-imports.mjs
+      - name: Verify platform upgrade logic
+        if: always()
+        run: node scripts/verify-platform-upgrade-logic.mjs
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
