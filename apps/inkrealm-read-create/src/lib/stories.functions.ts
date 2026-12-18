@@ -110,7 +110,7 @@ export const searchPublishedStories = publicFn({
       OR LOWER(COALESCE(s."synopsis",'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."genres"::text,'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."tags"::text,'')) LIKE '%' || LOWER($1) || '%')
-    AND (COALESCE(array_length($6::text[], 1), 0) = 0 OR s."genres" ?| $6::text[])
+    AND ($2 = '' OR s."genres" ? $2 OR s."genres" ?| $6::text[])
     AND ($3 = '' OR s."tags" ? $3)
     AND ($4 = '' OR s."publicationType" = $4)
     AND ($5 <> 'rated' OR COALESCE(s."homepageSections",'[]'::jsonb) ? 'Top Rated' OR COALESCE(s."rating",0) >= 4.5)
