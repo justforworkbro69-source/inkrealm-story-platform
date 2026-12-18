@@ -48,6 +48,9 @@ jobs:
       - name: Verify invitation token URL privacy
         if: always()
         run: node scripts/verify-invite-token-url.mjs
+      - name: Verify data-integrity safety guards
+        if: always()
+        run: node scripts/verify-data-integrity-guards.mjs
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
