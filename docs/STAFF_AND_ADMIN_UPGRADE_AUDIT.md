@@ -82,7 +82,7 @@ Sensitive permissions (`platform.manage_staff` and other Owner/Co-owner-only key
 - `node scripts/verify-owner-dashboard-pages.mjs` — passed (updated to assert against `AdminControlCenter.tsx` + rewritten `admin.tsx` / `administrator.tsx`).
 - `node scripts/verify-platform-authority.mjs` — passed.
 - `node scripts/verify-phase-2-author-workflow.mjs` — passed.
-- `node scripts/verify-platform-upgrade-logic.mjs` — **550/550 across 8 modules** (`permissions.ts` registered; includes the invited-staff exclusion checks and the staff-directory access matrix).
+- `node scripts/verify-platform-upgrade-logic.mjs` — **568/568 across 8 modules** (`permissions.ts` registered; includes the invited-staff exclusion checks and the staff-directory access matrix).
 - `node scripts/verify-server-imports.mjs` — passed.
 
 ---
@@ -100,6 +100,14 @@ Two security issues raised in PR review were fixed (commit `f454a15`):
 2. **Staff directory restricted.** `listStaffMembers` no longer accepts `platform.overview`; it requires `platform.manage_staff` and enforces `canManageStaffDirectory({ roles, permissions })` — `Owner`, `Co-owner`, or an actor explicitly holding `platform.manage_staff`. `listStaffAuditLog` uses the same policy. The directory still lists active and pending appointments (retired rows hidden).
 
 Regression coverage: `verify-platform-authority.mjs` (CI gate) asserts the invitation gate, the acceptance endpoint + audit, the Accept UI and the directory guard (with negative assertions that fail if the `platform.overview` fallback returns); `verify-platform-upgrade-logic.mjs` asserts the pure-logic invariants (invited rows → no roles/permissions/dashboard, status resolution, directory access matrix).
+
+## 4b. Privacy corrections — staff directory email and permission catalogue
+
+1. **No email addresses in the general staff directory.** `listStaffDirectory` returns only `userId`, `name`, `primaryRole`, `roles` (+ non-identifying `department`, `status`), built via `buildStaffDirectoryEntry()`. An email-shaped or missing display name becomes the neutral `Staff member` label. Invited/suspended rows are excluded.
+2. **Email access stays in Staff Management.** Emails remain available only through `listStaffMembers`, restricted to Owner, Co-owner or an explicitly authorized staff manager (`canManageStaffDirectory()`).
+3. **`staffPermissionCatalog` is for authenticated, active staff only.** It resolves `staffContextFor()` and requires `isActiveStaff(roles)`; readers, authors, invited-but-unaccepted, suspended and retired accounts get `FORBIDDEN`.
+
+Regression coverage: 18 new checks in `verify-platform-upgrade-logic.mjs` (568/568) and source-level assertions in `verify-platform-authority.mjs` (including negative assertions checked against the pre-fix code).
 
 ---
 

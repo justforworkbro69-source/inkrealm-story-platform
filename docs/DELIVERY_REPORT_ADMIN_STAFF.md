@@ -33,7 +33,7 @@ Both requirement sets are implemented on the current branch:
 | `node scripts/verify-owner-dashboard-pages.mjs` | pass |
 | `node scripts/verify-platform-authority.mjs` | pass |
 | `node scripts/verify-phase-2-author-workflow.mjs` | pass |
-| `node scripts/verify-platform-upgrade-logic.mjs` | 550/550 across 8 modules |
+| `node scripts/verify-platform-upgrade-logic.mjs` | 568/568 across 8 modules |
 | `node scripts/verify-server-imports.mjs` | pass |
 
 ## PR-review security corrections (commit `f454a15`)
@@ -41,6 +41,13 @@ Both requirement sets are implemented on the current branch:
 - **Invited staff get no access until they explicitly accept.** `Invited` appointments are stored inactive; `effectiveRoles`/`resolvePermissions` skip pending rows (`isPendingStaffRow`); `resolveStaffStatus` still reports `Invited` for an inactive invited row so the directory listing is honest. The only activation path is the new `acceptStaffInvitation` endpoint (signed-in invited account only, audited), exposed on the Staff Access page (`StaffPortalLinks`) as an explicit **Accept** button. `Restore` on a pending row leaves it awaiting acceptance. Active appointments are unaffected.
 - **Staff directory restricted.** `listStaffMembers` requires `platform.manage_staff` plus leadership via `canManageStaffDirectory()`; the `platform.overview` fallback is removed. `listStaffAuditLog` uses the same policy.
 - Regression tests added to `scripts/verify-platform-authority.mjs` (source assertions, including negative assertions against the `platform.overview` fallback) and `scripts/verify-platform-upgrade-logic.mjs` (invited rows → no roles/permissions/dashboard; directory access matrix).
+
+## Privacy corrections (commit `5730906`)
+
+- `listStaffDirectory` no longer returns email addresses — only user id, display name and working role (an email-shaped display name is replaced with `Staff member`).
+- Email addresses remain restricted to Owner, Co-owner and explicitly authorized staff managers via `listStaffMembers` (Staff Management).
+- `staffPermissionCatalog` requires an authenticated, non-restricted account with an active staff appointment; readers, authors, invited (unaccepted), suspended and retired accounts get `FORBIDDEN`.
+- Regression tests added to `scripts/verify-platform-upgrade-logic.mjs` (568/568) and `scripts/verify-platform-authority.mjs`, with negative assertions validated against the pre-fix code.
 
 ## Blocker
 
