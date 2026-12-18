@@ -322,7 +322,10 @@ export const adminMergeGenres = signedInFn({
     const deduped: string[] = [...new Set(resolved)];
     const changed = deduped.length !== genres.length || deduped.some((g, i) => g !== genres[i]);
     if (!changed) continue;
-    await zite.stories.update({ id: story.id, record: { genres: deduped } });
+    const primary = (story as any).primaryGenre
+      ? (resolveGenreKey(String((story as any).primaryGenre), buildCatalogue()) === data.sourceKey ? data.targetKey : String((story as any).primaryGenre))
+      : undefined;
+    await (zite.stories as any).update({ id: story.id, record: primary ? { genres: deduped, primaryGenre: primary } : { genres: deduped } });
     remapped++;
   }
   if (source) {
