@@ -826,7 +826,7 @@ const officialGuildInput = z.object({
   category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).default('General'),
   description: z.string().trim().min(10).max(2000),
   rules: z.string().trim().max(4000).default(''),
-  banner: z.string().url().optional().or(z.literal('')),
+  banner: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for guild banners.' }).optional().or(z.literal('')),
   emblem: z.string().url().optional().or(z.literal('')),
 });
 
