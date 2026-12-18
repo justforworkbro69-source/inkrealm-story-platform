@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Markdown } from '@project/components/markdown';
 import { getPublishedChapterPage, listPublishedChapters, recordPublishedChapterOpen } from '../lib/stories.functions';
 
@@ -25,7 +25,11 @@ export const Route = createFileRoute('/chapter/$chapterId')({
 
 function PublicChapterPage() {
   const { chapter, chapters } = Route.useLoaderData();
-  useEffect(() => { recordPublishedChapterOpen({ data: { chapterId: chapter.id } }).catch(() => {}); }, [chapter.id]);
+  // One random key per page mount keeps the open beacon idempotent: the server
+  // records each chapter at most once per view even if the effect double-fires.
+  const mountKey = useRef<string>('');
+  if (!mountKey.current) mountKey.current = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+  useEffect(() => { recordPublishedChapterOpen({ data: { chapterId: chapter.id, openKey: mountKey.current } }).catch(() => {}); }, [chapter.id]);
   const index = chapters.findIndex(item=>item.id===chapter.id);
   const previous = index>0 ? chapters[index-1] : null;
   const next = index>=0 && index<chapters.length-1 ? chapters[index+1] : null;

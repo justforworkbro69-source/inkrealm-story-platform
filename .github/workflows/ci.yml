@@ -36,6 +36,12 @@ jobs:
       - name: Verify Phase 2 author workflow
         if: always()
         run: node scripts/verify-phase-2-author-workflow.mjs
+      - name: Verify platform upgrade logic
+        if: always()
+        run: node scripts/verify-platform-upgrade-logic.mjs
+      - name: Verify server-only import guard
+        if: always()
+        run: node scripts/verify-server-imports.mjs
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
@@ -48,3 +54,9 @@ jobs:
       - name: Type-check scheduled publishing
         if: always()
         run: npm run typecheck --workspace=@project/inkrealm-scheduled-chapter-publishing
+      - name: Build Read & Create
+        if: always()
+        run: npm run build --workspace=@project/inkrealm-read-create
+      - name: Build Writer's Studio
+        if: always()
+        run: npm run build --workspace=@project/inkrealm-writer-s-studio
