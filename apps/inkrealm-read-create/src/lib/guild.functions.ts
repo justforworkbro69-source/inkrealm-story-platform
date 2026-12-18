@@ -9,6 +9,7 @@
  */
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
+import { isTrustedZiteAssetUrl } from '@project/components/platform/asset-url';
 import { zite } from 'zitejs/db';
 import {
   APP_URL,
@@ -503,7 +504,7 @@ export const createGuildFeedPost = signedInFn({
   title: z.string().trim().min(2).max(180),
   content: z.string().trim().min(1).max(8000),
   category: z.enum(['Guild Announcement', 'Guild Discussion', 'Guild Question', 'Guild Event', 'Featured Story']).default('Guild Discussion'),
-  image: z.string().url().optional().or(z.literal('')),
+  image: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for Guild Hall images.' }).optional().or(z.literal('')),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
@@ -692,8 +693,8 @@ export const updateGuildSettings = signedInFn({
   category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).optional(),
   description: z.string().trim().max(2000).optional(),
   rules: z.string().trim().max(4000).optional(),
-  banner: z.string().url().optional().or(z.literal('')),
-  emblem: z.string().url().optional().or(z.literal('')),
+  banner: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for guild banners.' }).optional().or(z.literal('')),
+  emblem: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for guild emblems.' }).optional().or(z.literal('')),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
