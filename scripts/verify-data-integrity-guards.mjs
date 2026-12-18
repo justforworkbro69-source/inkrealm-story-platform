@@ -35,7 +35,7 @@ const acceptInviteEnd = stories.indexOf('export const listMyNotifications', acce
 assert.ok(createInviteStart >= 0 && createInviteEnd > createInviteStart, 'invite creation endpoint must exist');
 assert.ok(acceptInviteStart >= 0 && acceptInviteEnd > acceptInviteStart, 'invite acceptance endpoint must exist');
 assert.match(stories.slice(createInviteStart, createInviteEnd), /inviteDesignation:designation\|\|null/, 'delegated designation must be stored in its own field');
-assert.match(stories.slice(acceptInviteStart, acceptInviteEnd), /invite\.inviteDesignation/, 'accepted designation must come from the structured field');
+assert.match(stories.slice(acceptInviteStart, acceptInviteEnd), /\(invite as any\)\.inviteDesignation/, 'accepted designation must come from the structured field');
 assert.doesNotMatch(stories.slice(acceptInviteStart, acceptInviteEnd), /Designation: \(\[\^;\]\+\)|moderationAndAudit\.findAll/, 'designation must not be parsed from free-form audit text');
 
 console.log('INKREALM data-integrity safety guards passed.');
