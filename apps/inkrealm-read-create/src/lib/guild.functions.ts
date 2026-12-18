@@ -453,100 +453,26 @@ export const getGuildCreationQuote = signedInFn({
   };
 });
 
+/**
+ * Paid guild creation stays disabled until the datastore exposes an atomic
+ * conditional debit/transaction. Read-modify-write plus compensating rollback
+ * is not safe under concurrent requests, even with request-level idempotency.
+ */
 export const createMemberGuild = signedInFn({
   method: 'POST',
-  description: 'Creates a member guild for 10 InkDrops, deducted once and recorded in the InkDrops ledger',
+  description: 'Creates a member guild only when atomic InkDrops spending is supported',
 }).validator(z.object({
   name: z.string().trim().min(3).max(80),
   category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).default('General'),
   description: z.string().trim().min(10).max(2000),
   rules: z.string().trim().max(4000).default(''),
   requestKey: z.string().trim().min(8).max(120),
-}))
-.handler(async ({ data, context }) => {
+})).handler(async ({ context }) => {
   await requireNotRestricted(context.user.id);
   await capabilityOrThrow('guilds', 'guildMembers', 'inkDropsTransactions');
-
-  // Idempotency: a retried request with the same key returns the original result and never deducts twice.
-  const key = guildCreationIdempotencyKey(context.user.id, data.requestKey);
-  const ledgerTable = tableClient('inkDropsTransactions');
-  const priorLedger = (await ledgerTable.findAll({ filters: { idempotencyKey: key }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-  if (priorLedger) {
-    const priorGuild = priorLedger.referenceGuildId ? await tableClient('guilds').findOne({ id: priorLedger.referenceGuildId }).catch(() => undefined) : undefined;
-    return { created: true, idempotentReplay: true, guildId: priorGuild?.id ?? null, charged: 0, balance: readInkDropsBalance(priorLedger.transactionBalanceAfter) ?? 0 };
-  }
-
-  // Verify the balance server-side against the real stored profile balance.
-  const email = String((context.user as any).email ?? '').trim();
-  const profile = email ? (await zite.readerProfiles.findAll({ filters: { accountEmail: email }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0] : undefined;
-  if (!profile) throw new ZiteError('BAD_REQUEST', 'Complete your member profile before creating a guild.');
-  const balanceRaw = readInkDropsBalance(profile.inkDropsBalance);
-  const spend = checkInkDropsSpend(balanceRaw, GUILD_CREATION_COST_INKDROPS);
-  if (!spend.ok) throw new ZiteError('FORBIDDEN', spend.message);
-  if (spend.balanceAfter < 0) throw new ZiteError('CONFLICT', 'Creating a guild would make your InkDrops balance negative, so it was stopped.');
-
-  // Check name uniqueness before charging.
-  const guildsTable = tableClient('guilds');
-  const existingGuilds = await findAllRows<any>(guildsTable, {});
-  if (existingGuilds.some(g => String(g.guildName ?? '').toLowerCase() === data.name.toLowerCase())) {
-    throw new ZiteError('CONFLICT', 'A guild with that name already exists. Choose another name.');
-  }
-
-  // Create the guild, then deduct once and record the ledger entry.
-  const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'guild';
-  const guild = await guildsTable.create({
-    record: {
-      guildName: data.name,
-      guildSlug: `${slug}-${Math.random().toString(36).slice(2, 7)}`,
-      guildCategory: data.category,
-      guildDescription: data.description,
-      guildRules: data.rules,
-      guildStatus: 'Active',
-      guildOfficial: false,
-      creatorUserId: context.user.id,
-      memberCount: 1,
-    },
-  });
-  // Deduct from the real balance.
-  await zite.readerProfiles.update({ id: profile.id, record: { inkDropsBalance: spend.balanceAfter } });
-  // Record the transaction (idempotent key ensures retries never double-charge).
-  const entry = buildDebitEntry({
-    userId: context.user.id,
-    amount: spend.amount,
-    balanceBefore: spend.balanceBefore,
-    balanceAfter: spend.balanceAfter,
-    key,
-    reason: `Created guild "${data.name}"`,
-  });
-  try {
-    await ledgerTable.create({ record: {
-      transactionReference: key,
-      transactionUserId: context.user.id,
-      transactionAmount: entry.amount,
-      transactionType: entry.type,
-      transactionReason: entry.reason,
-      transactionBalanceAfter: entry.balanceAfter,
-      idempotencyKey: key,
-      referenceGuildId: guild.id,
-    } });
-  } catch {
-    // If the ledger write fails, roll back the deduction so the user is not charged without a record.
-    await zite.readerProfiles.update({ id: profile.id, record: { inkDropsBalance: spend.balanceBefore } }).catch(() => undefined);
-    await guildsTable.delete({ id: guild.id }).catch(() => undefined);
-    throw new ZiteError('CONFLICT', 'Could not record the InkDrops transaction, so no InkDrops were deducted. Please try again.');
-  }
-  // Creator becomes the guild Leader.
-  await tableClient('guildMembers').create({ record: {
-    memberGuildId: guild.id,
-    memberUserId: context.user.id,
-    memberRole: 'Leader',
-    memberStatus: 'Active',
-    joinedAt: nowIso(),
-    lastActiveAt: nowIso(),
-  } }).catch(() => undefined);
-  await auditGuild(guild.id, 'Guild created', `${data.name}; charged ${spend.amount} InkDrops`, context.user.id);
-  return { created: true, idempotentReplay: false, guildId: guild.id, charged: spend.amount, balance: spend.balanceAfter };
+  throw new ZiteError('SERVICE_UNAVAILABLE', 'Paid guild creation is temporarily paused while INKREALM adds atomic InkDrops spending. Your balance will not be changed.');
 });
+
 
 export const getMyInkDropsLedger = signedInFn({
   method: 'GET',
@@ -798,6 +724,14 @@ export const manageGuildMember = signedInFn({
   if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
   const actor = await actorFor(context.user.id);
   if (!isGuildAdmin(actor, guild, guild.id!)) throw new ZiteError('FORBIDDEN', 'Only this guild’s admins or platform staff can manage members.');
+  if (data.action === 'MakeLeader') {
+    const actorMembership = actor.guildMemberships.find(m => m.guildId === data.guildId);
+    const isCreator = String(guild.creatorUserId ?? '') === context.user.id;
+    const isCurrentLeader = actorMembership?.role === 'Leader' && actorMembership.status === 'Active';
+    if (!isCreator && !isCurrentLeader && !isPlatformGuildSupervisor(actor.roles)) {
+      throw new ZiteError('FORBIDDEN', 'Only the guild creator, current leader or platform supervisors can transfer guild leadership.');
+    }
+  }
   const membership = await tableClient('guildMembers').findOne({ id: data.membershipId }).catch(() => undefined);
   if (!membership || membership.memberGuildId !== data.guildId) throw new ZiteError('NOT_FOUND', 'That membership could not be found.');
   if (String(guild.creatorUserId ?? '') === membership.memberUserId && data.action !== 'MakeLeader') {
@@ -807,7 +741,14 @@ export const manageGuildMember = signedInFn({
   if (data.action === 'Suspend') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Suspended' } });
   if (data.action === 'Restore') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Active' } });
   if (data.action === 'Remove') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Removed', memberRole: 'Member' } });
-  if (data.action === 'MakeLeader') await tableClient('guildMembers').update({ id: membership.id, record: { memberRole: 'Leader' } });
+  if (data.action === 'MakeLeader') {
+    if ((membership.memberStatus ?? 'Active') !== 'Active') throw new ZiteError('CONFLICT', 'Only an active guild member can become Leader.');
+    const currentLeaders = (await tableClient('guildMembers').findAll({ filters: { memberGuildId: data.guildId, memberRole: 'Leader' }, limit: 2000 })).records;
+    for (const current of currentLeaders) {
+      if (current.id !== membership.id) await tableClient('guildMembers').update({ id: current.id, record: { memberRole: 'Member' } });
+    }
+    await tableClient('guildMembers').update({ id: membership.id, record: { memberRole: 'Leader' } });
+  }
   if (data.action === 'MakeModerator') {
     const existing = (await tableClient('guildModerators').findAll({ filters: { moderatorGuildId: data.guildId, moderatorUserId: memberUserId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
     if (!existing) await tableClient('guildModerators').create({ record: { moderatorGuildId: data.guildId, moderatorUserId: memberUserId, assignedByUserId: context.user.id, moderatorActive: true, assignedAt: nowIso() } });
