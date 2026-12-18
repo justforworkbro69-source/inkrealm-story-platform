@@ -5,14 +5,23 @@
     "basePublicIdentifier": "6ef9d271a2ee184f"
   },
   "envVars": {
-    "ZITE_INKREALM_COONWER_EMAIL": {
-      "description": "Legacy misspelled Co-owner secret name retained for compatibility"
+    "ZITE_APP_URL": {
+      "description": "Public base URL of the deployed INKREALM app (used in emails, notifications and invite links)"
+    },
+    "ZITE_INKREALM_OWNER_EMAILS": {
+      "description": "Comma/semicolon/newline-separated allowlist of emails permitted to claim the bootstrap Platform Owner role"
     },
     "ZITE_INKREALM_OWNER_EMAIL": {
       "description": "INKREALM owner email for secure admin role verification"
     },
     "ZITE_INKREALM_COOWNER_EMAIL": {
       "description": "Configured INKREALM Co-owner sign-in email"
+    },
+    "ZITE_INKREALM_COONWER_EMAIL": {
+      "description": "Legacy misspelled Co-owner secret name retained for compatibility"
+    },
+    "ZITE_INKREALM_OWNER_TRANSFER_SECRET": {
+      "description": "Confirmation secret required (with the literal transfer phrase) to transfer Platform Ownership"
     }
   },
   "integrations": {

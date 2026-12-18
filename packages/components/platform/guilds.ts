@@ -119,6 +119,17 @@ export function isGuildAdmin(actor: GuildPermissionActor, guild: { creatorUserId
   return membership?.role === 'Leader' && membership.status === 'Active';
 }
 
+/** Leadership transfer (making someone a Leader) is reserved for the guild's
+ * creator, its active Leaders, and platform supervisors. A guild moderator is
+ * intentionally NOT included: moderators manage members and content, but must
+ * not be able to promote themselves (or anyone) to guild Leader. */
+export function canTransferGuildLeadership(actor: GuildPermissionActor, guild: { creatorUserId?: string | null }, guildId: string): boolean {
+  if (isPlatformGuildSupervisor(actor.roles)) return true;
+  if (guild.creatorUserId && guild.creatorUserId === actor.userId) return true;
+  const membership = actor.guildMemberships.find(m => m.guildId === guildId);
+  return membership?.role === 'Leader' && membership.status === 'Active';
+}
+
 /** A moderator is scoped to the guilds they were assigned to (plus platform supervisors). */
 export function isGuildModerator(actor: GuildPermissionActor, guildId: string): boolean {
   if (isPlatformGuildSupervisor(actor.roles)) return true;
