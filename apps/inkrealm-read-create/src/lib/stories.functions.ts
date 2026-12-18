@@ -1549,8 +1549,8 @@ export const createPlatformInvite = signedInFn({
   const expiresAt=new Date(now+7*24*60*60*1000).toISOString();
   const created=await platformInvitations.create({record:{
     inviteEmail:email,inviteTokenHash:await hashInviteToken(token),inviteRole:storedRole as any,
-    inviteStatus:'Pending',invitedByUserId:context.user.id,expiresAt,acceptedUserId:null,inviteSentAt:null,
-  }});
+    inviteStatus:'Pending',invitedByUserId:context.user.id,expiresAt,acceptedUserId:null,inviteSentAt:null,inviteDesignation:designation||null,
+  } as any});
   const inviteUrl=String(process.env.ZITE_APP_URL??'').replace(/\/+$/,'')+'/#invite='+encodeURIComponent(token);
   let emailSent=false;let warnings:string[]=[];
   try{
@@ -1641,8 +1641,7 @@ export const acceptPlatformInvite = signedInFn({
     const baseInvitedRole=['Admin','Moderator','Editor','Author','Reader'].includes(invite.inviteRole??'')?invite.inviteRole:'Reader';
     if(baseInvitedRole==='Admin')await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner']); else if(['Moderator','Editor'].includes(baseInvitedRole??''))await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner','Admin']);
     // Delegated staff roles are invited under their base option; recover the exact designation from the invitation audit trail.
-    const inviteAudit=await zite.moderationAndAudit.findAll({filters:{targetType:'Platform Invitation',targetId:invite.id},limit:5}).catch(()=>({records:[] as any[]}));
-    const designated=/Designation: ([^;]+)/.exec(inviteAudit.records.map((row:any)=>String(row.decisionNotes??'')).join(' '))?.[1]?.trim();
+    const designated=String((invite as any).inviteDesignation??'').trim();
     const exactRole=designated&&['Secondary Admin','Chief Editor','Supermoderator'].includes(designated)?designated:baseInvitedRole;
     const {composeGrantNotes}=await import('@project/components/platform/permissions');
     await zite.platformRoles.create({record:{userId:context.user.id,role:baseInvitedRole,scope:'Platform',active:true,grantedByUserId:invite.invitedByUserId,grantNotes:composeGrantNotes('Accepted verified single-use platform invitation.',{designation:exactRole==='Admin'?'Secondary Admin':exactRole,status:'Active'})}});
@@ -1853,25 +1852,20 @@ export const listMyEditorialFeedback = signedInFn({
   });
 });
 
+/**
+ * Chapter-open counters are paused until the platform has a durable,
+ * abuse-resistant deduplication/rate-limit primitive and atomic aggregation.
+ * Public callers cannot create analytics events or increment popularity fields.
+ */
 export const recordPublishedChapterOpen = publicFn({
-  method:'POST',
-  description:'Records a chapter open for public reading analytics',
-}).validator(z.object({chapterId:z.string(),referrerSource:z.string().trim().max(120).default(''),referrerMedium:z.string().trim().max(120).default(''),referrerCampaign:z.string().trim().max(160).default('')}))
-.handler(async ({data})=>{
-  const chapter=await zite.chapters.findOne({id:data.chapterId});
-  if(!chapter||chapter.publicationStatus!=='Published')return {recorded:false};
-  const story=await zite.stories.findOne({id:chapter.storyId??''});
-  if(!story||story.storyStatus!=='Published')return {recorded:false};
-  const openedAt=new Date().toISOString();
-  const cleanAttribution=(value:string,max:number)=>value.replace(/[^a-zA-Z0-9 ._:/-]/g,'').trim().slice(0,max);
-  const referrerSource=cleanAttribution(data.referrerSource,120)||'direct';
-  const referrerMedium=cleanAttribution(data.referrerMedium,120);
-  const referrerCampaign=cleanAttribution(data.referrerCampaign,160);
-  await chapterOpenEvents.create({record:{eventReference:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),storyId:story.id,chapterId:chapter.id,openedAt,referrerSource,referrerMedium,referrerCampaign}});
-  await zite.chapters.update({id:chapter.id,record:{chapterOpens:(chapter.chapterOpens??0)+1}});
-  await zite.stories.update({id:story.id,record:{totalChapterOpens:(story.totalChapterOpens??0)+1}});
-  return {recorded:true,openedAt};
-});
+  method: 'POST',
+  description: 'Safely records chapter opens only when durable abuse controls are available',
+}).validator(z.object({
+  chapterId: z.string().min(1),
+  referrerSource: z.string().trim().max(120).default(''),
+  referrerMedium: z.string().trim().max(120).default(''),
+  referrerCampaign: z.string().trim().max(160).default(''),
+})).handler(async () => ({ recorded: false, reason: 'analytics_rate_limit_required' }));
 
 
 export const listGuildHallPosts=publicFn({
