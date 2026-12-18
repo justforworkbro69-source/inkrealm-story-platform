@@ -18,7 +18,19 @@ export default function InvitePanel({user}:{user:any}) {
   const [accepted,setAccepted]=useState(false);
   const refresh=async()=>{if(user){const [invites,roles]=await Promise.all([listMyPlatformInvites(),getMyPlatformRole()]);setRows(invites);setPlatformRoles(roles);}};
   useEffect(()=>{void refresh().catch(e=>setMessage(e instanceof Error?e.message:'Unable to load invites'));},[user]);
-  useEffect(()=>{if(typeof window!=='undefined')setToken(new URLSearchParams(window.location.search).get('invite')??'');},[]);
+  useEffect(()=>{
+    if(typeof window==='undefined')return;
+    const t=new URLSearchParams(window.location.search).get('invite')??'';
+    if(!t)return;
+    setToken(t);
+    // Scrub the single-use token from the address bar once the invited account
+    // is signed in (no auth round-trip is pending, so the token no longer needs
+    // to survive navigation — and it stops leaking into history, screenshots
+    // and referrers). While signed OUT the token must stay in the URL:
+    // loginWithRedirect() returns to this deep link after the managed sign-in
+    // screen, and INKREALM never persists tokens in web storage.
+    if(user)window.history.replaceState({},'',window.location.pathname+window.location.hash);
+  },[user]);
   const create=async(e:React.FormEvent)=>{
     e.preventDefault();setBusy(true);setMessage('');setWarnings([]);setLink('');
     try{
@@ -32,7 +44,7 @@ export default function InvitePanel({user}:{user:any}) {
   const accept=async()=>{
     if(!user){loginWithRedirect();return;}
     setBusy(true);setMessage('');
-    try{const result=await acceptPlatformInvite({data:{token}});setAccepted(true);setMessage('Invitation accepted. Your INKREALM role is now '+result.role+'.');window.history.replaceState({},'',window.location.pathname);setToken('');}
+    try{const result=await acceptPlatformInvite({data:{token}});setAccepted(true);setMessage('Invitation accepted. Your INKREALM role is now '+result.role+'.');window.history.replaceState({},'',window.location.pathname+window.location.hash);setToken('');}
     catch(err){setMessage(err instanceof Error?err.message:'Invitation could not be accepted.');}
     finally{setBusy(false);}
   };

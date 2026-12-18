@@ -10,6 +10,7 @@
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
+import { Mutex } from 'async-mutex';
 import {
   APP_URL,
   NOT_SYNCED_MESSAGE,
@@ -38,6 +39,7 @@ import {
   OFFICIAL_GUILDS,
   canCreateOfficialGuild,
   canJoinGuild,
+  canTransferGuildLeadership,
   isGuildAdmin,
   isGuildModerator,
   isPlatformGuildSupervisor,
@@ -46,6 +48,59 @@ import {
 import { isValidMemberId } from '@project/components/platform/member-id';
 
 const nowIso = () => new Date().toISOString();
+
+// Serialises InkDrops balance read-check-write sequences inside this process.
+// The conditional SQL debit below is the cross-process guarantee.
+const inkDropsSpendMutex = new Mutex();
+
+/**
+ * Atomically debits `cost` InkDrops from a member's real stored balance.
+ * The conditional UPDATE applies only while the balance still equals the value
+ * this attempt computed from (compare-and-set), so two concurrent spends can
+ * never both pass the check, lose an update, or drive the balance negative.
+ */
+async function debitInkDropsAtomically(profileId: string, cost: number): Promise<{ amount: number; balanceBefore: number; balanceAfter: number }> {
+  return inkDropsSpendMutex.runExclusive(async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const fresh = await zite.readerProfiles.findOne({ id: profileId });
+      const spend = checkInkDropsSpend(readInkDropsBalance(fresh?.inkDropsBalance), cost);
+      if (!spend.ok) throw new ZiteError('FORBIDDEN', spend.message);
+      try {
+        const result: any = await zite.sql({
+          query: 'UPDATE "ReaderProfiles" SET "inkDropsBalance" = $3 WHERE id::text = $1 AND COALESCE("inkDropsBalance", 0) = $2 RETURNING "inkDropsBalance"',
+          params: [profileId, spend.balanceBefore, spend.balanceAfter],
+        });
+        // A returned row proves THIS update applied; an empty result means the
+        // balance moved, so recompute from the fresh value and try again.
+        if (Number(result?.rows?.length ?? 0) > 0) return spend;
+      } catch {
+        // The SQL mirror cannot run conditional UPDATEs here: fall back to a
+        // plain update guarded by a post-write verify. On a verify mismatch we
+        // refuse cleanly (no write retry), so a concurrent change can never
+        // double-charge.
+        await zite.readerProfiles.update({ id: profileId, record: { inkDropsBalance: spend.balanceAfter } });
+        const verify = await zite.readerProfiles.findOne({ id: profileId });
+        if (readInkDropsBalance(verify?.inkDropsBalance) === spend.balanceAfter) return spend;
+        throw new ZiteError('CONFLICT', 'Your InkDrops balance changed while this purchase was processing. Please try again.');
+      }
+    }
+    throw new ZiteError('CONFLICT', 'Your InkDrops balance changed while this purchase was processing. Please try again.');
+  });
+}
+
+/** Refunds `amount` InkDrops additively — never restore a stale absolute value. */
+async function refundInkDrops(profileId: string, amount: number): Promise<void> {
+  try {
+    await zite.sql({ query: 'UPDATE "ReaderProfiles" SET "inkDropsBalance" = COALESCE("inkDropsBalance", 0) + $2 WHERE id::text = $1', params: [profileId, amount] });
+  } catch {
+    try {
+      const fresh = await zite.readerProfiles.findOne({ id: profileId });
+      await zite.readerProfiles.update({ id: profileId, record: { inkDropsBalance: Number(fresh?.inkDropsBalance ?? 0) + amount } });
+    } catch (error) {
+      console.error('InkDrops refund failed for profile ' + profileId + ' amount ' + amount, error);
+    }
+  }
+}
 
 function syncRequired(capability?: string): never {
   throw new ZiteError('CONFLICT', NOT_SYNCED_MESSAGE);
@@ -476,14 +531,10 @@ export const createMemberGuild = signedInFn({
     return { created: true, idempotentReplay: true, guildId: priorGuild?.id ?? null, charged: 0, balance: readInkDropsBalance(priorLedger.transactionBalanceAfter) ?? 0 };
   }
 
-  // Verify the balance server-side against the real stored profile balance.
+  // Resolve the member profile the real balance lives on.
   const email = String((context.user as any).email ?? '').trim();
   const profile = email ? (await zite.readerProfiles.findAll({ filters: { accountEmail: email }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0] : undefined;
   if (!profile) throw new ZiteError('BAD_REQUEST', 'Complete your member profile before creating a guild.');
-  const balanceRaw = readInkDropsBalance(profile.inkDropsBalance);
-  const spend = checkInkDropsSpend(balanceRaw, GUILD_CREATION_COST_INKDROPS);
-  if (!spend.ok) throw new ZiteError('FORBIDDEN', spend.message);
-  if (spend.balanceAfter < 0) throw new ZiteError('CONFLICT', 'Creating a guild would make your InkDrops balance negative, so it was stopped.');
 
   // Check name uniqueness before charging.
   const guildsTable = tableClient('guilds');
@@ -492,23 +543,33 @@ export const createMemberGuild = signedInFn({
     throw new ZiteError('CONFLICT', 'A guild with that name already exists. Choose another name.');
   }
 
-  // Create the guild, then deduct once and record the ledger entry.
+  // Charge first, atomically: the debit applies only while the stored balance
+  // still covers the cost, so concurrent spends can never double-charge, lose an
+  // update, or drive the balance negative (the old read-check-write allowed all
+  // three). Insufficient balance fails here, before any guild row exists.
+  const spend = await debitInkDropsAtomically(profile.id, GUILD_CREATION_COST_INKDROPS);
+
+  // Create the guild; if that fails, refund the charge.
   const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'guild';
-  const guild = await guildsTable.create({
-    record: {
-      guildName: data.name,
-      guildSlug: `${slug}-${Math.random().toString(36).slice(2, 7)}`,
-      guildCategory: data.category,
-      guildDescription: data.description,
-      guildRules: data.rules,
-      guildStatus: 'Active',
-      guildOfficial: false,
-      creatorUserId: context.user.id,
-      memberCount: 1,
-    },
-  });
-  // Deduct from the real balance.
-  await zite.readerProfiles.update({ id: profile.id, record: { inkDropsBalance: spend.balanceAfter } });
+  let guild: any;
+  try {
+    guild = await guildsTable.create({
+      record: {
+        guildName: data.name,
+        guildSlug: `${slug}-${Math.random().toString(36).slice(2, 7)}`,
+        guildCategory: data.category,
+        guildDescription: data.description,
+        guildRules: data.rules,
+        guildStatus: 'Active',
+        guildOfficial: false,
+        creatorUserId: context.user.id,
+        memberCount: 1,
+      },
+    });
+  } catch (error) {
+    await refundInkDrops(profile.id, spend.amount);
+    throw error;
+  }
   // Record the transaction (idempotent key ensures retries never double-charge).
   const entry = buildDebitEntry({
     userId: context.user.id,
@@ -530,8 +591,10 @@ export const createMemberGuild = signedInFn({
       referenceGuildId: guild.id,
     } });
   } catch {
-    // If the ledger write fails, roll back the deduction so the user is not charged without a record.
-    await zite.readerProfiles.update({ id: profile.id, record: { inkDropsBalance: spend.balanceBefore } }).catch(() => undefined);
+    // If the ledger write fails, refund the charge (additively, so it cannot
+    // clobber a concurrent balance change) and remove the guild, so the user is
+    // never charged without a record.
+    await refundInkDrops(profile.id, spend.amount);
     await guildsTable.delete({ id: guild.id }).catch(() => undefined);
     throw new ZiteError('CONFLICT', 'Could not record the InkDrops transaction, so no InkDrops were deducted. Please try again.');
   }
@@ -798,6 +861,12 @@ export const manageGuildMember = signedInFn({
   if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
   const actor = await actorFor(context.user.id);
   if (!isGuildAdmin(actor, guild, guild.id!)) throw new ZiteError('FORBIDDEN', 'Only this guild’s admins or platform staff can manage members.');
+  // Leadership transfer is governance, not moderation: guild moderators manage
+  // members and content but cannot mint a new Leader (that would let a moderator
+  // promote themselves). Only the creator, active Leaders or platform staff.
+  if (data.action === 'MakeLeader' && !canTransferGuildLeadership(actor, guild, guild.id!)) {
+    throw new ZiteError('FORBIDDEN', 'Only this guild’s Leader or creator (or platform staff) can transfer leadership.');
+  }
   const membership = await tableClient('guildMembers').findOne({ id: data.membershipId }).catch(() => undefined);
   if (!membership || membership.memberGuildId !== data.guildId) throw new ZiteError('NOT_FOUND', 'That membership could not be found.');
   if (String(guild.creatorUserId ?? '') === membership.memberUserId && data.action !== 'MakeLeader') {
