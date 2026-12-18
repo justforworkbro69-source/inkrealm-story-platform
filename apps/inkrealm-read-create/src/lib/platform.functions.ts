@@ -32,6 +32,7 @@ import {
   tableClient,
 } from './platform-core.server';
 import {
+  generateUniqueMemberId,
   isValidMemberId,
 } from '@project/components/platform/member-id';
 import {
@@ -119,17 +120,27 @@ async function ensureMyProfile(userId: string, email: string, name: string) {
 }
 
 /**
- * Member IDs and last-active timestamps depend on Reader Profiles columns that
- * are not present in the currently synced Zite schema. Keep the profile
- * workflow available, but defer those writes until the owner approves and
- * applies the additive schema update in Zite.
+ * The live Reader Profiles table now has Member ID and Last Active At.
+ * Cast only this optional-field boundary until Zite regenerates its SDK types.
  */
-async function ensureMemberIdForProfile(_profile: any): Promise<{ memberId: string | null; issued: boolean; synced: boolean }> {
-  return { memberId: null, issued: false, synced: false };
+async function issueMemberId(): Promise<string> {
+  const profiles = zite.readerProfiles as any;
+  return generateUniqueMemberId(async candidate => {
+    const existing = await profiles.findAll({ filters: { memberId: candidate }, limit: 1 }).catch(() => ({ records: [] as any[] }));
+    return existing.records.length > 0;
+  });
 }
 
-async function touchLastActive(_profile: any) {
-  // Deferred until ReaderProfiles.lastActiveAt exists in the live schema.
+async function ensureMemberIdForProfile(profile: any): Promise<{ memberId: string | null; issued: boolean; synced: boolean }> {
+  if (isValidMemberId(profile?.memberId)) return { memberId: profile.memberId, issued: false, synced: true };
+  const memberId = await issueMemberId();
+  await (zite.readerProfiles as any).update({ id: profile.id, record: { memberId } });
+  return { memberId, issued: true, synced: true };
+}
+
+async function touchLastActive(profile: any) {
+  if (!profile?.id) return;
+  await (zite.readerProfiles as any).update({ id: profile.id, record: { lastActiveAt: nowIso() } }).catch(() => undefined);
 }
 
 /** Live genre catalogue: database rows when the table is synced and has rows, else built-in map. */
@@ -412,7 +423,11 @@ export const getPublicMemberProfile = publicFn({
   let accountId = data.userId ?? data.authorId ?? '';
   if (data.memberId) {
     if (!isValidMemberId(data.memberId)) throw new ZiteError('BAD_REQUEST', 'That Member ID is not in the INKREALM format (INK-XXXXXXXXXX).');
-    return { found: false, schemaSyncRequired: true, message: 'Member ID lookup is unavailable until the approved Reader Profiles schema update is applied.' };
+    const profiles = zite.readerProfiles as any;
+    profile = (await profiles.findAll({ filters: { memberId: data.memberId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
+    if (!profile) throw new ZiteError('NOT_FOUND', 'No INKREALM member has that Member ID.');
+    accountId = '';
+
   } else {
     const user = await findAuthUser(accountId);
     if (!user) throw new ZiteError('NOT_FOUND', 'This member profile is not available.');
@@ -494,14 +509,15 @@ export const backfillMemberIds = signedInFn({
       continue;
     }
     const member = await ensureMemberIdForProfile(profile);
-    if (!member.issued && !member.synced) {
+    if (!member.synced) {
       unsupported = true;
       break;
     }
-    assigned++;
+    if (member.issued) assigned++;
+    else skipped++;
   }
   if (unsupported && assigned === 0) {
-    return { assigned: 0, skipped, synced: false, message: 'Member ID assignment needs the schema sync to add the memberId column to Reader Profiles.' };
+    return { assigned: 0, skipped, synced: false, message: 'Member ID assignment could not complete against the live Reader Profiles schema. No additional profiles were changed.' };
   }
   await audit('Reader Profiles', 'member-id-backfill', 'Member ID backfill', `Assigned ${assigned} Member IDs; skipped ${skipped} existing.`, context.user.id, 'Security');
   return { assigned, skipped, synced: true };
