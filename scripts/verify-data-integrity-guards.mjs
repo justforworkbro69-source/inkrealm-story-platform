@@ -25,13 +25,13 @@ const spendStart = guilds.indexOf('export const createMemberGuild');
 const spendEnd = guilds.indexOf('export const getMyInkDropsLedger', spendStart);
 assert.ok(spendStart >= 0 && spendEnd > spendStart, 'member guild creation endpoint must exist');
 const spend = guilds.slice(spendStart, spendEnd);
-assert.match(spend, /SERVICE_UNAVAILABLE/, 'paid guild creation must fail closed until atomic debit is supported');
+assert.match(spend, /Paid guild creation is temporarily paused/, 'paid guild creation must fail closed until atomic debit is supported');
 assert.doesNotMatch(spend, /readerProfiles\.update|ledgerTable\.create|guildsTable\.create/, 'unsafe read-modify-write InkDrops spending must not remain active');
 
 const createInviteStart = stories.indexOf('export const createPlatformInvite');
 const createInviteEnd = stories.indexOf('export const listMyPlatformInvites', createInviteStart);
 const acceptInviteStart = stories.indexOf('export const acceptPlatformInvite');
-const acceptInviteEnd = stories.indexOf('export const revokePlatformInvite', acceptInviteStart);
+const acceptInviteEnd = stories.indexOf('export const listMyNotifications', acceptInviteStart);
 assert.ok(createInviteStart >= 0 && createInviteEnd > createInviteStart, 'invite creation endpoint must exist');
 assert.ok(acceptInviteStart >= 0 && acceptInviteEnd > acceptInviteStart, 'invite acceptance endpoint must exist');
 assert.match(stories.slice(createInviteStart, createInviteEnd), /inviteDesignation:designation\|\|null/, 'delegated designation must be stored in its own field');
