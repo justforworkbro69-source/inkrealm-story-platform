@@ -18,7 +18,18 @@ export default function InvitePanel({user}:{user:any}) {
   const [accepted,setAccepted]=useState(false);
   const refresh=async()=>{if(user){const [invites,roles]=await Promise.all([listMyPlatformInvites(),getMyPlatformRole()]);setRows(invites);setPlatformRoles(roles);}};
   useEffect(()=>{void refresh().catch(e=>setMessage(e instanceof Error?e.message:'Unable to load invites'));},[user]);
-  useEffect(()=>{if(typeof window!=='undefined')setToken(new URLSearchParams(window.location.search).get('invite')??'');},[]);
+  useEffect(()=>{
+    if(typeof window==='undefined')return;
+    const url=new URL(window.location.href);
+    const fragment=new URLSearchParams(url.hash.slice(1));
+    const inviteToken=url.searchParams.get('invite')??fragment.get('invite')??'';
+    if(!inviteToken)return;
+    setToken(inviteToken);
+    // Remove legacy query tokens and new fragment tokens from the address bar/history immediately.
+    url.searchParams.delete('invite');
+    url.hash='invites';
+    window.history.replaceState({},'',url.pathname+url.search+url.hash);
+  },[]);
   const create=async(e:React.FormEvent)=>{
     e.preventDefault();setBusy(true);setMessage('');setWarnings([]);setLink('');
     try{

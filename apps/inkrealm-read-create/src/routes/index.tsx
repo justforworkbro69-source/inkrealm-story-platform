@@ -110,7 +110,13 @@ function InkRealmHome() {
   const [stories,setStories]=useState(loadedStories);
   const user = useRouteContext({ from: '__root__' }).user;
   useEffect(()=>setStories(loadedStories),[loadedStories]);
-  const [page, setPageState] = useState(() => typeof window === 'undefined' ? 'home' : new URLSearchParams(window.location.search).get('invite') ? 'invites' : window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : 'home');
+  const [page, setPageState] = useState(() => {
+    if(typeof window==='undefined')return 'home';
+    const hashParams=new URLSearchParams(window.location.hash.slice(1));
+    return new URLSearchParams(window.location.search).has('invite')||hashParams.has('invite')
+      ? 'invites'
+      : window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : 'home';
+  });
   const [cataloguePage,setCataloguePage]=useState(1);
   const [catalogueStories,setCatalogueStories]=useState<Story[]>([]);
   const [catalogueTotal,setCatalogueTotal]=useState(0);
@@ -120,7 +126,14 @@ function InkRealmHome() {
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState<Record<string,boolean>>({});
   useEffect(() => { try { setSidebarHidden(localStorage.getItem('inkrealm-sidebar-hidden') === 'true'); setCollapsedSections(JSON.parse(localStorage.getItem('inkrealm-sidebar-sections') || '{}')); } catch {} }, []);
-  useEffect(() => { const sync = () => setPageState(decodeURIComponent(window.location.hash.slice(1)) || 'home'); window.addEventListener('popstate', sync); return () => window.removeEventListener('popstate', sync); }, []);
+  useEffect(() => {
+    const sync = () => {
+      const hash=window.location.hash.slice(1);
+      setPageState(new URLSearchParams(hash).has('invite')?'invites':decodeURIComponent(hash)||'home');
+    };
+    window.addEventListener('popstate',sync);
+    return () => window.removeEventListener('popstate',sync);
+  }, []);
   useEffect(() => { try { localStorage.setItem('inkrealm-sidebar-hidden', String(sidebarHidden)); localStorage.setItem('inkrealm-sidebar-sections', JSON.stringify(collapsedSections)); } catch {} }, [sidebarHidden,collapsedSections]);
   const toggleSection = (key:string) => setCollapsedSections(v=>({...v,[key]:!v[key]}));
   const [query, setQuery] = useState('');
@@ -322,7 +335,7 @@ function InkRealmHome() {
     setSelectedChapter({ ...chapter, body: '' }); window.scrollTo({top:0,behavior:'auto'});
     getPublishedChapterContent({data:{chapterId:chapter.id}})
       .then(content => {
-        if (chapterContentRequest.current === request) setSelectedChapter(current => current?.id === chapter.id ? { ...current, body: content.body, preNote: content.preNote, postNote: content.postNote } : current);
+        if (chapterContentRequest.current === request) setSelectedChapter(current => current && current.id === chapter.id ? { ...current, body: content.body, preNote: content.preNote, postNote: content.postNote } : current);
       })
       .catch(error => {
         if (chapterContentRequest.current === request) setReaderNotice(error instanceof Error ? error.message : 'Chapter text could not be loaded. Please try again.');

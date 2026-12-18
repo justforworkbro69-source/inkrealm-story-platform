@@ -13,6 +13,7 @@
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
+import { isTrustedZiteAssetUrl } from '@project/components/platform/asset-url';
 import {
   APP_URL,
   NOT_SYNCED_MESSAGE,
@@ -119,41 +120,28 @@ async function ensureMyProfile(userId: string, email: string, name: string) {
   return profile;
 }
 
-/** Generates a globally unique Member ID (retry on collision). */
+/**
+ * The live Reader Profiles table now has Member ID and Last Active At.
+ * Cast only this optional-field boundary until Zite regenerates its SDK types.
+ */
 async function issueMemberId(): Promise<string> {
+  const profiles = zite.readerProfiles as any;
   return generateUniqueMemberId(async candidate => {
-    const existing = await zite.readerProfiles.findAll({ filters: { memberId: candidate }, limit: 1 }).catch(() => ({ records: [] as any[] }));
+    const existing = await profiles.findAll({ filters: { memberId: candidate }, limit: 1 }).catch(() => ({ records: [] as any[] }));
     return existing.records.length > 0;
   });
 }
 
-/**
- * Assigns a Member ID to a profile if it lacks one. Returns the ID either way.
- * Writes the forward-declared `memberId` column; if the remote schema is not
- * synced yet the write is rejected, which callers surface as SCHEMA_SYNC_REQUIRED.
- */
 async function ensureMemberIdForProfile(profile: any): Promise<{ memberId: string | null; issued: boolean; synced: boolean }> {
   if (isValidMemberId(profile?.memberId)) return { memberId: profile.memberId, issued: false, synced: true };
-  try {
-    const memberId = await issueMemberId();
-    await zite.readerProfiles.update({ id: profile.id, record: { memberId } });
-    return { memberId, issued: true, synced: true };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const synced = !/not found|unknown|column|field|schema/i.test(message);
-    if (synced) throw error;
-    return { memberId: null, issued: false, synced: false };
-  }
+  const memberId = await issueMemberId();
+  await (zite.readerProfiles as any).update({ id: profile.id, record: { memberId } });
+  return { memberId, issued: true, synced: true };
 }
 
-/** Records the signed-in user's last activity for online/recently-active (best-effort). */
 async function touchLastActive(profile: any) {
   if (!profile?.id) return;
-  try {
-    await zite.readerProfiles.update({ id: profile.id, record: { lastActiveAt: nowIso() } });
-  } catch {
-    // lastActiveAt is forward-declared; ignore until synced.
-  }
+  await (zite.readerProfiles as any).update({ id: profile.id, record: { lastActiveAt: nowIso() } }).catch(() => undefined);
 }
 
 /** Live genre catalogue: database rows when the table is synced and has rows, else built-in map. */
@@ -335,14 +323,11 @@ export const adminMergeGenres = signedInFn({
     const deduped: string[] = [...new Set(resolved)];
     const changed = deduped.length !== genres.length || deduped.some((g, i) => g !== genres[i]);
     if (!changed) continue;
-    const primary = story.primaryGenre ? (resolveGenreKey(String(story.primaryGenre), buildCatalogue()) === data.sourceKey ? data.targetKey : String(story.primaryGenre)) : undefined;
-    try {
-      await zite.stories.update({ id: story.id, record: primary ? { genres: deduped, primaryGenre: primary } : { genres: deduped } });
-      remapped++;
-    } catch {
-      await zite.stories.update({ id: story.id, record: { genres: deduped } });
-      remapped++;
-    }
+    const primary = (story as any).primaryGenre
+      ? (resolveGenreKey(String((story as any).primaryGenre), buildCatalogue()) === data.sourceKey ? data.targetKey : String((story as any).primaryGenre))
+      : undefined;
+    await (zite.stories as any).update({ id: story.id, record: primary ? { genres: deduped, primaryGenre: primary } : { genres: deduped } });
+    remapped++;
   }
   if (source) {
     await table.update({ id: source.id, record: { genreStatus: 'Inactive', mergedIntoKey: data.targetKey, updatedByUserId: context.user.id, updatedAt: nowIso() } });
@@ -392,8 +377,8 @@ export const saveMyExtendedProfile = signedInFn({
 }).validator(z.object({
   displayName: z.string().trim().min(2).max(120).optional(),
   bio: z.string().trim().max(2000).optional(),
-  image: z.string().url().optional(),
-  cover: z.string().url().optional(),
+  image: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile images.' }).optional(),
+  cover: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile covers.' }).optional(),
   privacy: z.object({
     onlineStatus: z.enum(['Public', 'Followers', 'Only me']),
     recentlyActive: z.enum(['Public', 'Followers', 'Only me']),
@@ -442,11 +427,11 @@ export const getPublicMemberProfile = publicFn({
   let accountId = data.userId ?? data.authorId ?? '';
   if (data.memberId) {
     if (!isValidMemberId(data.memberId)) throw new ZiteError('BAD_REQUEST', 'That Member ID is not in the INKREALM format (INK-XXXXXXXXXX).');
-    profile = (await zite.readerProfiles.findAll({ filters: { memberId: data.memberId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-    if (!profile) {
-      // Give a specific, honest error when the Member ID field cannot be queried yet.
-      return { found: false, schemaSyncRequired: true, message: 'Member IDs are assigned once the platform schema sync has run.' };
-    }
+    const profiles = zite.readerProfiles as any;
+    profile = (await profiles.findAll({ filters: { memberId: data.memberId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
+    if (!profile) throw new ZiteError('NOT_FOUND', 'No INKREALM member has that Member ID.');
+    accountId = '';
+
   } else {
     const user = await findAuthUser(accountId);
     if (!user) throw new ZiteError('NOT_FOUND', 'This member profile is not available.');
@@ -528,14 +513,15 @@ export const backfillMemberIds = signedInFn({
       continue;
     }
     const member = await ensureMemberIdForProfile(profile);
-    if (!member.issued && !member.synced) {
+    if (!member.synced) {
       unsupported = true;
       break;
     }
-    assigned++;
+    if (member.issued) assigned++;
+    else skipped++;
   }
   if (unsupported && assigned === 0) {
-    return { assigned: 0, skipped, synced: false, message: 'Member ID assignment needs the schema sync to add the memberId column to Reader Profiles.' };
+    return { assigned: 0, skipped, synced: false, message: 'Member ID assignment could not complete against the live Reader Profiles schema. No additional profiles were changed.' };
   }
   await audit('Reader Profiles', 'member-id-backfill', 'Member ID backfill', `Assigned ${assigned} Member IDs; skipped ${skipped} existing.`, context.user.id, 'Security');
   return { assigned, skipped, synced: true };
@@ -661,7 +647,7 @@ const announcementInput = z.object({
   audience: z.enum(ANNOUNCEMENT_AUDIENCES).default('Everyone'),
   category: z.enum(ANNOUNCEMENT_CATEGORIES).default('Platform Update'),
   priority: z.enum(ANNOUNCEMENT_PRIORITIES).default('Normal'),
-  image: z.string().url().optional().or(z.literal('')),
+  image: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for announcement images.' }).optional().or(z.literal('')),
   actionLabel: z.string().trim().max(60).default(''),
   actionUrl: z.string().url().optional().or(z.literal('')),
   startsAt: z.string().datetime().optional().nullable(),

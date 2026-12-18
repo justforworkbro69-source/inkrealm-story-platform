@@ -36,6 +36,24 @@ jobs:
       - name: Verify Phase 2 author workflow
         if: always()
         run: node scripts/verify-phase-2-author-workflow.mjs
+      - name: Verify server-only import boundaries
+        if: always()
+        run: node scripts/verify-server-imports.mjs
+      - name: Verify platform upgrade logic
+        if: always()
+        run: node scripts/verify-platform-upgrade-logic.mjs
+      - name: Verify published-story search SQL bindings
+        if: always()
+        run: node scripts/verify-published-story-search.mjs
+      - name: Verify invitation token URL privacy
+        if: always()
+        run: node scripts/verify-invite-token-url.mjs
+      - name: Verify data-integrity safety guards
+        if: always()
+        run: node scripts/verify-data-integrity-guards.mjs
+      - name: Verify reader spacing, cache bounds and pagination
+        if: always()
+        run: node scripts/verify-reader-and-pagination.mjs
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
