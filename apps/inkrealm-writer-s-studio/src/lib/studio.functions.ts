@@ -24,7 +24,7 @@ async function ensurePermanentStoryId(story: any, submittedAt = new Date()): Pro
 const words=(s:string)=>s.trim()?s.trim().split(/\s+/).length:0;
 async function fetchAllRows<T=any>(table:any,options:any={}):Promise<T[]>{const rows:T[]=[];let offset=0;for(;;){const page=await table.findAll({...options,limit:2000,offset});rows.push(...page.records as T[]);if(!page.hasMore||!page.records.length)break;offset+=page.records.length;}return rows;}
 
-export const listStudioNovels=signedInFn({method:'GET',description:'Lists active novels owned by the signed-in INKREALM author'}).handler(async({context})=>{await allowed(context.user.id);const [storyRows,manuscriptRows]=await Promise.all([zite.stories.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:500}),zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})]);return Promise.all(storyRows.records.filter(s=>s.storyStatus!=='Archived').map(async s=>{const {records:c}=await zite.chapters.findAll({filters:{storyId:s.id,authorId:context.user.id},limit:2000});const active=c.filter(x=>x.publicationStatus!=='Removed');const manuscript=manuscriptRows.records.find(m=>m.storyId===s.id&&['Draft','Uploaded'].includes(m.submissionStatus??'')&&(m.manuscriptFile?.length??0)>0);const first=active.slice().sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999))[0];return{id:s.id,title:s.storyTitle??'Untitled novel',synopsis:s.synopsis??'',status:s.storyStatus??'Draft',firstChapterStatus:first?.publicationStatus??'Missing',chapterCount:active.length,words:active.reduce((n,x)=>n+(x.wordCount??words(x.chapterBody??'')),0),cover:s.coverImage?.[0]?.url??'',genres:s.genres??[],tags:s.tags??[],audienceRating:s.audienceRating??'General Audience',contentWarnings:s.contentWarnings??[],manuscriptUploaded:Boolean(manuscript),manuscriptFilename:manuscript?.manuscriptFile?.[0]?.filename??'',manuscriptUrl:manuscript?.manuscriptFile?.[0]?.url??''};}));});
+export const listStudioNovels=signedInFn({method:'GET',description:'Lists active novels owned by the signed-in INKREALM author'}).handler(async({context})=>{await allowed(context.user.id);const [storyRows,manuscriptRows]=await Promise.all([zite.stories.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:500}),zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})]);return Promise.all(storyRows.records.filter(s=>s.storyStatus!=='Archived').map(async s=>{const {records:c}=await zite.chapters.findAll({filters:{storyId:s.id,authorId:context.user.id},limit:2000});const active=c.filter(x=>x.publicationStatus!=='Removed');const manuscript=manuscriptRows.records.find(m=>m.storyId===s.id&&['Draft','Uploaded'].includes(m.submissionStatus??'')&&(m.manuscriptFile?.length??0)>0);const first=active.slice().sort((a,b)=>(a.chapterNumber??999999)-(b.chapterNumber??999999))[0];return{id:s.id,storyId:s.storyId??'',title:s.storyTitle??'Untitled novel',synopsis:s.synopsis??'',status:s.storyStatus??'Draft',firstChapterStatus:first?.publicationStatus??'Missing',chapterCount:active.length,words:active.reduce((n,x)=>n+(x.wordCount??words(x.chapterBody??'')),0),cover:s.coverImage?.[0]?.url??'',genres:s.genres??[],primaryGenre:s.primaryGenre||(Array.isArray(s.genres)&&s.genres[0])||'',tags:s.tags??[],audienceRating:s.audienceRating??'General Audience',contentWarnings:s.contentWarnings??[],manuscriptUploaded:Boolean(manuscript),manuscriptFilename:manuscript?.manuscriptFile?.[0]?.filename??'',manuscriptUrl:manuscript?.manuscriptFile?.[0]?.url??'',lastUpdatedAt:String(active.reduce((latest:string,chapter:any)=>String(chapter.createdAt??'')>latest?String(chapter.createdAt??''):latest,String(s.createdAt??''))),createdAt:s.createdAt??'',reviewNote:''};}));});
 
 export const listStudioTrashNovels=signedInFn({method:'GET',description:'Lists novel projects moved to the signed-in author’s Trash'}).handler(async({context})=>{await allowed(context.user.id);const {records}=await zite.stories.findAll({filters:{ownerUserId:context.user.id,storyStatus:'Archived'},sort:[{field:'createdAt',direction:'desc'}],limit:500});return records.map(s=>({id:s.id,title:s.storyTitle??'Untitled novel',status:s.trashPreviousStatus??'Draft'}));});
 
@@ -100,3 +100,121 @@ async function purgeTrashedStory(storyId:string,_userId:string){return purgeStor
 export const deleteStudioTrashedNovel=signedInFn({method:'POST',description:'Permanently deletes one trashed novel owned by the signed-in author with its chapters, versions and manuscripts'}).validator(z.object({storyId:z.string(),confirmation:z.literal(true)})).handler(async({data,context})=>{await allowed(context.user.id);const story=await zite.stories.findOne({id:data.storyId});if(!story||story.ownerUserId!==context.user.id||story.storyStatus!=='Archived')throw new ZiteError('NOT_FOUND','Trashed project not found.');const deletedChapters=await purgeTrashedStory(story.id,context.user.id);return{deletedStories:1,deletedChapters};});
 
 export const emptyStudioTrash=signedInFn({method:'POST',description:'Permanently deletes every trashed novel owned by the signed-in author with their chapters, versions and manuscripts'}).validator(z.object({confirmation:z.literal(true)})).handler(async({context})=>{await allowed(context.user.id);const trashed=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,storyStatus:'Archived'},limit:500})).records.filter(s=>s.ownerUserId===context.user.id&&s.storyStatus==='Archived');let deletedChapters=0;for(const s of trashed)deletedChapters+=await purgeTrashedStory(s.id,context.user.id);return{deletedStories:trashed.length,deletedChapters};});
+
+/* ============================================================================
+ * STUDIO ANALYTICS INSIGHTS — author-owned stories only.
+ * Extends `getStudioAnalytics` with chapter retention (recorded reading
+ * signals), weekday reading patterns, review feedback, and honest notes on
+ * what the instrumentation can and cannot measure.
+ * ========================================================================== */
+export const getStudioAnalyticsInsights = signedInFn({
+  method: 'GET',
+  description: 'Returns deeper, honesty-labelled analytics for one author-owned story: chapter retention, publishing cadence, ratings, review feedback and instrumentation gaps',
+}).validator(z.object({ storyId: z.string() })).handler(async ({ data, context }) => {
+  await allowed(context.user.id);
+  await own(data.storyId, context.user.id);
+  const chapters = await fetchAllRows<any>(zite.chapters, { filters: { storyId: data.storyId, publicationStatus: 'Published' }, sort: [{ field: 'chapterNumber', direction: 'asc' }] });
+  const chapterIds = chapters.map(chapter => String(chapter.id));
+  const signals = chapterIds.length
+    ? await fetchAllRows<any>(createTableClient<any, any>('ChapterReadingSignals'), { filters: { chapterId: { in: chapterIds } }, limit: 5000 }).catch(() => [] as any[])
+    : [];
+  const events = await fetchAllRows<any>(chapterOpenEvents, { filters: { storyId: data.storyId }, sort: [{ field: 'openedAt', direction: 'asc' }] }).catch(() => [] as any[]);
+  const reviews = await fetchAllRows<any>(zite.reviewsAndComments, { filters: { targetStoryOrChapterId: { in: [data.storyId, ...chapterIds] }, moderationStatus: 'Visible' } }).catch(() => [] as any[]);
+
+  const signalByChapter = new Map<string, { sessions: number; readers: Set<string>; completions: number; seconds: number }>();
+  for (const signal of signals) {
+    const key = String(signal.chapterId ?? '');
+    const entry = signalByChapter.get(key) ?? { sessions: 0, readers: new Set<string>(), completions: 0, seconds: 0 };
+    entry.sessions += 1;
+    if (signal.readerUserId) entry.readers.add(String(signal.readerUserId));
+    if (signal.completed === true) entry.completions += 1;
+    entry.seconds += Number(signal.readDurationSeconds ?? 0);
+    signalByChapter.set(key, entry);
+  }
+  const opensByChapter = new Map<string, number>();
+  for (const event of events) opensByChapter.set(String(event.chapterId ?? ''), (opensByChapter.get(String(event.chapterId ?? '')) ?? 0) + 1);
+
+  const chapterRetention = chapters.map(chapter => {
+    const id = String(chapter.id);
+    const signal = signalByChapter.get(id);
+    const opens = Number(chapter.chapterOpens ?? 0) || opensByChapter.get(id) || 0;
+    const sessions = signal?.sessions ?? 0;
+    const completionRate = sessions ? Math.round(((signal?.completions ?? 0) / sessions) * 1000) / 10 : null;
+    const averageMinutes = sessions ? Math.round(((signal?.seconds ?? 0) / sessions / 60) * 10) / 10 : null;
+    return {
+      chapterId: id,
+      chapterNumber: Number(chapter.chapterNumber ?? 0),
+      title: String(chapter.chapterTitle ?? 'Chapter'),
+      words: Number(chapter.wordCount ?? 0) || words(String(chapter.chapterBody ?? '')),
+      opens,
+      readingSessions: sessions,
+      uniqueReadersRecorded: signal ? signal.readers.size : 0,
+      completions: signal?.completions ?? 0,
+      completionRatePercent: completionRate,
+      averageMinutesPerSession: averageMinutes,
+      comments: reviews.filter(row => row.targetStoryOrChapterId === id && !row.rating).length,
+      ratings: reviews.filter(row => row.targetStoryOrChapterId === id && Boolean(row.rating)).length,
+      publishedAt: chapter.publishedAt ?? '',
+      hasSignalInstrumentation: sessions > 0,
+    };
+  });
+
+  // Publishing cadence.
+  const publishDates = chapters.filter(chapter => chapter.publishedAt).map(chapter => new Date(chapter.publishedAt as string).getTime()).sort((a, b) => a - b);
+  const gaps = publishDates.slice(1).map((value, index) => (value - publishDates[index]) / 86400000);
+  const cadence = gaps.length ? {
+    publishedChapters: publishDates.length,
+    firstPublishedAt: new Date(publishDates[0]).toISOString(),
+    lastPublishedAt: new Date(publishDates[publishDates.length - 1]).toISOString(),
+    averageDaysBetweenChapters: Math.round((gaps.reduce((sum, value) => sum + value, 0) / gaps.length) * 10) / 10,
+    longestGapDays: Math.round(Math.max(...gaps) * 10) / 10,
+    wordsPerPublishedChapter: chapters.length ? Math.round(chapters.reduce((sum, chapter) => sum + (Number(chapter.wordCount ?? 0) || words(String(chapter.chapterBody ?? ''))), 0) / chapters.length) : 0,
+  } : null;
+
+  // Recorded chapter opens by day of week (UTC) over the last 30 days.
+  const weekdayOpens = Array.from({ length: 7 }, (_, day) => ({ day, label: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day], opens: 0 }));
+  const monthAgo = Date.now() - 30 * 86400000;
+  for (const event of events) {
+    const at = new Date(String(event.openedAt ?? '')).getTime();
+    if (Number.isFinite(at) && at >= monthAgo) weekdayOpens[new Date(at).getUTCDay()].opens += 1;
+  }
+
+  // Structured editorial feedback from review comments (non-rating) and ratings.
+  const ratings = reviews.filter(row => Boolean(row.rating)).map(row => Number(row.rating));
+  const comments = reviews.filter(row => !row.rating && row.content).sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+  const keywordBuckets: { label: string; hits: number; words: string[] }[] = [
+    { label: 'Pacing', hits: 0, words: ['pace', 'pacing', 'slow', 'fast', 'rushed', 'drag'] },
+    { label: 'Characters', hits: 0, words: ['character', 'protagonist', 'hero', 'cast', 'arc'] },
+    { label: 'World-building', hits: 0, words: ['world', 'setting', 'lore', 'magic system', 'worldbuilding'] },
+    { label: 'Dialogue', hits: 0, words: ['dialogue', 'conversation', 'banter'] },
+    { label: 'Grammar & typos', hits: 0, words: ['grammar', 'typo', 'spelling', 'error', 'proofread'] },
+    { label: 'Plot', hits: 0, words: ['plot', 'twist', 'storyline', 'cliffhanger'] },
+  ];
+  for (const comment of comments) {
+    const text = String(comment.content ?? '').toLowerCase();
+    for (const bucket of keywordBuckets) if (bucket.words.some(word => text.includes(word))) bucket.hits += 1;
+  }
+
+  const gapsToNote: string[] = [];
+  if (!events.length) gapsToNote.push('No chapter-open events have been recorded for this story yet, so daily views and weekday patterns will read zero until readers open a published chapter.');
+  if (!signals.length) gapsToNote.push('No reading-signal records exist for these chapters, so completion rates and reading time per session are unavailable. Open and completion instrumentation starts with recorded reader sessions.');
+  gapsToNote.push('Chapter opens are recorded page views, not unique readers. Unique readers recorded counts distinct reader ids on reading-signal rows only.');
+
+  return {
+    storyId: data.storyId,
+    generatedAt: new Date().toISOString(),
+    chapterRetention,
+    cadence,
+    weekdayOpens,
+    reviewSummary: {
+      ratingCount: ratings.length,
+      averageRating: ratings.length ? Math.round((ratings.reduce((sum, value) => sum + value, 0) / ratings.length) * 100) / 100 : null,
+      commentCount: comments.length,
+      recentComments: comments.slice(0, 8).map(row => ({ id: String(row.id), content: String(row.content ?? '').slice(0, 400), rating: row.rating ?? null, createdAt: row.createdAt ?? '' })),
+      feedbackThemes: keywordBuckets.filter(bucket => bucket.hits > 0).sort((a, b) => b.hits - a.hits).map(bucket => ({ label: bucket.label, mentions: bucket.hits })),
+    },
+    gapsToNote,
+    totalRecordedOpens: events.length,
+    totalReadingSessions: signals.length,
+  };
+});

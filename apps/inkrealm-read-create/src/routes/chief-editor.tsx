@@ -1,0 +1,19 @@
+import {createFileRoute,useRouteContext} from '@tanstack/react-router';
+import {useEffect,useState} from 'react';
+import StaffWorkspace from '../components/StaffWorkspace';
+import {getMyPlatformRole} from '../lib/stories.functions';
+
+export const Route=createFileRoute('/chief-editor')({component:ChiefEditorRoute});
+
+function ChiefEditorRoute(){
+ const user=useRouteContext({from:'__root__'}).user;
+ const [roles,setRoles]=useState<string[]>([]);
+ const [ready,setReady]=useState(false);
+ const [error,setError]=useState('');
+ useEffect(()=>{if(!user){setReady(true);return;}getMyPlatformRole().then(setRoles).catch(e=>setError(e instanceof Error?e.message:'Could not verify staff access')).finally(()=>setReady(true));},[user?.id]);
+ if(!user)return <main className="min-h-screen bg-[#0b0c11] p-8 text-white">Sign in to access the Chief Editor Dashboard.</main>;
+ if(!ready)return <main className="min-h-screen bg-[#0b0c11] p-8 text-white">Verifying staff role…</main>;
+ const allowed=roles.some(r=>['Owner','Co-owner','Chief Editor','Editor'].includes(r));
+ if(!allowed)return <main className="min-h-screen bg-[#0b0c11] p-8 text-white"><h1 className="text-2xl font-black">Chief Editor access required</h1><p className="mt-2 max-w-xl text-sm text-[#a4acc1]">This dashboard is reserved for the Chief Editor (and leadership supervision). {error}</p><a className="mt-4 inline-block underline" href="/">Return to INKREALM</a></main>;
+ return <StaffWorkspace dashboard="chief-editor" user={user}/>;
+}

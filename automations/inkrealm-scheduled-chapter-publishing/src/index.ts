@@ -2,7 +2,7 @@ import { createAutomation } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 
 export default createAutomation({
-  description: 'Publishes INKREALM chapters that authors scheduled after moderation approval',
+  description: 'Publishes approved INKREALM stories and scheduled chapters that are due for release',
   on: { type: 'schedule', frequency: 'minutely', interval: 5, timezone: 'UTC' },
   run: async ({ step }) => {
     const { records: activeRestrictions } = await zite.accountEnforcement.findAll({ filters: { status: 'Active', expiresAt: { lte: new Date().toISOString() } }, limit: 2000 });
@@ -44,6 +44,71 @@ export default createAutomation({
       });
       if (publishResult?.published) published++;
     }
-    return { checked: records.length, published, enforcementChecked: activeRestrictions.length, restrictionsExpired: restored };
+    // Auto-activate and auto-expire platform announcements, with no admin online.
+    // Statuses: Scheduled -> Active at startsAt/publishedAt; Active/Published -> Expired at expiresAt.
+    let announcementsActivated = 0;
+    let announcementsExpired = 0;
+    {
+      const nowMs = Date.now();
+      const { records: announcementRows } = await zite.platformAnnouncements.findAll({ limit: 2000 });
+      for (const announcement of announcementRows) {
+        const stored = String(announcement.status ?? 'Draft');
+        if (!['Scheduled', 'Published', 'Active'].includes(stored)) continue;
+        const startRaw = (announcement as any).startsAt ?? announcement.publishedAt ?? null;
+        const startMs = startRaw ? new Date(startRaw).getTime() : null;
+        const endMs = announcement.expiresAt ? new Date(announcement.expiresAt).getTime() : null;
+        const isExpired = endMs !== null && !Number.isNaN(endMs) && endMs <= nowMs;
+        const isFuture = startMs !== null && !Number.isNaN(startMs) && startMs > nowMs;
+        const target = isExpired ? 'Expired' : isFuture ? 'Scheduled' : 'Active';
+        if (target === stored) continue;
+        const result = await step.run('announcement-' + target.toLowerCase() + '-' + announcement.id, async () => {
+          const latest = await zite.platformAnnouncements.findOne({ id: announcement.id });
+          if (!latest || String(latest.status ?? '') === target) return null;
+          const record: Record<string, unknown> = { status: target === 'Expired' ? 'Expired' : latest.status };
+          try {
+            await zite.platformAnnouncements.update({ id: announcement.id, record: { ...record, status: target } as any });
+          } catch {
+            await zite.platformAnnouncements.update({ id: announcement.id, record });
+          }
+          return target;
+        });
+        if (result === 'Active') announcementsActivated++;
+        if (result === 'Expired') announcementsExpired++;
+      }
+    }
+    // Auto-publish on approval: any story still in the Approved state whose first
+    // chapter is approved with saved content is released automatically. This makes
+    // approval idempotent even if the inline publish step was interrupted.
+    const { records: approvedStories } = await zite.stories.findAll({
+      filters: { storyStatus: 'Approved' },
+      sort: [{ field: 'updatedAt', direction: 'asc' }],
+      limit: 500,
+    });
+    let autoPublished = 0;
+    for (const story of approvedStories) {
+      const publishResult = await step.run('publish-approved-story-' + story.id, async () => {
+        const latestStory = await zite.stories.findOne({ id: story.id });
+        if (!latestStory || latestStory.storyStatus !== 'Approved') return;
+        const chapters = (await zite.chapters.findAll({ filters: { storyId: latestStory.id, authorId: latestStory.ownerUserId }, sort: [{ field: 'chapterNumber', direction: 'asc' }], limit: 2000 })).records.filter(c => c.publicationStatus !== 'Removed').sort((a: any, b: any) => (a.chapterNumber ?? 999999) - (b.chapterNumber ?? 999999));
+        const first = chapters[0];
+        if (!first || first.publicationStatus !== 'Approved' || !first.chapterTitle?.trim() || !first.chapterBody?.trim()) return;
+        const approvedAt = new Date().toISOString();
+        await zite.chapters.update({ id: first.id, record: { publicationStatus: 'Published', publishedAt: first.publishedAt ?? approvedAt, scheduledPublishAt: null } });
+        const publishedFirst = await zite.chapters.findOne({ id: first.id });
+        if (!publishedFirst || publishedFirst.publicationStatus !== 'Published') return;
+        await zite.stories.update({ id: latestStory.id, record: { storyStatus: 'Published' } });
+        const publishedStory = await zite.stories.findOne({ id: latestStory.id });
+        if (!publishedStory || publishedStory.storyStatus !== 'Published') {
+          await zite.chapters.update({ id: first.id, record: { publicationStatus: 'Approved', publishedAt: null } });
+          return;
+        }
+        const count = await zite.sql({ query: 'SELECT COUNT(*) AS "chapterCount" FROM "Chapters" WHERE "storyId"=$1::text AND "publicationStatus"=$2', params: [latestStory.id, 'Published'] });
+        await zite.stories.update({ id: latestStory.id, record: { chapterCount: Number(count.rows[0]?.chapterCount ?? 1) } });
+        await zite.moderationAndAudit.create({ record: { targetType: 'Story', targetId: latestStory.id, caseType: 'Story Submission', caseStatus: 'Actioned', reasonAndEvidence: 'Approved story released automatically by the publishing scheduler.', decisionNotes: 'Story and first chapter published together from the Approved state.', reviewedBy: 'INKREALM system automation' } });
+        return { published: true };
+      });
+      if (publishResult?.published) autoPublished++;
+    }
+    return { checked: records.length, published, approvedChecked: approvedStories.length, autoPublished, enforcementChecked: activeRestrictions.length, restrictionsExpired: restored, announcementsActivated, announcementsExpired };
   },
 });
