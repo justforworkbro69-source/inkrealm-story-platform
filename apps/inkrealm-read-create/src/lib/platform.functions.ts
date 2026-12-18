@@ -32,7 +32,6 @@ import {
   tableClient,
 } from './platform-core.server';
 import {
-  generateUniqueMemberId,
   isValidMemberId,
 } from '@project/components/platform/member-id';
 import {
@@ -119,41 +118,18 @@ async function ensureMyProfile(userId: string, email: string, name: string) {
   return profile;
 }
 
-/** Generates a globally unique Member ID (retry on collision). */
-async function issueMemberId(): Promise<string> {
-  return generateUniqueMemberId(async candidate => {
-    const existing = await zite.readerProfiles.findAll({ filters: { memberId: candidate }, limit: 1 }).catch(() => ({ records: [] as any[] }));
-    return existing.records.length > 0;
-  });
-}
-
 /**
- * Assigns a Member ID to a profile if it lacks one. Returns the ID either way.
- * Writes the forward-declared `memberId` column; if the remote schema is not
- * synced yet the write is rejected, which callers surface as SCHEMA_SYNC_REQUIRED.
+ * Member IDs and last-active timestamps depend on Reader Profiles columns that
+ * are not present in the currently synced Zite schema. Keep the profile
+ * workflow available, but defer those writes until the owner approves and
+ * applies the additive schema update in Zite.
  */
-async function ensureMemberIdForProfile(profile: any): Promise<{ memberId: string | null; issued: boolean; synced: boolean }> {
-  if (isValidMemberId(profile?.memberId)) return { memberId: profile.memberId, issued: false, synced: true };
-  try {
-    const memberId = await issueMemberId();
-    await zite.readerProfiles.update({ id: profile.id, record: { memberId } });
-    return { memberId, issued: true, synced: true };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const synced = !/not found|unknown|column|field|schema/i.test(message);
-    if (synced) throw error;
-    return { memberId: null, issued: false, synced: false };
-  }
+async function ensureMemberIdForProfile(_profile: any): Promise<{ memberId: string | null; issued: boolean; synced: boolean }> {
+  return { memberId: null, issued: false, synced: false };
 }
 
-/** Records the signed-in user's last activity for online/recently-active (best-effort). */
-async function touchLastActive(profile: any) {
-  if (!profile?.id) return;
-  try {
-    await zite.readerProfiles.update({ id: profile.id, record: { lastActiveAt: nowIso() } });
-  } catch {
-    // lastActiveAt is forward-declared; ignore until synced.
-  }
+async function touchLastActive(_profile: any) {
+  // Deferred until ReaderProfiles.lastActiveAt exists in the live schema.
 }
 
 /** Live genre catalogue: database rows when the table is synced and has rows, else built-in map. */
@@ -335,14 +311,8 @@ export const adminMergeGenres = signedInFn({
     const deduped: string[] = [...new Set(resolved)];
     const changed = deduped.length !== genres.length || deduped.some((g, i) => g !== genres[i]);
     if (!changed) continue;
-    const primary = story.primaryGenre ? (resolveGenreKey(String(story.primaryGenre), buildCatalogue()) === data.sourceKey ? data.targetKey : String(story.primaryGenre)) : undefined;
-    try {
-      await zite.stories.update({ id: story.id, record: primary ? { genres: deduped, primaryGenre: primary } : { genres: deduped } });
-      remapped++;
-    } catch {
-      await zite.stories.update({ id: story.id, record: { genres: deduped } });
-      remapped++;
-    }
+    await zite.stories.update({ id: story.id, record: { genres: deduped } });
+    remapped++;
   }
   if (source) {
     await table.update({ id: source.id, record: { genreStatus: 'Inactive', mergedIntoKey: data.targetKey, updatedByUserId: context.user.id, updatedAt: nowIso() } });
@@ -442,11 +412,7 @@ export const getPublicMemberProfile = publicFn({
   let accountId = data.userId ?? data.authorId ?? '';
   if (data.memberId) {
     if (!isValidMemberId(data.memberId)) throw new ZiteError('BAD_REQUEST', 'That Member ID is not in the INKREALM format (INK-XXXXXXXXXX).');
-    profile = (await zite.readerProfiles.findAll({ filters: { memberId: data.memberId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-    if (!profile) {
-      // Give a specific, honest error when the Member ID field cannot be queried yet.
-      return { found: false, schemaSyncRequired: true, message: 'Member IDs are assigned once the platform schema sync has run.' };
-    }
+    return { found: false, schemaSyncRequired: true, message: 'Member ID lookup is unavailable until the approved Reader Profiles schema update is applied.' };
   } else {
     const user = await findAuthUser(accountId);
     if (!user) throw new ZiteError('NOT_FOUND', 'This member profile is not available.');
