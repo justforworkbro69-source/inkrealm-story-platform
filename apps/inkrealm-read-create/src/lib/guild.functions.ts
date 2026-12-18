@@ -827,7 +827,7 @@ const officialGuildInput = z.object({
   description: z.string().trim().min(10).max(2000),
   rules: z.string().trim().max(4000).default(''),
   banner: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for guild banners.' }).optional().or(z.literal('')),
-  emblem: z.string().url().optional().or(z.literal('')),
+  emblem: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for guild emblems.' }).optional().or(z.literal('')),
 });
 
 export const adminCreateOfficialGuild = signedInFn({
