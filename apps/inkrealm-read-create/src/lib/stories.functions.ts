@@ -1616,8 +1616,8 @@ export const resendPlatformInvite = signedInFn({
  let emailSent=false;let warnings:string[]=[];
  try{const result=await Email.send({to:invite.inviteEmail,subject:'Your INKREALM invitation has been resent',lang:'en',html:'<h1>Your INKREALM invitation</h1><p>Your invitation has a new secure link and expires in seven days.</p><a class="button" href="'+escapeInviteHtml(inviteUrl)+'">Accept your INKREALM invitation</a>'});emailSent=result.success;warnings=result.warnings??[];}catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
  if(emailSent)await platformInvitations.update({id:invite.id,record:{inviteSentAt:new Date().toISOString()}});
- const priorDesignation=/Designation: ([^;]+)/.exec((await zite.moderationAndAudit.findAll({filters:{targetType:'Platform Invitation',targetId:invite.id},limit:5}).catch(()=>({records:[] as any[]}))).records.map((row:any)=>String(row.decisionNotes??'')).join(' '))?.[1]?.trim();
- await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation resent to '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Role '+invitedRole+'; email sent '+emailSent+'; expiry '+expiresAt+(priorDesignation?'; Designation: '+priorDesignation:''),reviewedBy:context.user.id}});
+ const designation=String((invite as any).inviteDesignation??'').trim();
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation resent to '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Role '+invitedRole+'; email sent '+emailSent+'; expiry '+expiresAt+(designation?'; Designation: '+designation:''),reviewedBy:context.user.id}});
  return {resent:true,emailSent,warnings,inviteUrl,expiresAt};
 });
 
