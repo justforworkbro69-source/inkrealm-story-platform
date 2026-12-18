@@ -175,6 +175,9 @@ function InkRealmHome() {
   const [speechActive,setSpeechActive]=useState(false);
   const [speechPaused,setSpeechPaused]=useState(false);
   const chapterContentRequest = useRef(0);
+  // Dedupe the open beacon for rapid re-opens of the same chapter (double-click,
+  // duplicate navigation) — the server records each openKey once.
+  const openBeacon = useRef<{ id: string; key: string; at: number } | null>(null);
   const [readerFontSize,setReaderFontSize]=useState(18);
   const [readerTypeface,setReaderTypeface]=useState<'atkinson'|'sans'|'serif'>('atkinson');
   const [readerPreferencesLoadedFor,setReaderPreferencesLoadedFor]=useState<string|null>(null);
@@ -328,7 +331,7 @@ function InkRealmHome() {
         if (chapterContentRequest.current === request) setReaderNotice(error instanceof Error ? error.message : 'Chapter text could not be loaded. Please try again.');
       })
       .finally(() => { if (chapterContentRequest.current === request) setChapterContentLoading(false); });
-    const trackingParams=new URLSearchParams(window.location.search);let referrerSource=trackingParams.get('utm_source')??'';if(!referrerSource&&document.referrer){try{referrerSource=new URL(document.referrer).hostname;}catch{referrerSource='external';}}recordPublishedChapterOpen({data:{chapterId:chapter.id,referrerSource,referrerMedium:trackingParams.get('utm_medium')??'',referrerCampaign:trackingParams.get('utm_campaign')??''}}).catch(()=>{});
+    const trackingParams=new URLSearchParams(window.location.search);let referrerSource=trackingParams.get('utm_source')??'';if(!referrerSource&&document.referrer){try{referrerSource=new URL(document.referrer).hostname;}catch{referrerSource='external';}}const beaconNow=Date.now();if(!openBeacon.current||openBeacon.current.id!==chapter.id||beaconNow-openBeacon.current.at>30000){openBeacon.current={id:chapter.id,key:typeof crypto!=='undefined'&&'randomUUID' in crypto?crypto.randomUUID():beaconNow+'-'+Math.random().toString(36).slice(2,12),at:beaconNow};}recordPublishedChapterOpen({data:{chapterId:chapter.id,openKey:openBeacon.current.key,referrerSource,referrerMedium:trackingParams.get('utm_medium')??'',referrerCampaign:trackingParams.get('utm_campaign')??''}}).catch(()=>{});
   };
   const saveStoryToShelf = async (category:'Following'|'Favorites'|'Reading List'|'Completed') => { if(!user){setDialog('sign-in-to-follow');return;} try{await addStoryToLibrary({data:{storyId:selectedStory!.id,category}});setStoryActionNotice('Saved to '+category+'.');}catch(e){setStoryActionNotice(e instanceof Error?e.message:'Could not save this story.');} };
   const continueReading = async(storyId:string,chapterId:string)=>{const story=stories.find(s=>s.id===storyId);if(!story)return;setSelectedStory(story);setSelectedChapter(null);setPage('story');setLoadingChapters(true);setChapterLoadError('');setChapters([]);try{const list=await listPublishedChapters({data:{storyId}});setChapters(list);const ch=list.find(c=>c.id===chapterId);if(ch)startReading(ch);else setChapterLoadError('That saved chapter is no longer available. Choose a chapter from the current list.');}catch(e){setChapterLoadError(e instanceof Error?e.message:'We could not load this story’s chapters. Please try again.');}finally{setLoadingChapters(false);}};

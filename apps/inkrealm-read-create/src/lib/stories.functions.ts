@@ -6,7 +6,7 @@ import { z } from 'zod';
 import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 import { Email } from 'zitejs/email';
-import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms } from '@project/components/platform/genre-catalogue';
+import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms, normaliseGenreKey } from '@project/components/platform/genre-catalogue';
 import { effectiveRoles, isPendingStaffRow, composeGrantNotes } from '@project/components/platform/permissions';
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
@@ -20,6 +20,11 @@ const platformNotifications = createTableClient<any, any>('PlatformNotifications
 const chapterPollVotesTable=createTableClient<any,any>('ChapterPollVotes');
 const guildPosts=createTableClient<any,any>('GuildHallPosts');
 const guildReplies=createTableClient<any,any>('GuildHallReplies');
+
+// Recorded chapter opens are capped per chapter per window so scripted beaconing
+// cannot inflate "most read"/"trending" metrics without bound.
+const OPEN_EVENT_WINDOW_MS=60_000;
+const OPEN_EVENT_WINDOW_LIMIT=120;
 
 const publicAccountName = (name: unknown, fallback: string) => {
  const candidate = String(name ?? '').trim();
@@ -110,7 +115,7 @@ export const searchPublishedStories = publicFn({
       OR LOWER(COALESCE(s."synopsis",'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."genres"::text,'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."tags"::text,'')) LIKE '%' || LOWER($1) || '%')
-    AND ($2 = '' OR s."genres" ? $2)
+    AND ($2 = '' OR s."genres" ? $2 OR s."genres" ?| string_to_array($6, chr(31)))
     AND ($3 = '' OR s."tags" ? $3)
     AND ($4 = '' OR s."publicationType" = $4)
     AND ($5 <> 'rated' OR COALESCE(s."homepageSections",'[]'::jsonb) ? 'Top Rated' OR COALESCE(s."rating",0) >= 4.5)
@@ -142,7 +147,12 @@ export const searchPublishedStories = publicFn({
         : effectiveSort === 'upcoming'
           ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Upcoming Releases' THEN 1 ELSE 0 END DESC, (SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
           : `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Discover Stories' THEN 1 ELSE 0 END DESC, COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC`;
-  const genreForms = data.genre ? genreFilterForms(data.genre) : [];
+  // Genre matching accepts the selected genre plus its catalogue key, name,
+  // aliases and child-genre forms. They ride as ONE bound parameter ($6): a
+  // US-separated string split inside SQL, so the count and page queries below
+  // both reference the same $1..$6 list and the extra values bound for
+  // LIMIT/OFFSET stay in $7/$8 (this was previously mis-bound).
+  const genreForms = data.genre ? [...new Set([normaliseGenreKey(data.genre), ...genreFilterForms(data.genre)])].filter(Boolean).join('\u001f') : '';
   const params = [data.query, data.genre, data.tag, data.status, data.view, genreForms];
   const [countResult, pageResult] = await Promise.all([
     zite.sql({ query: 'SELECT COUNT(*) AS total FROM "Stories" s WHERE ' + where, params }),
@@ -175,7 +185,7 @@ export const searchPublishedStories = publicFn({
         LEFT JOIN "AuthorSeries" a ON a.id::text=s."seriesId" AND a."seriesStatus"='Published'
         WHERE ${where}
         ORDER BY ${orderBy}
-        LIMIT $6 OFFSET $7
+        LIMIT $7 OFFSET $8
       `,
       params: [...params, pageSize, offset],
     }),
@@ -1856,21 +1866,49 @@ export const listMyEditorialFeedback = signedInFn({
 
 export const recordPublishedChapterOpen = publicFn({
   method:'POST',
-  description:'Records a chapter open for public reading analytics',
-}).validator(z.object({chapterId:z.string(),referrerSource:z.string().trim().max(120).default(''),referrerMedium:z.string().trim().max(120).default(''),referrerCampaign:z.string().trim().max(160).default('')}))
+  description:'Records a chapter open for public reading analytics (idempotent per open key)',
+}).validator(z.object({chapterId:z.string(),openKey:z.string().trim().max(64).default(''),referrerSource:z.string().trim().max(120).default(''),referrerMedium:z.string().trim().max(120).default(''),referrerCampaign:z.string().trim().max(160).default('')}))
 .handler(async ({data})=>{
   const chapter=await zite.chapters.findOne({id:data.chapterId});
   if(!chapter||chapter.publicationStatus!=='Published')return {recorded:false};
   const story=await zite.stories.findOne({id:chapter.storyId??''});
   if(!story||story.storyStatus!=='Published')return {recorded:false};
+  // Idempotent recording: clients send one random openKey per chapter view, so a
+  // retried, double-fired or refreshed beacon never inserts twice or double-counts.
+  const safeKey=data.openKey.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
+  const eventReference=safeKey?chapter.id+'-open-'+safeKey:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  if(safeKey){
+    const prior=await chapterOpenEvents.findOne({filters:{eventReference}});
+    if(prior)return {recorded:true,duplicate:true,openedAt:prior.openedAt??''};
+  }
+  // Anti-flood backpressure: no chapter can record more opens than the cap in a
+  // minute, which bounds counter inflation from scripted beaconing. Fail open —
+  // if the window cannot be counted the open is still recorded honestly below.
+  const windowStart=new Date(Date.now()-OPEN_EVENT_WINDOW_MS).toISOString();
+  try{
+    const recent=await chapterOpenEvents.findAll({filters:{chapterId:chapter.id,openedAt:{gte:windowStart}},limit:OPEN_EVENT_WINDOW_LIMIT+1});
+    if((recent.records??[]).length>OPEN_EVENT_WINDOW_LIMIT)return {recorded:false,throttled:true};
+  }catch{/* window probe unavailable — do not block recording */}
   const openedAt=new Date().toISOString();
   const cleanAttribution=(value:string,max:number)=>value.replace(/[^a-zA-Z0-9 ._:/-]/g,'').trim().slice(0,max);
   const referrerSource=cleanAttribution(data.referrerSource,120)||'direct';
   const referrerMedium=cleanAttribution(data.referrerMedium,120);
   const referrerCampaign=cleanAttribution(data.referrerCampaign,160);
-  await chapterOpenEvents.create({record:{eventReference:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),storyId:story.id,chapterId:chapter.id,openedAt,referrerSource,referrerMedium,referrerCampaign}});
-  await zite.chapters.update({id:chapter.id,record:{chapterOpens:(chapter.chapterOpens??0)+1}});
-  await zite.stories.update({id:story.id,record:{totalChapterOpens:(story.totalChapterOpens??0)+1}});
+  await chapterOpenEvents.create({record:{eventReference,storyId:story.id,chapterId:chapter.id,openedAt,referrerSource,referrerMedium,referrerCampaign}});
+  // Atomic SQL increments so concurrent opens never lose counts; fall back to a
+  // fresh read-modify-write per table if the SQL mirror rejects the UPDATE.
+  try{
+    await zite.sql({query:'UPDATE "Chapters" SET "chapterOpens"=COALESCE("chapterOpens",0)+1 WHERE id::text=$1',params:[chapter.id]});
+  }catch{
+    const fresh=await zite.chapters.findOne({id:chapter.id});
+    await zite.chapters.update({id:chapter.id,record:{chapterOpens:Number(fresh?.chapterOpens??0)+1}});
+  }
+  try{
+    await zite.sql({query:'UPDATE "Stories" SET "totalChapterOpens"=COALESCE("totalChapterOpens",0)+1 WHERE id::text=$1',params:[story.id]});
+  }catch{
+    const fresh=await zite.stories.findOne({id:story.id});
+    await zite.stories.update({id:story.id,record:{totalChapterOpens:Number(fresh?.totalChapterOpens??0)+1}});
+  }
   return {recorded:true,openedAt};
 });
 
@@ -2453,7 +2491,7 @@ export const generateAuthorWritingAssist = signedInFn({method:'POST',description
  const text=response.choices[0]?.message?.content;
  if(!text)throw new Error('The writing service returned an empty result');
  return {text,model:response.model};
- }catch(error){console.error('Author writing assist failed',error);throw new ZiteError('The writing assistant could not complete this request. Check that INKREALM has an OpenAI connection and try again.','INTERNAL_ERROR');}
+ }catch(error){console.error('Author writing assist failed',error);throw new ZiteError('INTERNAL_ERROR','The writing assistant could not complete this request. Check that INKREALM has an OpenAI connection and try again.');}
 });
 
 // Reader engagement additions from the INKREALM feature blueprint.
