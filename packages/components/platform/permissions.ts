@@ -447,6 +447,48 @@ export function canManageStaffDirectory(actor: { roles?: string[]; permissions?:
   return hasPermission(actor.permissions ?? [], 'platform.manage_staff');
 }
 
+/** Roles that constitute a staff appointment (everything except Author/Reader). */
+export const STAFF_APPOINTMENT_ROLES: StaffRole[] = ['Owner', 'Co-owner', 'Secondary Admin', 'Chief Editor', 'Editor', 'Supermoderator', 'Moderator'];
+
+/** True when the role is a staff appointment (Owner, Co-owner or delegated staff). */
+export function isStaffAppointmentRole(role: unknown): boolean {
+  const canonical = canonicalRole(role);
+  return Boolean(canonical) && STAFF_APPOINTMENT_ROLES.includes(canonical as StaffRole);
+}
+
+/**
+ * True when an already-resolved effective-role list represents active staff.
+ * Pending (invited), suspended and retired rows never reach `effectiveRoles`,
+ * so this is exactly the set that may use staff-only endpoints such as the
+ * permission catalogue.
+ */
+export function isActiveStaff(roles: string[]): boolean {
+  return (roles ?? []).some(role => isStaffAppointmentRole(role));
+}
+
+export type StaffDirectoryEntry = {
+  userId: string;
+  name: string;
+  primaryRole: string;
+  roles: string[];
+};
+
+/**
+ * Builds the privacy-reduced entry returned by the general staff directory
+ * used for task assignment and escalation: only user id, display name and
+ * working role. Email addresses are never included, and a display name that is
+ * missing or is itself an email address is replaced with a neutral label.
+ */
+export function buildStaffDirectoryEntry(input: { userId: string; name?: string; email?: string; primaryRole?: string; roles?: string[] }): StaffDirectoryEntry | null {
+  const roles = [...new Set((input.roles ?? []).filter(role => isStaffAppointmentRole(role)))];
+  if (!roles.length) return null;
+  const email = String(input.email ?? '').trim().toLowerCase();
+  const rawName = String(input.name ?? '').trim();
+  const name = rawName && rawName.toLowerCase() !== email && !rawName.includes('@') ? rawName : 'Staff member';
+  const primaryRole = canonicalRole(input.primaryRole) || roles[0];
+  return { userId: String(input.userId), name, primaryRole, roles };
+}
+
 /** Picks the dashboard for a staff account from its active roles. */
 export function dashboardForRoles(roles: string[]): DashboardKey {
   if (roles.some(role => role === 'Owner' || role === 'Co-owner')) return 'owner';

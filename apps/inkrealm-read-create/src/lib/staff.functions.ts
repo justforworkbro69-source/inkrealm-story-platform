@@ -45,6 +45,7 @@ import {
   ROLE_PERMISSIONS,
   STAFF_TASK_STATUSES,
   buildStaffAuditRecord,
+  buildStaffDirectoryEntry,
   canManageStaffDirectory,
   canTransitionTaskStatus,
   checkExtraPermissions,
@@ -55,6 +56,7 @@ import {
   effectiveRole,
   effectiveRoles,
   hasPermission,
+  isActiveStaff,
   isLeadership,
   isPendingStaffRow,
   isTaskOverdue,
@@ -945,8 +947,12 @@ export const editorialRecommendApproval = signedInFn({
 
 export const listStaffDirectory = signedInFn({
   method: 'GET',
-  description: 'Lists appointed staff and their public working roles for task assignment and escalation',
+  description: 'Lists appointed staff (user id, display name, working role) for task assignment and escalation — never email addresses',
 }).handler(async ({ context }) => {
+  // Usable by active staff who assign tasks or escalate cases. The response is
+  // deliberately privacy-reduced: no email addresses are returned here. Email
+  // addresses stay restricted to Owner, Co-owner and explicitly authorized
+  // staff managers through listStaffMembers (Staff Management).
   await requireStaffPermission(context.user.id, ['staff.tasks', 'platform.overview', 'editorial.view_submissions', 'moderation.view_reports']);
   const rows = await findAllRows(zite.platformRoles, { filters: { active: true }, limit: 2000 }).catch(() => [] as any[]);
   const directory = staffUserDirectory();
@@ -958,15 +964,19 @@ export const listStaffDirectory = signedInFn({
     if (!role || ['Author', 'Reader'].includes(role)) continue;
     grouped.set(String(row.userId ?? ''), [...(grouped.get(String(row.userId ?? '')) ?? []), row]);
   }
-  return [...grouped.entries()].map(([userId, rowsForUser]) => ({
+  const entries = [...grouped.entries()].map(([userId, rowsForUser]) => buildStaffDirectoryEntry({
     userId,
-    name: byId.get(userId)?.name ?? 'Staff member',
-    email: byId.get(userId)?.email ?? '',
-    roles: effectiveRoles(rowsForUser),
+    name: byId.get(userId)?.name ?? '',
     primaryRole: effectiveRole(rowsForUser[0] ?? {}) ?? '',
-    department: String(rowsForUser[0]?.department ?? ''),
-    status: resolveStaffStatus(rowsForUser[0] ?? {}),
-  })).sort((a, b) => a.primaryRole.localeCompare(b.primaryRole) || a.name.localeCompare(b.name));
+    roles: effectiveRoles(rowsForUser),
+  })).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  return entries
+    .map(entry => ({
+      ...entry,
+      department: String(grouped.get(entry.userId)?.[0]?.department ?? ''),
+      status: resolveStaffStatus(grouped.get(entry.userId)?.[0] ?? {}),
+    }))
+    .sort((a, b) => a.primaryRole.localeCompare(b.primaryRole) || a.name.localeCompare(b.name));
 });
 
 export const getPlatformConfiguration = signedInFn({
@@ -1020,9 +1030,16 @@ export const getStaffNotificationList = signedInFn({
 
 export const staffPermissionCatalog = signedInFn({
   method: 'GET',
-  description: 'Returns the permission catalogue and role permission matrix for staff management',
+  description: 'Returns the permission catalogue and role permission matrix for authenticated, active staff',
 }).handler(async ({ context }) => {
+  // Authenticated + active staff only: roles come from effectiveRoles, so
+  // pending (invited, not yet accepted), suspended and retired appointments are
+  // rejected, as are ordinary readers/authors or accounts with no staff row.
   await requireNotRestricted(context.user.id);
+  const staff = await staffContextFor(context.user.id);
+  if (!isActiveStaff(staff.roles)) {
+    throw new ZiteError('FORBIDDEN', 'The staff permission catalogue is available only to active staff.');
+  }
   return {
     groups: PERMISSION_GROUPS,
     matrix: permissionMatrix(),

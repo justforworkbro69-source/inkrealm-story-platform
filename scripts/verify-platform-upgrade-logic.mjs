@@ -238,6 +238,33 @@ try {
     const rows = [{ role: 'Editor', active: false, staffStatus: 'Invited', permissions: '["platform.manage_staff"]', grantNotes: '', staffDesignation: 'Secondary Admin' }];
     return perms.canManageStaffDirectory({ roles: perms.effectiveRoles(rows), permissions: perms.resolvePermissions(rows) }) === false;
   })());
+
+  // ---- Privacy: general staff directory carries no email addresses ---------------------------
+  const dirEntry = perms.buildStaffDirectoryEntry({ userId: 'u1', name: 'Amina N.', email: 'amina@example.com', primaryRole: 'Moderator', roles: ['Moderator'] });
+  check('staff directory entry exposes user id, name and working role only', Boolean(dirEntry) && dirEntry.userId === 'u1' && dirEntry.name === 'Amina N.' && dirEntry.primaryRole === 'Moderator');
+  check('staff directory entry has no email field', Boolean(dirEntry) && !Object.prototype.hasOwnProperty.call(dirEntry, 'email') && !JSON.stringify(dirEntry).includes('amina@example.com'));
+  check('staff directory entry keys are exactly userId, name, primaryRole, roles', Boolean(dirEntry) && Object.keys(dirEntry).sort().join(',') === 'name,primaryRole,roles,userId');
+  check('staff directory entry hides an email-shaped display name', (() => {
+    const entry = perms.buildStaffDirectoryEntry({ userId: 'u2', name: 'amina@example.com', email: 'amina@example.com', primaryRole: 'Editor', roles: ['Editor'] });
+    return Boolean(entry) && entry.name === 'Staff member' && !JSON.stringify(entry).includes('@');
+  })());
+  check('staff directory entry falls back to neutral label for empty name', (() => {
+    const entry = perms.buildStaffDirectoryEntry({ userId: 'u3', name: '', email: 'x@example.com', primaryRole: 'Chief Editor', roles: ['Chief Editor'] });
+    return Boolean(entry) && entry.name === 'Staff member';
+  })());
+  check('staff directory entry excludes pending (invited) appointments', perms.buildStaffDirectoryEntry({ userId: 'u4', name: 'Pending', roles: perms.effectiveRoles([{ role: 'Editor', active: false, staffStatus: 'Invited', staffDesignation: 'Editor' }]) }) === null);
+  check('staff directory entry excludes non-staff roles', perms.buildStaffDirectoryEntry({ userId: 'u5', name: 'Author', primaryRole: 'Author', roles: ['Author'] }) === null && perms.buildStaffDirectoryEntry({ userId: 'u6', name: 'Reader', primaryRole: 'Reader', roles: ['Reader'] }) === null);
+  check('staff directory entry keeps every staff appointment role', (() => {
+    const entry = perms.buildStaffDirectoryEntry({ userId: 'u7', name: 'Lead', primaryRole: 'Co-owner', roles: ['Co-owner', 'Owner'] });
+    return Boolean(entry) && entry.roles.includes('Owner') && entry.roles.includes('Co-owner') && entry.primaryRole === 'Co-owner';
+  })());
+
+  // ---- Privacy: permission catalogue is for authenticated, active staff only ----------------
+  check('active staff roles pass the catalogue gate', perms.isActiveStaff(['Moderator']) === true && perms.isActiveStaff(['Owner']) === true && perms.isActiveStaff(['Secondary Admin']) === true);
+  check('non-staff roles are rejected by the catalogue gate', perms.isActiveStaff(['Reader']) === false && perms.isActiveStaff(['Author']) === false && perms.isActiveStaff([]) === false);
+  check('invited staff are rejected by the catalogue gate', perms.isActiveStaff(perms.effectiveRoles([{ role: 'Editor', active: false, staffStatus: 'Invited', staffDesignation: 'Chief Editor' }])) === false);
+  check('suspended staff are rejected by the catalogue gate', perms.isActiveStaff(perms.effectiveRoles([{ role: 'Editor', active: true, staffStatus: 'Suspended', staffDesignation: 'Editor' }])) === false);
+  check('staff appointment role helper distinguishes staff from Author/Reader', perms.isStaffAppointmentRole('Chief Editor') === true && perms.isStaffAppointmentRole('Author') === false && perms.isStaffAppointmentRole('Reader') === false && perms.isStaffAppointmentRole('') === false);
   const resolvedPerms = perms.resolvePermissions([{ role: 'Chief Editor', active: true, grantNotes: '' }]);
   check('resolvePermissions includes role defaults', resolvedPerms.includes('editorial.assign_editors'));
   const overridePerms = perms.resolvePermissions([{ role: 'Moderator', active: true, permissions: 'analytics.platform' }]);

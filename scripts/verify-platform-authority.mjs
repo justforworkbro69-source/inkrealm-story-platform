@@ -96,5 +96,24 @@ has(staffFns, /export const listStaffAuditLog[\s\S]*?!canManageStaffDirectory\(\
 assert.ok(!/export const listStaffMembers[\s\S]{0,600}?requireStaffPermission\(context\.user\.id, \['platform\.manage_staff', 'platform\.overview'\]\)/.test(staffFns), 'Staff directory must not accept platform.overview as an alternative');
 assert.ok(!/export const listStaffAuditLog[\s\S]{0,400}?requireStaffPermission\(context\.user\.id, \['platform\.manage_staff', 'platform\.overview'\]\)/.test(staffFns), 'Staff audit log must not accept platform.overview as an alternative');
 
+// ---- Privacy regression: general staff directory returns no email addresses ----------------------
+const directoryBody = staffFns.slice(staffFns.indexOf('export const listStaffDirectory'), staffFns.indexOf('export const getPlatformConfiguration'));
+assert.ok(directoryBody.length > 100, 'listStaffDirectory must be readable for the privacy assertions');
+assert.ok(!/\bemail\s*:/.test(directoryBody) && !/\.email\b/.test(directoryBody), 'listStaffDirectory must not return or read an email field');
+has(directoryBody, /buildStaffDirectoryEntry\(\{[\s\S]*?userId,[\s\S]*?name:[\s\S]*?primaryRole:[\s\S]*?roles:/, 'listStaffDirectory must build entries through the privacy-reduced directory builder');
+has(directoryBody, /buildStaffDirectoryEntry\(\{[\s\S]*?name: byId\.get\(userId\)\?\.name \?\? ''[\s\S]*?primaryRole:[\s\S]*?roles: effectiveRoles\(rowsForUser\)[\s\S]*?\}\)/, 'listStaffDirectory must map rows through the privacy-reduced directory builder');
+has(directoryBody, /never email addresses/, 'listStaffDirectory must document its privacy contract');
+has(staffFns, /export const listStaffMembers[\s\S]*?email: user\?\.email \?\? ''/, 'Email access must remain available through Staff Management (listStaffMembers) for authorized managers');
+has(permissions, /export function buildStaffDirectoryEntry\(input: \{[\s\S]*?StaffDirectoryEntry \| null \{[\s\S]*?return \{ userId: String\(input\.userId\), name, primaryRole, roles \};/, 'Directory builder must return only userId, name, primaryRole and roles');
+
+// ---- Privacy regression: staffPermissionCatalog restricted to authenticated, active staff --------
+const catalogBody = staffFns.slice(staffFns.indexOf('export const staffPermissionCatalog'), staffFns.indexOf('export const assignReport'));
+assert.ok(catalogBody.length > 100, 'staffPermissionCatalog must be readable for the privacy assertions');
+has(catalogBody, /const staff = await staffContextFor\(context\.user\.id\);/, 'Permission catalogue must resolve effective staff context');
+has(catalogBody, /if \(!isActiveStaff\(staff\.roles\)\) \{[\s\S]*?FORBIDDEN/, 'Permission catalogue must reject non-staff, invited and suspended accounts');
+has(catalogBody, /await requireNotRestricted\(context\.user\.id\);/, 'Permission catalogue must reject restricted accounts');
+assert.ok(!/requireNotRestricted\(context\.user\.id\);\s*return \{/.test(catalogBody), 'Permission catalogue must not return data to every signed-in user');
+has(permissions, /export function isActiveStaff\(roles: string\[\]\): boolean \{[\s\S]*?isStaffAppointmentRole\(role\)/, 'Active-staff test must be based on staff appointment roles');
+
 console.log('INKREALM platform-authority regression checks passed.');
-console.log('Coverage: Owner/Co-owner registry, role hierarchy, direct server guards, invitation lifecycle, shared dashboard, global invite entry point, invited-staff activation and staff-directory access.');
+console.log('Coverage: Owner/Co-owner registry, role hierarchy, direct server guards, invitation lifecycle, shared dashboard, global invite entry point, invited-staff activation, staff-directory access, directory email privacy and permission-catalogue staffing.');
