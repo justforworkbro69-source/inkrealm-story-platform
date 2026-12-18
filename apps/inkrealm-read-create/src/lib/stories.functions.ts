@@ -110,7 +110,7 @@ export const searchPublishedStories = publicFn({
       OR LOWER(COALESCE(s."synopsis",'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."genres"::text,'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."tags"::text,'')) LIKE '%' || LOWER($1) || '%')
-    AND ($2 = '' OR s."genres" ? $2)
+    AND (COALESCE(array_length($6::text[], 1), 0) = 0 OR s."genres" ?| $6::text[])
     AND ($3 = '' OR s."tags" ? $3)
     AND ($4 = '' OR s."publicationType" = $4)
     AND ($5 <> 'rated' OR COALESCE(s."homepageSections",'[]'::jsonb) ? 'Top Rated' OR COALESCE(s."rating",0) >= 4.5)
@@ -175,7 +175,7 @@ export const searchPublishedStories = publicFn({
         LEFT JOIN "AuthorSeries" a ON a.id::text=s."seriesId" AND a."seriesStatus"='Published'
         WHERE ${where}
         ORDER BY ${orderBy}
-        LIMIT $6 OFFSET $7
+        LIMIT $7 OFFSET $8
       `,
       params: [...params, pageSize, offset],
     }),
@@ -315,9 +315,9 @@ export const getPublicAuthorProfile = publicFn({
   return {
     id: authorUser.id,
     name,
-    memberId: profile?.memberId ?? null,
+    memberId: null,
     image: profile?.profilePicture?.[0]?.url ?? authorUser.image ?? null,
-    cover: profile?.coverImage?.[0]?.url ?? '',
+    cover: '',
     joinDate: profile?.createdAt ?? (authorUser as any).createdAt ?? null,
     bio: profile?.bio ?? '',
     stories: stories.records.map(story => ({
@@ -385,7 +385,6 @@ export const createStorySubmission = signedInFn({
     synopsis: data.synopsis,
     coverImage: data.coverUrl ? [{ url: data.coverUrl, filename: 'story-cover' }] : null,
     genres: normaliseGenreList(data.genres).length ? normaliseGenreList(data.genres) : data.genres,
-    primaryGenre: resolvePrimaryGenre(data.genres, data.primaryGenre) || null,
     tags: data.tags,
     audienceRating: data.audienceRating,
     contentWarnings: data.contentWarnings,
@@ -2453,7 +2452,7 @@ export const generateAuthorWritingAssist = signedInFn({method:'POST',description
  const text=response.choices[0]?.message?.content;
  if(!text)throw new Error('The writing service returned an empty result');
  return {text,model:response.model};
- }catch(error){console.error('Author writing assist failed',error);throw new ZiteError('The writing assistant could not complete this request. Check that INKREALM has an OpenAI connection and try again.','INTERNAL_ERROR');}
+ }catch(error){console.error('Author writing assist failed',error);throw new ZiteError('INTERNAL_ERROR','The writing assistant could not complete this request. Check that INKREALM has an OpenAI connection and try again.');}
 });
 
 // Reader engagement additions from the INKREALM feature blueprint.
