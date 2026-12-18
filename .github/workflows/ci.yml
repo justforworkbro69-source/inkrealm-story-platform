@@ -51,6 +51,9 @@ jobs:
       - name: Verify data-integrity safety guards
         if: always()
         run: node scripts/verify-data-integrity-guards.mjs
+      - name: Verify reader spacing, cache bounds and pagination
+        if: always()
+        run: node scripts/verify-reader-and-pagination.mjs
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
