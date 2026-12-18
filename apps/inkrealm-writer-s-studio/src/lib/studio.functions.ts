@@ -2,6 +2,7 @@ import { purgeStory, purgeChapterRecords, refreshStoryStats, syncFirstChapterApp
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { z } from 'zod';
+import {isTrustedZiteAssetUrl} from '@project/components/platform/asset-url';
 import { createTableClient } from 'zitejs/runtime';
 const storyVolumes=createTableClient<any,any>('StoryVolumes');
 const chapterOpenEvents=createTableClient<any,any>('ChapterOpenEvents');
