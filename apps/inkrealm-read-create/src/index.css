@@ -26,6 +26,19 @@
 }
 .reader-copy { font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
 
+/* Reader typography: keep manuscript paragraphs comfortably separated without oversized blank gaps. */
+.reader-copy .prose p {
+  margin-top: 0 !important;
+  margin-bottom: 0.7em !important;
+}
+.reader-copy .prose p:last-child {
+  margin-bottom: 0 !important;
+}
+.reader-copy .prose > :first-child {
+  margin-top: 0 !important;
+}
+
+
 /* INKREALM DESIGN SYSTEM TOKENS
    Shared spacing / radius / typography / colour / focus scale used by the
    Admin Control Center, staff workspaces, analytics and chart kit. */
