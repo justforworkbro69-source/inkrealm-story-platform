@@ -335,7 +335,7 @@ function InkRealmHome() {
     setSelectedChapter({ ...chapter, body: '' }); window.scrollTo({top:0,behavior:'auto'});
     getPublishedChapterContent({data:{chapterId:chapter.id}})
       .then(content => {
-        if (chapterContentRequest.current === request) setSelectedChapter(current => current?.id === chapter.id ? { ...current, body: content.body, preNote: content.preNote, postNote: content.postNote } : current);
+        if (chapterContentRequest.current === request) setSelectedChapter(current => current && current.id === chapter.id ? { ...current, body: content.body, preNote: content.preNote, postNote: content.postNote } : current);
       })
       .catch(error => {
         if (chapterContentRequest.current === request) setReaderNotice(error instanceof Error ? error.message : 'Chapter text could not be loaded. Please try again.');
