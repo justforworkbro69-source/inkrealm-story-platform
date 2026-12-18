@@ -1,17 +1,9 @@
+import { createTableClient, tickets, ticketMessages, reports, copyrightComplaints, counterNotices, policies, acceptances, notifications, userSafetyControls, plagiarismInvestigations, repeatInfringerRecords } from './help-tables.server';
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
-import { createTableClient } from 'zitejs/runtime';
 import { zite } from 'zitejs/db';
 import { effectiveRoles, isPendingStaffRow } from '@project/components/platform/permissions';
 
-const tickets = createTableClient<any, any>('SupportTickets');
-const ticketMessages = createTableClient<any, any>('SupportTicketMessages');
-const reports = createTableClient<any, any>('PlatformReports');
-const copyrightComplaints = createTableClient<any, any>('CopyrightComplaints');
-const counterNotices = createTableClient<any, any>('CopyrightCounterNotices');
-const policies = createTableClient<any, any>('PolicyDocuments');
-const acceptances = createTableClient<any, any>('PolicyAcceptances');
-const notifications = createTableClient<any, any>('PlatformNotifications');
 
 async function staffRole(userId: string) {
   const { records } = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 30 });
@@ -350,7 +342,6 @@ export const updateCopyrightCounterNotice = signedInFn({ method:'POST', descript
 });
 
 
-const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
 
 export const listMyUserSafetyControls = signedInFn({method:'GET',description:'Lists only the signed-in user’s block and mute controls'}).handler(async({context})=>{
  const {records}=await userSafetyControls.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:500});
@@ -375,8 +366,6 @@ export const removeMyUserSafetyControl = signedInFn({method:'POST',description:'
 });
 
 
-const plagiarismInvestigations = createTableClient<any, any>('PlagiarismInvestigations');
-const repeatInfringerRecords = createTableClient<any, any>('RepeatInfringerRecords');
 
 const makeFiveWordShingles = (body:string) => {
  const words=body.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>2);

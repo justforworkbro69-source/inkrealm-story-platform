@@ -1,4 +1,4 @@
-import { createTableClient } from 'zitejs/runtime';
+import { createTableClient, chapterOpenEvents, chapterReadingSignals, readerCollections, readerCollectionStories, platformInvitations, userSafetyControls, authorRightsDeclarations, platformNotifications, chapterPollVotesTable, guildPosts, guildReplies } from './story-tables.server';
 import { purgeStory, purgeChapterRecords, refreshStoryStats, syncFirstChapterApproval } from './story-lifecycle.server';
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
@@ -11,17 +11,6 @@ import { effectiveRoles, isPendingStaffRow, composeGrantNotes } from '@project/c
 import { findAllRows } from './platform-core.server';
 import { isTrustedZiteAssetUrl } from '@project/components/platform/asset-url';
 
-const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
-const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
-const readerCollections = createTableClient<any,any>('ReaderCollections');
-const readerCollectionStories = createTableClient<any,any>('ReaderCollectionStories');
-const platformInvitations = createTableClient<any, any>('PlatformInvitations');
-const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
-const authorRightsDeclarations = createTableClient<any, any>('AuthorRightsDeclarations');
-const platformNotifications = createTableClient<any, any>('PlatformNotifications');
-const chapterPollVotesTable=createTableClient<any,any>('ChapterPollVotes');
-const guildPosts=createTableClient<any,any>('GuildHallPosts');
-const guildReplies=createTableClient<any,any>('GuildHallReplies');
 
 const publicAccountName = (name: unknown, fallback: string) => {
  const candidate = String(name ?? '').trim();
