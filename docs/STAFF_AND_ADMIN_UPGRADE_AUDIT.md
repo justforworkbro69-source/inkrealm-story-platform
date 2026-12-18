@@ -82,8 +82,24 @@ Sensitive permissions (`platform.manage_staff` and other Owner/Co-owner-only key
 - `node scripts/verify-owner-dashboard-pages.mjs` — passed (updated to assert against `AdminControlCenter.tsx` + rewritten `admin.tsx` / `administrator.tsx`).
 - `node scripts/verify-platform-authority.mjs` — passed.
 - `node scripts/verify-phase-2-author-workflow.mjs` — passed.
-- `node scripts/verify-platform-upgrade-logic.mjs` — **535/535 across 8 modules** (`permissions.ts` registered, 44 new checks).
+- `node scripts/verify-platform-upgrade-logic.mjs` — **550/550 across 8 modules** (`permissions.ts` registered; includes the invited-staff exclusion checks and the staff-directory access matrix).
 - `node scripts/verify-server-imports.mjs` — passed.
+
+---
+
+## 4a. Review corrections — invitation activation and staff directory access
+
+Two security issues raised in PR review were fixed (commit `f454a15`):
+
+1. **Invited staff receive nothing until they accept.**
+   - `saveStaffMember` stores any appointment with status `Invited` as **inactive** (`active: false`, `staffStatus: 'Invited'`), so legacy raw-role readers (`listOwnerStaffDirectory`, `listStaffHierarchy`, `listStaffEnforcementTargets`, `grantPlatformRole`/`revokePlatformRole`, `issueAccountEnforcement`, analytics gate) never treat a pending invitee as staff.
+   - `permissions.ts`: `isPendingStaffRow(row)` added; `effectiveRoles()` and `resolvePermissions()` skip pending rows; `resolveStaffStatus()` reports `Invited` for an inactive invited row so the directory listing stays accurate. Invited rows yield zero roles, zero permissions and no dashboard.
+   - `acceptStaffInvitation` is the **only** path that activates an invited appointment: the signed-in account must match the invited user id, the row must be pending, and the acceptance is written to the staff audit log. `Restore` on a pending row leaves it awaiting acceptance.
+   - `StaffPortalLinks` (the Staff Access page) lists the signed-in user's pending appointments with an explicit **Accept** action; the Staff Management panel keeps `Invited` edits pending and shows `Awaiting acceptance` instead of Suspend.
+   - Active appointments, suspended rows and all Suspend/Restore/Remove behaviour are unchanged.
+2. **Staff directory restricted.** `listStaffMembers` no longer accepts `platform.overview`; it requires `platform.manage_staff` and enforces `canManageStaffDirectory({ roles, permissions })` — `Owner`, `Co-owner`, or an actor explicitly holding `platform.manage_staff`. `listStaffAuditLog` uses the same policy. The directory still lists active and pending appointments (retired rows hidden).
+
+Regression coverage: `verify-platform-authority.mjs` (CI gate) asserts the invitation gate, the acceptance endpoint + audit, the Accept UI and the directory guard (with negative assertions that fail if the `platform.overview` fallback returns); `verify-platform-upgrade-logic.mjs` asserts the pure-logic invariants (invited rows → no roles/permissions/dashboard, status resolution, directory access matrix).
 
 ---
 
