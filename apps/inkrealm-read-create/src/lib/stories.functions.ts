@@ -809,6 +809,7 @@ export const claimPlatformOwner = signedInFn({
  await requireAccountNotRestricted(context.user.id);
  const configured=[process.env.ZITE_INKREALM_OWNER_EMAILS,process.env.ZITE_INKREALM_OWNER_EMAIL].filter(Boolean).join(',');
  const allowedEmails=[...new Set(configured.split(/[;,\n\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
+ if(allowedEmails.length!==1)throw new ZiteError('CONFLICT','Configure exactly one owner email in ZITE_INKREALM_OWNER_EMAILS before claiming Platform Owner authority.');
  const accountEmail=String(context.user.email??'').trim().toLowerCase();
  if(!accountEmail||!allowedEmails.includes(accountEmail))
    throw new ZiteError('FORBIDDEN','This account email is not in the configured INKREALM owner allowlist. Configure ZITE_INKREALM_OWNER_EMAILS in workspace Secrets.');
@@ -834,6 +835,7 @@ export const claimPlatformCoOwner = signedInFn({
  await requireAccountNotRestricted(context.user.id);
  const configured=[process.env.ZITE_INKREALM_COOWNER_EMAIL,process.env.ZITE_INKREALM_COONWER_EMAIL].filter(Boolean).join(',');
  const allowedEmails=[...new Set(configured.split(/[;,\n\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
+ if(allowedEmails.length!==1)throw new ZiteError('CONFLICT','Configure exactly one Co-owner email in the Co-owner workspace secret before claiming Co-owner authority.');
  const accountEmail=String(context.user.email??'').trim().toLowerCase();
  if(!allowedEmails.length)throw new ZiteError('CONFLICT','Configure ZITE_INKREALM_COOWNER_EMAIL in INKREALM Read & Create workspace Secrets before claiming Co-owner access.');
  if(!accountEmail||!allowedEmails.includes(accountEmail))throw new ZiteError('FORBIDDEN','This account email is not the configured INKREALM Co-owner email.');
