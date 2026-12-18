@@ -38,4 +38,14 @@ assert.match(stories.slice(createInviteStart, createInviteEnd), /inviteDesignati
 assert.match(stories.slice(acceptInviteStart, acceptInviteEnd), /\(invite as any\)\.inviteDesignation/, 'accepted designation must come from the structured field');
 assert.doesNotMatch(stories.slice(acceptInviteStart, acceptInviteEnd), /Designation: \(\[\^;\]\+\)|moderationAndAudit\.findAll/, 'designation must not be parsed from free-form audit text');
 
+
+const assetHelper = read('../packages/components/platform/asset-url.ts');
+const profileFunctions = read('../apps/inkrealm-read-create/src/lib/platform.functions.ts');
+const studioFunctions = read('../apps/inkrealm-writer-s-studio/src/lib/studio.functions.ts');
+assert.match(assetHelper, /url\.hostname\.toLowerCase\(\) === 'tables\.zite\.com'/, 'uploaded assets must be restricted to Zite organization storage');
+assert.match(stories, /isTrustedZiteAssetUrl/, 'story covers, profile images, manuscripts and hero banners must use trusted asset validation');
+assert.match(profileFunctions, /isTrustedZiteAssetUrl/, 'reader profile and announcement image uploads must use trusted asset validation');
+assert.match(guilds, /isTrustedZiteAssetUrl/, 'Guild Hall images, banners and emblems must use trusted asset validation');
+assert.match(studioFunctions, /isTrustedZiteAssetUrl/, 'Writer Studio cover and manuscript uploads must use trusted asset validation');
+
 console.log('INKREALM data-integrity safety guards passed.');
