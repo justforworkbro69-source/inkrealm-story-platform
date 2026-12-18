@@ -757,7 +757,7 @@ export const saveMyProfile = signedInFn({
 }).validator(z.object({
   firstName:z.string().trim().max(80).optional(),
   lastName:z.string().trim().max(80).optional(),
-  image:z.string().url().optional(),
+  image:z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile images.' }).optional(),
 }))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
