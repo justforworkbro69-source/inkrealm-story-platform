@@ -1551,7 +1551,7 @@ export const createPlatformInvite = signedInFn({
     inviteEmail:email,inviteTokenHash:await hashInviteToken(token),inviteRole:storedRole as any,
     inviteStatus:'Pending',invitedByUserId:context.user.id,expiresAt,acceptedUserId:null,inviteSentAt:null,
   }});
-  const inviteUrl=String(process.env.ZITE_APP_URL??'').replace(/\\/+$/,'')+'/#invite='+encodeURIComponent(token);
+  const inviteUrl=String(process.env.ZITE_APP_URL??'').replace(/\/+$/,'')+'/#invite='+encodeURIComponent(token);
   let emailSent=false;let warnings:string[]=[];
   try{
     const result=await Email.send({to:created.inviteEmail,subject:'INKREALM invitation: '+data.purpose,lang:'en',html:
@@ -1562,7 +1562,7 @@ export const createPlatformInvite = signedInFn({
     emailSent=result.success;warnings=result.warnings??[];
   }catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
   if(emailSent)await platformInvitations.update({id:created.id,record:{inviteSentAt:new Date().toISOString()}});
-  const matched=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});const invitedAccount=matched.records.find(u=>(u.email??'').toLowerCase()===email);if(invitedAccount){await platformNotifications.create({record:{notificationTitle:'You have an INKREALM invitation',notificationMessage:(context.user.name||'An INKREALM member')+' invited you to '+data.purpose.toLowerCase()+' as '+data.role+'. Check your email or open the invitation page to accept.',recipientUserId:invitedAccount.id,notificationType:'Invite',targetUrl:String(process.env.ZITE_APP_URL??'').replace(/\\/+$/,'')+'/#invite='+encodeURIComponent(token),read:false}});}
+  const matched=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});const invitedAccount=matched.records.find(u=>(u.email??'').toLowerCase()===email);if(invitedAccount){await platformNotifications.create({record:{notificationTitle:'You have an INKREALM invitation',notificationMessage:(context.user.name||'An INKREALM member')+' invited you to '+data.purpose.toLowerCase()+' as '+data.role+'. Check your email or open the invitation page to accept.',recipientUserId:invitedAccount.id,notificationType:'Invite',targetUrl:String(process.env.ZITE_APP_URL??'').replace(/\/+$/,'')+'/#invite='+encodeURIComponent(token),read:false}});}
   await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:created.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation created for '+email,decisionNotes:'Purpose '+data.purpose+'; role '+storedRole+'; email sent '+emailSent+(designation?'; Designation: '+designation:''),reviewedBy:context.user.id}});
   return {created:true,emailSent,warnings,inviteUrl,expiresAt,role:data.role};
 });
@@ -1611,7 +1611,7 @@ export const resendPlatformInvite = signedInFn({
  const token=crypto.randomUUID()+'.'+crypto.randomUUID();
  const expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
  await platformInvitations.update({id:invite.id,record:{inviteTokenHash:await hashInviteToken(token),inviteStatus:'Pending',expiresAt,inviteSentAt:null}});
- const inviteUrl=String(process.env.ZITE_APP_URL??'').replace(/\\/+$/,'')+'/#invite='+encodeURIComponent(token);
+ const inviteUrl=String(process.env.ZITE_APP_URL??'').replace(/\/+$/,'')+'/#invite='+encodeURIComponent(token);
  let emailSent=false;let warnings:string[]=[];
  try{const result=await Email.send({to:invite.inviteEmail,subject:'Your INKREALM invitation has been resent',lang:'en',html:'<h1>Your INKREALM invitation</h1><p>Your invitation has a new secure link and expires in seven days.</p><a class="button" href="'+escapeInviteHtml(inviteUrl)+'">Accept your INKREALM invitation</a>'});emailSent=result.success;warnings=result.warnings??[];}catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
  if(emailSent)await platformInvitations.update({id:invite.id,record:{inviteSentAt:new Date().toISOString()}});
