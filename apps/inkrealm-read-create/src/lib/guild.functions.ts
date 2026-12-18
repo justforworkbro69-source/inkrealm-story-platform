@@ -467,10 +467,10 @@ export const createMemberGuild = signedInFn({
   description: z.string().trim().min(10).max(2000),
   rules: z.string().trim().max(4000).default(''),
   requestKey: z.string().trim().min(8).max(120),
-})).handler(async ({ context }) => {
+})).handler(async ({ context }): Promise<{ created: true; idempotentReplay: boolean; guildId: string | null; charged: number; balance: number }> => {
   await requireNotRestricted(context.user.id);
   await capabilityOrThrow('guilds', 'guildMembers', 'inkDropsTransactions');
-  throw new ZiteError('SERVICE_UNAVAILABLE', 'Paid guild creation is temporarily paused while INKREALM adds atomic InkDrops spending. Your balance will not be changed.');
+  throw new ZiteError('CONFLICT', 'Paid guild creation is temporarily paused while INKREALM adds atomic InkDrops spending. Your balance will not be changed.');
 });
 
 
