@@ -8,6 +8,7 @@ import { integrations } from 'zitejs/integrations';
 import { Email } from 'zitejs/email';
 import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms } from '@project/components/platform/genre-catalogue';
 import { effectiveRoles, isPendingStaffRow, composeGrantNotes } from '@project/components/platform/permissions';
+import { findAllRows } from './platform-core.server';
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
 const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
@@ -226,13 +227,13 @@ export const listPublishedChapters = publicFn({
 .handler(async ({ data }) => {
   const story = await zite.stories.findOne({ id: data.storyId });
   if (!story || story.storyStatus !== 'Published') return [];
-  const { records } = await zite.chapters.findAll({
+  const records = await findAllRows<any>(zite.chapters, {
     filters: { storyId: data.storyId, publicationStatus: 'Published' },
     sort: [{ field: 'chapterNumber', direction: 'asc' }],
-    limit: 500,
   });
-  const volumes=await createTableClient<any,any>('StoryVolumes').findAll({filters:{storyId:data.storyId,volumeStatus:'Active'},limit:200});const volumeMap=new Map<string,{title:string;number:number}>();for(const v of volumes.records)volumeMap.set(v.id,{title:v.volumeTitle??'Volume',number:v.volumeNumber??0});
-  return records.map((chapter) => ({
+  const volumes=await findAllRows<any>(createTableClient<any,any>('StoryVolumes'),{filters:{storyId:data.storyId,volumeStatus:'Active'}});
+  const volumeMap=new Map<string,{title:string;number:number}>();for(const v of volumes)volumeMap.set(v.id,{title:v.volumeTitle??'Volume',number:v.volumeNumber??0});
+  return records.map((chapter: any) => ({
     id: chapter.id,
     title: chapter.chapterTitle ?? 'Chapter',
     number: chapter.chapterNumber ?? 0,
@@ -425,15 +426,14 @@ export const listMyStories = signedInFn({
 }).handler(async ({ context }) => {
  await requireAccountNotRestricted(context.user.id);
   await requireAuthorFeature('writer_studio');
-  const { records } = await zite.stories.findAll({
+  const records = await findAllRows<any>(zite.stories,{
     filters: { ownerUserId: context.user.id },
     sort: [{ field: 'createdAt', direction: 'desc' }],
-    limit: 100,
   });
   const seriesIds=[...new Set(records.map(s=>s.seriesId).filter((id):id is string=>Boolean(id)))];
-  const seriesRows=seriesIds.length?(await zite.authorSeries.findAll({filters:{ownerUserId:context.user.id},limit:1000})).records.filter(s=>seriesIds.includes(s.id)):[];
+  const seriesRows=seriesIds.length?(await findAllRows<any>(zite.authorSeries,{filters:{ownerUserId:context.user.id}})).filter(s=>seriesIds.includes(s.id)):[];
   const seriesNames=new Map(seriesRows.map(s=>[s.id,s.seriesTitle??'Series']));
-  const manuscripts=(await zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})).records;
+  const manuscripts=await findAllRows<any>(zite.novelManuscriptSubmissions,{filters:{ownerUserId:context.user.id}});
   const uploadedStories=new Set(manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded','Submitted','Under Review'].includes(m.submissionStatus??'')).map(m=>m.storyId).filter(Boolean));
   return records.filter(s => s.storyStatus !== 'Archived').map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id), audienceRating:s.audienceRating??'General Audience', contentWarnings:s.contentWarnings??[], language:s.language??'English', aiAssisted:Boolean(s.aiAssisted), aiDisclosure:s.aiDisclosure??'' }));
 });
@@ -625,10 +625,10 @@ export const listMyLibrary = signedInFn({
   description:'Lists published stories saved by the signed-in reader',
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
-  const {records:items}=await zite.libraryAndFollows.findAll({filters:{readerId:context.user.id,targetType:'Story'},limit:1000});
+  const items=await findAllRows<any>(zite.libraryAndFollows,{filters:{readerId:context.user.id,targetType:'Story'}});
   const savedIds=[...new Set(items.map(i=>i.targetId).filter((id):id is string=>Boolean(id)))];
   if(!savedIds.length)return [];
-  const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
+  const stories=await findAllRows<any>(zite.stories,{filters:{storyStatus:'Published'}});
   const saved=new Set(savedIds);
   return stories.filter(s=>saved.has(s.id)).map(s=>({
     id:s.id,title:s.storyTitle??'Untitled',author:s.author??'INKREALM Author',
