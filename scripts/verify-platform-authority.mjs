@@ -12,6 +12,9 @@ const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.t
 const home = read('apps/inkrealm-read-create/src/routes/index.tsx');
 const policy = read('apps/inkrealm-read-create/src/components/PolicyManagementPanel.tsx');
 const staffLinks = read('apps/inkrealm-read-create/src/components/StaffPortalLinks.tsx');
+const staffFns = read('apps/inkrealm-read-create/src/lib/staff.functions.ts');
+const permissions = read('packages/components/platform/permissions.ts');
+const analyticsFns = read('apps/inkrealm-read-create/src/lib/analytics.functions.ts');
 
 function has(source, pattern, message) {
   assert.match(source, pattern, message);
@@ -72,5 +75,26 @@ has(operations, /<InvitePanel user=\{user\}/, 'Staff administration must use the
 has(invitePanel, /getMyPlatformRole[\s\S]*?platformRoles\.includes\('Admin'\)[\s\S]*?platformRoles\.includes\('Co-owner'\)/, 'Invitation role choices must reflect the signed-in member permissions');
 has(invitePanel, /row\.status==='Pending'\|\|row\.status==='Expired'/, 'Expired invitations must remain revocable from the UI');
 
+// ---- Security regression: invited staff appointments grant nothing until accepted -----------------
+has(permissions, /export function isPendingStaffRow\(row: RoleRow\): boolean \{[\s\S]*?resolveStaffStatus\(row\) === 'Invited'/, 'Permission engine must expose a pending-invitation check');
+has(permissions, /export function effectiveRoles\(rows: RoleRow\[\]\): string\[\][\s\S]*?if \(isPendingStaffRow\(row\)\) continue;/, 'Invited staff rows must contribute no effective roles');
+has(permissions, /export function resolvePermissions\(rows: RoleRow\[\]\): Permission\[\][\s\S]*?if \(isPendingStaffRow\(row\)\) continue;/, 'Invited staff rows must contribute no permissions');
+has(permissions, /if \(row\.active === false\) \{[\s\S]*?return stored === 'Invited' \? 'Invited' : 'Removed';/, 'Inactive invited rows must still report Invited status');
+has(staffFns, /const appointmentActive = data\.status !== 'Invited';/, 'saveStaffMember must not activate an invited appointment');
+has(staffFns, /active: appointmentActive, grantedByUserId: context\.user\.id, grantNotes/, 'saveStaffMember must create invited appointments as inactive');
+has(staffFns, /export const acceptStaffInvitation = signedInFn\(\{[\s\S]*?String\(row\.userId \?\? ''\) !== context\.user\.id[\s\S]*?!isPendingStaffRow\(row\)[\s\S]*?active: true/, 'Staff invitations must be accepted explicitly by the invited account');
+has(staffFns, /export const acceptStaffInvitation[\s\S]*?Accepted staff invitation/, 'Accepting a staff invitation must be audited');
+has(staffLinks, /acceptStaffInvitation[\s\S]*?Accept \$\{item\.role\} appointment/, 'Staff Access page must offer explicit invitation acceptance');
+has(staffFns, /pendingInvitations,/, 'Staff context must list pending appointments for the invited account');
+has(analyticsFns, /const granted = resolvePermissions\(rows\.records as any\[\]\);[\s\S]*?if \(!granted\.includes\(permission\)\)/, 'Analytics permission check must not bypass invited/suspended filtering');
+
+// ---- Security regression: staff directory restricted to manage_staff / leadership ------------------
+has(staffFns, /export const listStaffMembers[\s\S]*?requireStaffPermission\(context\.user\.id, 'platform\.manage_staff'\)/, 'Staff directory must require platform.manage_staff (never platform.overview)');
+has(staffFns, /export const listStaffMembers[\s\S]*?!canManageStaffDirectory\(\{ roles: actor\.roles, permissions: actor\.permissions \}\)[\s\S]*?Only the Owner, Co-owner or an authorized staff manager may view the staff directory/, 'Staff directory must enforce the leadership/manage_staff access policy');
+has(permissions, /export function canManageStaffDirectory\(actor: \{ roles\?: string\[]; permissions\?: string\[] \}\): boolean \{[\s\S]*?if \(isLeadership\(actor\.roles \?\? \[\]\)\) return true;[\s\S]*?hasPermission\(actor\.permissions \?\? \[\], 'platform\.manage_staff'\)/, 'Directory access policy must be leadership OR platform.manage_staff only');
+has(staffFns, /export const listStaffAuditLog[\s\S]*?!canManageStaffDirectory\(\{ roles: actor\.roles, permissions: actor\.permissions \}\)/, 'Staff audit log must use the same directory access policy');
+assert.ok(!/export const listStaffMembers[\s\S]{0,600}?requireStaffPermission\(context\.user\.id, \['platform\.manage_staff', 'platform\.overview'\]\)/.test(staffFns), 'Staff directory must not accept platform.overview as an alternative');
+assert.ok(!/export const listStaffAuditLog[\s\S]{0,400}?requireStaffPermission\(context\.user\.id, \['platform\.manage_staff', 'platform\.overview'\]\)/.test(staffFns), 'Staff audit log must not accept platform.overview as an alternative');
+
 console.log('INKREALM platform-authority regression checks passed.');
-console.log('Coverage: Owner/Co-owner registry, role hierarchy, direct server guards, invitation lifecycle, shared dashboard and global invite entry point.');
+console.log('Coverage: Owner/Co-owner registry, role hierarchy, direct server guards, invitation lifecycle, shared dashboard, global invite entry point, invited-staff activation and staff-directory access.');

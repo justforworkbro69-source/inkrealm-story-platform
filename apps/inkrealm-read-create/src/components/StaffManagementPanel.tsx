@@ -62,7 +62,7 @@ export default function StaffManagementPanel() {
         department: member.department ?? '',
         guildIds: (member.assignedGuildIds ?? []).join(', '),
         categories: (member.contentCategories ?? []).join(', '),
-        status: member.status === 'Suspended' ? 'Suspended' : 'Active',
+        status: member.status === 'Suspended' ? 'Suspended' : member.status === 'Invited' ? 'Invited' : 'Active',
         notes: member.note ?? '',
       });
     } else {
@@ -276,7 +276,9 @@ export default function StaffManagementPanel() {
                               <button type="button" onClick={() => startAppoint(member)} disabled={busy} className="rounded-lg border border-[#4c3a85] px-2 py-1 font-bold">Change</button>
                               {member.status === 'Suspended'
                                 ? <button type="button" onClick={() => void changeStatus(member, 'Restore')} disabled={busy} className="rounded-lg border border-emerald-500/60 px-2 py-1 font-bold text-emerald-300">Restore</button>
-                                : <button type="button" onClick={() => void changeStatus(member, 'Suspend')} disabled={busy} className="rounded-lg border border-amber-500/60 px-2 py-1 font-bold text-amber-300">Suspend</button>}
+                                : member.status === 'Invited'
+                                  ? <span className="text-[10px] text-[#e9cd7d]" title="Staff access stays locked until the invited account accepts from its Staff Access page.">Awaiting acceptance</span>
+                                  : <button type="button" onClick={() => void changeStatus(member, 'Suspend')} disabled={busy} className="rounded-lg border border-amber-500/60 px-2 py-1 font-bold text-amber-300">Suspend</button>}
                               <button type="button" onClick={() => void changeStatus(member, 'Remove')} disabled={busy} className="rounded-lg border border-rose-500/60 px-2 py-1 font-bold text-rose-300">Remove</button>
                             </div>
                           )}

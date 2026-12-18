@@ -32,11 +32,12 @@ async function requireAnalyticsStaff(userId: string, permission: 'analytics.plat
   const roles = await listActiveRoles(userId);
   if (roles.includes('Owner') || roles.includes('Co-owner')) return roles;
   // Delegated staff need the explicit analytics permission on their role row.
+  // `resolvePermissions` already ignores inactive, suspended and pending
+  // (invited, not yet accepted) rows; no raw-row bypass is applied here.
   const rows = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 50 }).catch(() => ({ records: [] as any[] }));
-  const { resolvePermissions, parseStaffTokens, parsePermissionList } = await import('@project/components/platform/permissions');
+  const { resolvePermissions } = await import('@project/components/platform/permissions');
   const granted = resolvePermissions(rows.records as any[]);
-  const extra = (rows.records as any[]).flatMap(row => [...parsePermissionList(row.permissions), ...parsePermissionList(parseStaffTokens(row.grantNotes).permissions)]);
-  if (!granted.includes(permission) && !extra.includes(permission)) {
+  if (!granted.includes(permission)) {
     throw new ZiteError('FORBIDDEN', 'Analytics requires platform staff authority with the analytics permission.');
   }
   return roles;

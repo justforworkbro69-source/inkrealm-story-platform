@@ -366,11 +366,21 @@ export function isSuspendedRow(row: RoleRow): boolean {
   return row?.active !== false && resolveStaffStatus(row) === 'Suspended';
 }
 
+/**
+ * True when a role row records a staff appointment that has not been accepted
+ * by the invited account yet. Invited rows never grant roles or permissions:
+ * the appointee must explicitly accept the appointment first.
+ */
+export function isPendingStaffRow(row: RoleRow): boolean {
+  return resolveStaffStatus(row) === 'Invited';
+}
+
 export function effectiveRoles(rows: RoleRow[]): string[] {
   const roles = new Set<string>();
   for (const row of rows ?? []) {
     if (row.active === false) continue;
     if (isSuspendedRow(row)) continue;
+    if (isPendingStaffRow(row)) continue;
     const role = effectiveRole(row);
     if (role) roles.add(role);
   }
@@ -387,6 +397,7 @@ export function resolvePermissions(rows: RoleRow[]): Permission[] {
   for (const row of rows ?? []) {
     if (row.active === false) continue;
     if (isSuspendedRow(row)) continue;
+    if (isPendingStaffRow(row)) continue;
     const role = effectiveRole(row);
     if (!role) continue;
     for (const permission of ROLE_PERMISSIONS[role] ?? []) granted.add(permission);
@@ -423,6 +434,17 @@ export function requireAnyPermission(permissions: string[], needed: Permission[]
 /** True when the roles include Owner or Co-owner (protected leadership). */
 export function isLeadership(roles: string[]): boolean {
   return roles.some(role => role === 'Owner' || role === 'Co-owner');
+}
+
+/**
+ * Whether an actor may view the full staff directory (user emails, invitations
+ * and staff audit activity). Restricted to protected leadership and actors
+ * explicitly holding `platform.manage_staff` — `platform.overview` alone is
+ * never sufficient.
+ */
+export function canManageStaffDirectory(actor: { roles?: string[]; permissions?: string[] }): boolean {
+  if (isLeadership(actor.roles ?? [])) return true;
+  return hasPermission(actor.permissions ?? [], 'platform.manage_staff');
 }
 
 /** Picks the dashboard for a staff account from its active roles. */
@@ -536,8 +558,12 @@ export type StaffRecordStatus = 'Active' | 'Invited' | 'Suspended' | 'Removed';
 export const STAFF_STATUSES: StaffRecordStatus[] = ['Active', 'Invited', 'Suspended', 'Removed'];
 
 export function resolveStaffStatus(row: { active?: boolean | null; staffStatus?: string | null; grantNotes?: string | null }): StaffRecordStatus {
-  if (row.active === false) return 'Removed';
   const stored = String(row.staffStatus ?? '').trim() || parseStaffTokens(row.grantNotes).status;
+  if (row.active === false) {
+    // A staff invitation awaiting acceptance is stored inactive so no legacy
+    // raw-role check can grant access before the invited account accepts.
+    return stored === 'Invited' ? 'Invited' : 'Removed';
+  }
   if (stored === 'Suspended') return 'Suspended';
   if (stored === 'Invited') return 'Invited';
   return 'Active';

@@ -205,6 +205,39 @@ try {
   check('inactive rows resolve to removed status', perms.resolveStaffStatus({ active: false }) === 'Removed');
   const suspendedRows = perms.effectiveRoles([{ role: 'Editor', active: true, staffDesignation: 'Editor', staffStatus: 'Suspended', grantNotes: '' }]);
   check('suspended staff contribute no roles', suspendedRows.length === 0);
+  // ---- Issue 1: Invited (unaccepted) staff appointments grant nothing ------
+  const invitedActiveRow = { role: 'Editor', active: true, staffDesignation: 'Editor', staffStatus: 'Invited', grantNotes: '' };
+  const invitedInactiveRow = { role: 'Admin', active: false, staffDesignation: 'Secondary Admin', staffStatus: 'Invited', grantNotes: '' };
+  const invitedLegacyTokenRow = { role: 'Moderator', active: true, grantNotes: '[staff:Supermoderator] [perms:platform.manage_staff] [status:Invited] pending' };
+  check('isPendingStaffRow identifies invited rows', perms.isPendingStaffRow(invitedActiveRow) === true);
+  check('isPendingStaffRow is false for active rows', perms.isPendingStaffRow({ role: 'Editor', active: true, staffStatus: 'Active' }) === false);
+  check('isPendingStaffRow is false for suspended rows', perms.isPendingStaffRow({ role: 'Editor', active: true, staffStatus: 'Suspended' }) === false);
+  check('invited staff contribute no roles (active row)', perms.effectiveRoles([invitedActiveRow]).length === 0);
+  check('invited staff contribute no roles (inactive pre-sync row)', perms.effectiveRoles([invitedInactiveRow]).length === 0);
+  check('invited staff contribute no roles (legacy grant-note token)', perms.effectiveRoles([invitedLegacyTokenRow]).length === 0);
+  check('invited staff hold no permissions', perms.resolvePermissions([invitedActiveRow, invitedInactiveRow, invitedLegacyTokenRow]).length === 0);
+  check('invited staff resolve no dashboard', perms.dashboardForRoles(perms.effectiveRoles([invitedActiveRow])) === 'none');
+  check('active appointments still grant roles', perms.effectiveRoles([{ role: 'Editor', active: true, staffDesignation: 'Chief Editor', grantNotes: '' }]).includes('Chief Editor'));
+  check('active appointments still grant permissions', perms.resolvePermissions([{ role: 'Editor', active: true, staffDesignation: 'Editor', grantNotes: '' }]).includes('editorial.recommend_approval'));
+  check('mixed rows: only accepted appointments count', (() => {
+    const rows = [invitedActiveRow, { role: 'Moderator', active: true, staffDesignation: 'Moderator', staffStatus: 'Active', grantNotes: '' }];
+    const roles = perms.effectiveRoles(rows);
+    return roles.length === 1 && roles[0] === 'Moderator';
+  })());
+  check('inactive invited row still resolves to Invited status', perms.resolveStaffStatus({ active: false, staffStatus: 'Invited' }) === 'Invited');
+  check('inactive invited row resolves to Invited via grant-note token', perms.resolveStaffStatus({ active: false, grantNotes: '[staff:Supermoderator] [status:Invited]' }) === 'Invited');
+  check('inactive non-invited row still resolves to Removed', perms.resolveStaffStatus({ active: false, grantNotes: '[staff:Editor] [status:Active]' }) === 'Removed');
+  check('staff tokens carry the Invited status', perms.parseStaffTokens(perms.composeGrantNotes('pending', { designation: 'Chief Editor', status: 'Invited' })).status === 'Invited');
+
+  // ---- Issue 2: staff directory access policy ------------------------------------------------
+  check('Owner and Co-owner may view the staff directory', perms.canManageStaffDirectory({ roles: ['Owner'], permissions: [] }) === true && perms.canManageStaffDirectory({ roles: ['Co-owner'], permissions: [] }) === true);
+  check('explicit platform.manage_staff may view the staff directory', perms.canManageStaffDirectory({ roles: ['Chief Editor'], permissions: ['platform.manage_staff'] }) === true);
+  check('platform.overview alone cannot view the staff directory', perms.canManageStaffDirectory({ roles: ['Secondary Admin'], permissions: ['platform.overview'] }) === false);
+  check('other permissions cannot view the staff directory', perms.canManageStaffDirectory({ roles: ['Moderator'], permissions: ['moderation.view_reports', 'editorial.view_submissions'] }) === false);
+  check('invited staff gain no directory access until accepted', (() => {
+    const rows = [{ role: 'Editor', active: false, staffStatus: 'Invited', permissions: '["platform.manage_staff"]', grantNotes: '', staffDesignation: 'Secondary Admin' }];
+    return perms.canManageStaffDirectory({ roles: perms.effectiveRoles(rows), permissions: perms.resolvePermissions(rows) }) === false;
+  })());
   const resolvedPerms = perms.resolvePermissions([{ role: 'Chief Editor', active: true, grantNotes: '' }]);
   check('resolvePermissions includes role defaults', resolvedPerms.includes('editorial.assign_editors'));
   const overridePerms = perms.resolvePermissions([{ role: 'Moderator', active: true, permissions: 'analytics.platform' }]);

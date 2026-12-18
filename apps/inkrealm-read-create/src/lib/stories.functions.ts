@@ -7,7 +7,7 @@ import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 import { Email } from 'zitejs/email';
 import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms } from '@project/components/platform/genre-catalogue';
-import { effectiveRoles, composeGrantNotes } from '@project/components/platform/permissions';
+import { effectiveRoles, isPendingStaffRow, composeGrantNotes } from '@project/components/platform/permissions';
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
 const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
@@ -796,7 +796,7 @@ async function requirePlatformRole(userId:string,allowed:string[]) {
 }
 
 async function requireAccountNotRestricted(userId:string){
- const roles=await zite.platformRoles.findAll({filters:{userId,active:true},limit:30});if(roles.records.some(r=>r.role==='Owner'||r.role==='Co-owner'))return;
+ const roles=await zite.platformRoles.findAll({filters:{userId,active:true},limit:30});if(roles.records.some(r=>!isPendingStaffRow(r)&&(r.role==='Owner'||r.role==='Co-owner')))return;
  const {records}=await zite.accountEnforcement.findAll({filters:{targetUserId:userId,status:'Active'},limit:100});const now=Date.now();const current=records.find(r=>['Suspension','Temporary Ban','Permanent Ban'].includes(r.enforcementType??'')&&(r.enforcementType==='Permanent Ban'||!r.expiresAt||new Date(r.expiresAt).getTime()>now));
  if(current)throw new ZiteError('FORBIDDEN','Your INKREALM account is under an active '+(current.enforcementType??'restriction')+'. Use the account restriction notice to submit an appeal.');
 }
@@ -1377,7 +1377,7 @@ export const submitAccountAppeal = signedInFn({method:'POST',description:'Submit
  const appeal=await zite.accountAppeals.create({record:{appealReference:'APL-'+crypto.randomUUID().slice(0,8).toUpperCase(),enforcementRecordId:record.id,appealingUserId:context.user.id,appealExplanation:data.explanation,evidenceNotes:data.evidence,assignedReviewerUserId:null,status:'Submitted',decisionExplanation:null,submittedAt:new Date().toISOString(),resolvedAt:null}});
  await zite.accountEnforcement.update({id:record.id,record:{appealStatus:'Submitted'}});
  const {records:staff}=await zite.platformRoles.findAll({filters:{active:true},limit:1000});
- const staffIds=[...new Set(staff.filter(r=>['Owner','Co-owner','Admin'].includes(r.role??'')).map(r=>r.userId).filter(Boolean))] as string[];
+ const staffIds=[...new Set(staff.filter(r=>!isPendingStaffRow(r)&&['Owner','Co-owner','Admin'].includes(r.role??'')).map(r=>r.userId).filter(Boolean))] as string[];
  if(staffIds.length)await zite.platformNotifications.bulkCreate({records:staffIds.map(recipientUserId=>({notificationTitle:'New account appeal',notificationMessage:'Appeal '+appeal.appealReference+' is awaiting authorized review.',recipientUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}))});
  return {submitted:true,reference:appeal.appealReference};
 });
@@ -1574,7 +1574,7 @@ export const listMyPlatformInvites = signedInFn({
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
  const roleRows=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});
- const canManageAll=roleRows.records.some(r=>['Owner','Co-owner'].includes(r.role??''));
+ const canManageAll=roleRows.records.some(r=>!isPendingStaffRow(r)&&['Owner','Co-owner'].includes(r.role??''));
  const {records}=await platformInvitations.findAll({sort:[{field:'createdAt',direction:'desc'}],limit:1000});
  return records.filter((i:any)=>canManageAll||i.invitedByUserId===context.user.id).map((i:any)=>({id:i.id,email:i.inviteEmail??'',role:i.inviteRole??'Reader',status:new Date(i.expiresAt??0).getTime()<Date.now()&&i.inviteStatus==='Pending'?'Expired':i.inviteStatus??'Pending',expiresAt:i.expiresAt??'',sent:Boolean(i.inviteSentAt)}));
 });
@@ -1587,7 +1587,7 @@ export const revokePlatformInvite = signedInFn({
  await requireAccountNotRestricted(context.user.id);
   const invite=await platformInvitations.findOne({id:data.inviteId});
   if(!invite)throw new ZiteError('NOT_FOUND','Invitation not found');
-  const actorRows=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});const elevated=actorRows.records.some(r=>['Owner','Co-owner'].includes(r.role??''));if(invite.invitedByUserId!==context.user.id&&!elevated)throw new ZiteError('FORBIDDEN','Only the inviter, Owner or Co-owner can revoke this invitation.');
+  const actorRows=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});const elevated=actorRows.records.some(r=>!isPendingStaffRow(r)&&['Owner','Co-owner'].includes(r.role??''));if(invite.invitedByUserId!==context.user.id&&!elevated)throw new ZiteError('FORBIDDEN','Only the inviter, Owner or Co-owner can revoke this invitation.');
   if(invite.inviteStatus!=='Pending')throw new ZiteError('CONFLICT','Only pending invitations can be revoked');
   await platformInvitations.update({id:invite.id,record:{inviteStatus:'Revoked'}});
   await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Pending staff invitation revoked for '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Invitation role '+String(invite.inviteRole??'Reader')+'; revoked by '+context.user.id+'.',reviewedBy:context.user.id}});
@@ -1602,7 +1602,8 @@ export const resendPlatformInvite = signedInFn({
  const invite=await platformInvitations.findOne({id:data.inviteId});
  if(!invite||!['Pending','Expired'].includes(invite.inviteStatus??''))throw new ZiteError('NOT_FOUND','Only a pending or expired invitation can be resent.');
  const actorRoles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});
- const actor=actorRoles.records.some(r=>r.role==='Owner')?'Owner':actorRoles.records.some(r=>r.role==='Co-owner')?'Co-owner':actorRoles.records.some(r=>r.role==='Admin')?'Admin':'';
+ const actorRolesActive=actorRoles.records.filter(r=>!isPendingStaffRow(r));
+ const actor=actorRolesActive.some(r=>r.role==='Owner')?'Owner':actorRolesActive.some(r=>r.role==='Co-owner')?'Co-owner':actorRolesActive.some(r=>r.role==='Admin')?'Admin':'';
  const isInviter=invite.invitedByUserId===context.user.id;
  if(!isInviter&&!['Owner','Co-owner','Admin'].includes(actor))throw new ZiteError('FORBIDDEN','Only the inviter or authorized platform staff can resend this invitation.');
  const invitedRole=String(invite.inviteRole??'Reader');
@@ -1620,7 +1621,7 @@ export const resendPlatformInvite = signedInFn({
  return {resent:true,emailSent,warnings,inviteUrl,expiresAt};
 });
 
-export const deletePlatformInvite = signedInFn({method:'POST',description:'Permanently deletes an unaccepted invitation owned by the signed-in member or protected platform leadership'}).validator(z.object({inviteId:z.string()})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);const invite=await platformInvitations.findOne({id:data.inviteId});if(!invite)throw new ZiteError('NOT_FOUND','Invitation not found');const roles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});const elevated=roles.records.some(r=>['Owner','Co-owner'].includes(r.role??''));if(invite.invitedByUserId!==context.user.id&&!elevated)throw new ZiteError('FORBIDDEN','Only the inviter, Owner or Co-owner can delete this invitation');if(invite.inviteStatus==='Accepted')throw new ZiteError('CONFLICT','Accepted invitations are retained for account-security records');await platformInvitations.delete({id:invite.id});await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Unaccepted invitation deleted.',decisionNotes:'Deleted by '+context.user.id,reviewedBy:context.user.id}});return{deleted:true};});
+export const deletePlatformInvite = signedInFn({method:'POST',description:'Permanently deletes an unaccepted invitation owned by the signed-in member or protected platform leadership'}).validator(z.object({inviteId:z.string()})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);const invite=await platformInvitations.findOne({id:data.inviteId});if(!invite)throw new ZiteError('NOT_FOUND','Invitation not found');const roles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:20});const elevated=roles.records.some(r=>!isPendingStaffRow(r)&&['Owner','Co-owner'].includes(r.role??''));if(invite.invitedByUserId!==context.user.id&&!elevated)throw new ZiteError('FORBIDDEN','Only the inviter, Owner or Co-owner can delete this invitation');if(invite.inviteStatus==='Accepted')throw new ZiteError('CONFLICT','Accepted invitations are retained for account-security records');await platformInvitations.delete({id:invite.id});await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Unaccepted invitation deleted.',decisionNotes:'Deleted by '+context.user.id,reviewedBy:context.user.id}});return{deleted:true};});
 
 export const acceptPlatformInvite = signedInFn({
   method:'POST',
@@ -1917,7 +1918,7 @@ export const submitSupportRequest=signedInFn({
  await requireAccountNotRestricted(context.user.id);
  const ticket=await zite.moderationAndAudit.create({record:{targetType:'Support',targetId:context.user.id,caseType:'Community Report',caseStatus:'Open',reasonAndEvidence:'Support category: '+data.category+'\nFrom: '+context.user.email+'\n\n'+data.message,decisionNotes:null,reviewedBy:null}});
  const {records:staff}=await zite.platformRoles.findAll({filters:{active:true},limit:500});
- const recipients=[...new Set(staff.filter(r=>['Owner','Co-owner','Admin','Moderator'].includes(r.role??'')).map(r=>r.userId).filter((id):id is string=>Boolean(id)))];
+ const recipients=[...new Set(staff.filter(r=>!isPendingStaffRow(r)&&['Owner','Co-owner','Admin','Moderator'].includes(r.role??'')).map(r=>r.userId).filter((id):id is string=>Boolean(id)))];
  for(const recipientUserId of recipients)await platformNotifications.create({record:{notificationTitle:'New support request',notificationMessage:'A member submitted a support request in the '+data.category+' category.',recipientUserId,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});
  return {submitted:true,ticketId:ticket.id};
 });
@@ -2535,7 +2536,7 @@ export const listStaffHierarchy = signedInFn({method:'GET',description:'Returns 
  const [users,roles,profiles]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000})]);
  const names=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
  const level=(role:string)=>({Owner:0,'Co-owner':1,Admin:2,Moderator:3,Editor:4}[role]??9);
- return roles.records.filter(r=>['Owner','Co-owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>{const u=users.records.find(x=>x.id===r.userId);const email=u?.email??'';const raw=String(u?.name??'').trim();return {userId:r.userId??'',name:names.get(email.toLowerCase())||[u?.firstName,u?.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u?.id&&!/^\d+$/.test(raw)?raw:'Staff member'),email,role:r.role??'Staff'};}).sort((a,b)=>level(a.role)-level(b.role)||a.name.localeCompare(b.name));
+ return roles.records.filter(r=>!isPendingStaffRow(r)&&['Owner','Co-owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>{const u=users.records.find(x=>x.id===r.userId);const email=u?.email??'';const raw=String(u?.name??'').trim();return {userId:r.userId??'',name:names.get(email.toLowerCase())||[u?.firstName,u?.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u?.id&&!/^\d+$/.test(raw)?raw:'Staff member'),email,role:r.role??'Staff'};}).sort((a,b)=>level(a.role)-level(b.role)||a.name.localeCompare(b.name));
 });
 
 export const getStaffDashboardOverview=signedInFn({method:'GET',description:'Returns permission-safe live platform overview metrics for authorized staff portals'}).handler(async({context})=>{await requireAccountNotRestricted(context.user.id);await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin','Moderator','Editor']);const [stories,chapters,queue]=await Promise.all([zite.stories.findAll({limit:2000}),zite.chapters.findAll({limit:2000}),zite.moderationAndAudit.findAll({filters:{caseStatus:'Open'},limit:2000})]);const publishedStories=stories.records.filter(s=>s.storyStatus==='Published');const publishedChapters=chapters.records.filter(c=>c.publicationStatus==='Published');return{publishedStories:publishedStories.length,publishedChapters:publishedChapters.length,pendingReviews:queue.records.filter(q=>['Story Submission','Chapter Submission'].includes(q.caseType??'')).length,totalChapterOpens:publishedChapters.reduce((n,c)=>n+(Number(c.chapterOpens)||0),0),scheduledChapters:chapters.records.filter(c=>c.publicationStatus==='Scheduled').length,updatedAt:new Date().toISOString()};});

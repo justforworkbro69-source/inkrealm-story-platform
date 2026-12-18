@@ -45,8 +45,10 @@ import {
   ROLE_PERMISSIONS,
   STAFF_TASK_STATUSES,
   buildStaffAuditRecord,
+  canManageStaffDirectory,
   canTransitionTaskStatus,
   checkExtraPermissions,
+  canonicalRole,
   checkRoleAssignment,
   composeGrantNotes,
   dashboardForRoles,
@@ -54,6 +56,7 @@ import {
   effectiveRoles,
   hasPermission,
   isLeadership,
+  isPendingStaffRow,
   isTaskOverdue,
   parsePermissionList,
   parseStaffTokens,
@@ -71,6 +74,12 @@ import {
 
 async function roleRowsFor(userId: string): Promise<any[]> {
   const result = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 100 }).catch(() => ({ records: [] as any[] }));
+  return result.records as any[];
+}
+
+/** Every Platform Roles row for an account, including pending invited appointments. */
+async function allRoleRowsFor(userId: string): Promise<any[]> {
+  const result = await zite.platformRoles.findAll({ filters: { userId }, limit: 100 }).catch(() => ({ records: [] as any[] }));
   return result.records as any[];
 }
 
@@ -179,7 +188,19 @@ export const getMyStaffContext = signedInFn({
   const dashboard = dashboardForRoles(roles);
   const activeRow = rows.find(row => effectiveRole(row)) ?? null;
   const tokens = parseStaffTokens(activeRow?.grantNotes);
+  // Pending staff appointments awaiting acceptance are stored inactive; they
+  // surface here only so the invited account can explicitly accept them.
+  const pendingInvitations = (await allRoleRowsFor(context.user.id))
+    .filter(row => isPendingStaffRow(row) && effectiveRole(row) && !['Author', 'Reader'].includes(effectiveRole(row) ?? ''))
+    .map(row => ({
+      rowId: String(row.id ?? ''),
+      role: effectiveRole(row) ?? '',
+      invitedBy: String(row.grantedByUserId ?? ''),
+      note: parseStaffTokens(row.grantNotes).human,
+      createdAt: row.createdAt ?? '',
+    }));
   return {
+    pendingInvitations,
     roles,
     storedRoles: rows.map(row => String(row.role ?? '')),
     permissions,
@@ -208,13 +229,21 @@ export const listStaffMembers = signedInFn({
   method: 'GET',
   description: 'Lists appointed staff, their effective roles, permissions, status and recent staff activity for staff management',
 }).handler(async ({ context }) => {
-  const actor = await requireStaffPermission(context.user.id, ['platform.manage_staff', 'platform.overview']);
-  const [roleRows, directory, invitations, recentAudit] = await Promise.all([
-    findAllRows(zite.platformRoles, { filters: { active: true }, limit: 2000 }).catch(() => [] as any[]),
+  // The full staff directory (names, emails, invitations and staff audit
+  // activity) is restricted to platform.manage_staff and protected leadership.
+  const actor = await requireStaffPermission(context.user.id, 'platform.manage_staff');
+  if (!canManageStaffDirectory({ roles: actor.roles, permissions: actor.permissions })) {
+    throw new ZiteError('FORBIDDEN', 'Only the Owner, Co-owner or an authorized staff manager may view the staff directory.');
+  }
+  const [allRoleRows, directory, invitations, recentAudit] = await Promise.all([
+    findAllRows(zite.platformRoles, { limit: 4000 }).catch(() => [] as any[]),
     staffUserDirectory(),
     findAllRows(zite.platformInvitations, { sort: [{ field: 'createdAt', direction: 'desc' }], limit: 500 }).catch(() => [] as any[]),
     zite.moderationAndAudit.findAll({ filters: { targetType: { contains: 'Staff Authority' } }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 40 }).catch(() => ({ records: [] as any[] })),
   ]);
+  // Active appointments plus pending (unaccepted) staff invitations belong in
+  // the directory; retired rows are omitted.
+  const roleRows = (allRoleRows as any[]).filter(row => row.active !== false || isPendingStaffRow(row));
   const byEmail = new Map(directory.map(user => [user.email.toLowerCase(), user]));
   const userById = new Map(directory.map(user => [user.id, user]));
   const grouped = new Map<string, any[]>();
@@ -308,6 +337,7 @@ export const saveStaffMember = signedInFn({
   const actor = await requireStaffPermission(context.user.id, 'platform.manage_staff');
   const targetRowsRaw = await zite.platformRoles.findAll({ filters: { userId: data.userId }, limit: 100 });
   const activeTargetRows = targetRowsRaw.records.filter((row: any) => row.active !== false && effectiveRole(row));
+  const pendingTargetRows = targetRowsRaw.records.filter((row: any) => isPendingStaffRow(row) && effectiveRole(row));
   const targetRoles = effectiveRoles(targetRowsRaw.records);
   const check = checkRoleAssignment({
     actorRoles: actor.roles,
@@ -323,8 +353,10 @@ export const saveStaffMember = signedInFn({
   const baseRole = BASE_ROLE_FOR[data.role];
   if (!baseRole) throw new ZiteError('BAD_REQUEST', 'Unsupported staff role.');
 
-  const previous = activeTargetRows.map(describeRow).join(', ') || 'No staff role';
-  const currentPrimary = activeTargetRows.find((row: any) => !['Author', 'Reader'].includes(effectiveRole(row) ?? ''));
+  const previous = [...activeTargetRows.map(describeRow), ...pendingTargetRows.map(describeRow)].join(', ') || 'No staff role';
+  // Owner and Co-owner rows are protected: never reused or overwritten here.
+  const replaceable = (row: any) => !['Owner', 'Co-owner', 'Author', 'Reader'].includes(effectiveRole(row) ?? '');
+  const currentPrimary = activeTargetRows.find(replaceable) ?? pendingTargetRows.find(replaceable);
   const grantNotes = composeGrantNotes(data.notes, { designation: data.role, permissions: extra.permissions, status: data.status });
   const optional = {
     staffDesignation: data.role,
@@ -334,20 +366,31 @@ export const saveStaffMember = signedInFn({
     contentCategories: data.contentCategories.join(','),
     staffStatus: data.status,
   };
+  // An appointment recorded as Invited stays INACTIVE until the invited account
+  // explicitly accepts it; only Active appointments carry roles/permissions.
+  const appointmentActive = data.status !== 'Invited';
   if (currentPrimary && effectiveRole(currentPrimary) === data.role) {
-    await updateWithOptionalFields(zite.platformRoles, currentPrimary.id, { grantNotes }, optional);
+    await updateWithOptionalFields(zite.platformRoles, currentPrimary.id, { role: baseRole, active: appointmentActive, grantNotes }, optional);
   } else {
     // Retire existing staff rows for this account (one staff appointment at a time) then create the new one.
-    for (const row of activeTargetRows) {
+    for (const row of [...activeTargetRows, ...pendingTargetRows]) {
+      if (row.id === currentPrimary?.id) continue;
       if (['Owner', 'Co-owner'].includes(effectiveRole(row) ?? '')) continue;
       await zite.platformRoles.update({ id: row.id, record: { active: false, grantNotes: composeGrantNotes('Replaced by ' + data.role + ' appointment. ' + data.notes, { designation: effectiveRole(row) ?? '', status: 'Removed' }) } });
     }
-    await createWithOptionalFields(zite.platformRoles, { userId: data.userId, role: baseRole, scope: 'Platform', active: true, grantedByUserId: context.user.id, grantNotes }, optional);
+    if (currentPrimary) {
+      await updateWithOptionalFields(zite.platformRoles, currentPrimary.id, { role: baseRole, active: appointmentActive, grantNotes }, optional);
+    } else {
+      await createWithOptionalFields(zite.platformRoles, { userId: data.userId, role: baseRole, scope: 'Platform', active: appointmentActive, grantedByUserId: context.user.id, grantNotes }, optional);
+    }
   }
-  const newState = `${data.role} [${data.status}] permissions=${extra.permissions.join(',') || 'role defaults'}`;
+  const newState = `${data.role} [${data.status}] permissions=${extra.permissions.join(',') || 'role defaults'}${appointmentActive ? '' : ' · awaiting invitation acceptance'}`;
   const target = await findAuthUser(data.userId);
   await writeStaffAudit(context.user.id, { action: previous === 'No staff role' ? 'Appointed staff' : 'Changed staff role', targetUserId: data.userId, previousState: previous, newState, reason: data.notes });
-  await notifyStaff([data.userId], 'Your INKREALM staff appointment was updated', `You are now appointed as ${data.role} (${data.status}). ${data.department ? 'Work area: ' + data.department + '. ' : ''}Reason: ${data.notes}`, APP_URL() + (DASHBOARD_PATHS[dashboardForRoles([data.role]) as keyof typeof DASHBOARD_PATHS] ?? '/'));
+  const appointmentMessage = data.status === 'Invited'
+    ? `You have been invited to serve as ${data.role}. Staff access stays locked until you accept the appointment from your Staff Access page. ${data.department ? 'Work area: ' + data.department + '. ' : ''}Reason: ${data.notes}`
+    : `You are now appointed as ${data.role} (${data.status}). ${data.department ? 'Work area: ' + data.department + '. ' : ''}Reason: ${data.notes}`;
+  await notifyStaff([data.userId], data.status === 'Invited' ? 'Your INKREALM staff invitation awaits acceptance' : 'Your INKREALM staff appointment was updated', appointmentMessage, APP_URL() + (data.status === 'Invited' ? '/#admin' : (DASHBOARD_PATHS[dashboardForRoles([data.role]) as keyof typeof DASHBOARD_PATHS] ?? '/')));
   const leadershipIds = await leadershipUserIds();
   return { saved: true, role: data.role, status: data.status, permissions: extra.permissions, notified: target ? 1 : 0, leadersNotified: await notifyStaff(leadershipIds.filter(id => id !== context.user.id), 'Staff appointment changed', `${target?.email ?? data.userId} is now ${data.role} (${data.status}). ${data.notes}`) };
 });
@@ -367,10 +410,13 @@ export const setStaffStatus = signedInFn({
 }))
 .handler(async ({ data, context }) => {
   const actor = await requireStaffPermission(context.user.id, 'platform.manage_staff');
-  const { records } = await zite.platformRoles.findAll({ filters: { userId: data.userId, active: true }, limit: 100 });
+  const { records } = await zite.platformRoles.findAll({ filters: { userId: data.userId }, limit: 100 });
+  // Active appointments are actionable; pending (Invited) appointments can only
+  // be removed or restored (restore activates them).
   const staffRows = records.filter((row: any) => {
     const role = effectiveRole(row);
-    return role && !['Author', 'Reader'].includes(role);
+    if (!role || ['Author', 'Reader'].includes(role)) return false;
+    return row.active !== false || isPendingStaffRow(row);
   });
   if (!staffRows.length) throw new ZiteError('NOT_FOUND', 'No active staff appointment found for this account.');
   const targetRoles = effectiveRoles(records);
@@ -380,18 +426,58 @@ export const setStaffStatus = signedInFn({
   const previous = staffRows.map(describeRow).join(', ');
   for (const row of staffRows) {
     const role = effectiveRole(row) ?? '';
+    if (['Owner', 'Co-owner'].includes(role)) {
+      throw new ZiteError('FORBIDDEN', 'Protected Owner and Co-owner roles cannot be changed through staff management.');
+    }
     const base = BASE_ROLE_FOR[role] ?? String(row.role ?? '');
     if (removing) {
       await updateWithOptionalFields(zite.platformRoles, row.id, { active: false, grantNotes: composeGrantNotes('Staff authority removed. ' + data.notes, { designation: role, status: 'Removed' }) }, { staffStatus: 'Removed' });
-    } else {
-      const status = data.action === 'Suspend' ? 'Suspended' : 'Active';
-      await updateWithOptionalFields(zite.platformRoles, row.id, { role: base, active: true, grantNotes: composeGrantNotes(data.notes, { designation: role, status }) }, { staffStatus: status });
+      continue;
     }
+    if (data.action === 'Restore' && isPendingStaffRow(row)) {
+      // A pending appointment is not activated by Restore: it stays awaiting
+      // explicit acceptance by the invited account.
+      await updateWithOptionalFields(zite.platformRoles, row.id, { role: base, active: false, grantNotes: composeGrantNotes(data.notes, { designation: role, status: 'Invited' }) }, { staffStatus: 'Invited' });
+      continue;
+    }
+    const nextStatus = data.action === 'Suspend' ? 'Suspended' : 'Active';
+    const nextActive = nextStatus === 'Active';
+    await updateWithOptionalFields(zite.platformRoles, row.id, { role: base, active: nextActive, grantNotes: composeGrantNotes(data.notes, { designation: role, status: nextStatus }) }, { staffStatus: nextStatus });
   }
   const actionLabel = data.action === 'Suspend' ? 'Suspended staff' : data.action === 'Restore' ? 'Restored staff' : 'Removed staff';
   await writeStaffAudit(context.user.id, { action: actionLabel, targetUserId: data.userId, previousState: previous, newState: data.action === 'Remove' ? 'Removed (account and content retained)' : data.action === 'Suspend' ? 'Suspended' : 'Active', reason: data.notes });
   await notifyStaff([data.userId], 'Your INKREALM staff access changed', data.action === 'Suspend' ? 'Your staff access is suspended. ' + data.notes : data.action === 'Remove' ? 'Your staff appointment was removed. ' + data.notes : 'Your staff access was restored. ' + data.notes);
   return { updated: true, action: data.action };
+});
+
+/**
+ * Explicitly accepts a pending staff appointment. The signed-in account must
+ * match the invited user id; the appointment row then becomes Active and its
+ * role/permissions take effect. Every acceptance is audited.
+ */
+export const acceptStaffInvitation = signedInFn({
+  method: 'POST',
+  description: 'Accepts a pending staff appointment for the signed-in account so its role and permissions become active',
+}).validator(z.object({ rowId: z.string().trim().min(1) }))
+.handler(async ({ data, context }) => {
+  await requireNotRestricted(context.user.id);
+  const row = await zite.platformRoles.findOne({ id: data.rowId }).catch(() => undefined);
+  if (!row || String(row.userId ?? '') !== context.user.id) throw new ZiteError('NOT_FOUND', 'This staff appointment was not found for your account.');
+  if (!isPendingStaffRow(row)) throw new ZiteError('CONFLICT', 'This staff appointment is not awaiting acceptance.');
+  const role = effectiveRole(row) || canonicalRole(row.role) || 'Staff';
+  if (['Author', 'Reader'].includes(role)) throw new ZiteError('BAD_REQUEST', 'Only delegated staff appointments require acceptance.');
+  const base = BASE_ROLE_FOR[role] ?? String(row.role ?? '');
+  const tokens = parseStaffTokens(row.grantNotes);
+  await updateWithOptionalFields(
+    zite.platformRoles,
+    row.id,
+    { role: base, active: true, grantNotes: composeGrantNotes(tokens.human, { designation: role, permissions: tokens.permissions, status: 'Active' }) },
+    { staffStatus: 'Active' },
+  );
+  await writeStaffAudit(context.user.id, { action: 'Accepted staff invitation', targetUserId: context.user.id, previousState: `${role} [Invited]`, newState: `${role} [Active]`, reason: 'Invitation accepted by the invited account.' });
+  const leadershipIds = await leadershipUserIds();
+  await notifyStaff(leadershipIds.filter(id => id !== context.user.id), 'Staff invitation accepted', `${context.user.email ?? context.user.id} accepted the ${role} appointment.`);
+  return { accepted: true, role, dashboard: dashboardForRoles([role]) };
 });
 
 /* ------------------------------------------------------------------ */
@@ -768,8 +854,10 @@ export const listStaffAuditLog = signedInFn({
   method: 'GET',
   description: 'Lists staff authority, permission and task audit entries for supervision',
 }).validator(z.object({ limit: z.number().int().min(5).max(200).default(60) })).handler(async ({ data, context }) => {
-  const actor = await requireStaffPermission(context.user.id, ['platform.manage_staff', 'platform.overview']);
-  if (!actor.isLeadership && !hasPermission(actor.permissions, 'platform.manage_staff')) throw new ZiteError('FORBIDDEN', 'Only the Owner, Co-owner or an authorized staff manager may review the staff audit log.');
+  // The staff audit log names actors, targets and reasons; it is restricted to
+  // platform.manage_staff and protected leadership (never platform.overview).
+  const actor = await requireStaffPermission(context.user.id, 'platform.manage_staff');
+  if (!canManageStaffDirectory({ roles: actor.roles, permissions: actor.permissions })) throw new ZiteError('FORBIDDEN', 'Only the Owner, Co-owner or an authorized staff manager may review the staff audit log.');
   const rows = await findAllRows(zite.moderationAndAudit, { sort: [{ field: 'createdAt', direction: 'desc' }], limit: 2000 }).catch(() => [] as any[]);
   const directory = await staffUserDirectory();
   const byId = new Map(directory.map(user => [user.id, user]));
