@@ -13,6 +13,7 @@
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
+import { isTrustedZiteAssetUrl } from '@project/components/platform/asset-url';
 import {
   APP_URL,
   NOT_SYNCED_MESSAGE,
@@ -376,8 +377,8 @@ export const saveMyExtendedProfile = signedInFn({
 }).validator(z.object({
   displayName: z.string().trim().min(2).max(120).optional(),
   bio: z.string().trim().max(2000).optional(),
-  image: z.string().url().optional(),
-  cover: z.string().url().optional(),
+  image: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile images.' }).optional(),
+  cover: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile covers.' }).optional(),
   privacy: z.object({
     onlineStatus: z.enum(['Public', 'Followers', 'Only me']),
     recentlyActive: z.enum(['Public', 'Followers', 'Only me']),
@@ -646,7 +647,7 @@ const announcementInput = z.object({
   audience: z.enum(ANNOUNCEMENT_AUDIENCES).default('Everyone'),
   category: z.enum(ANNOUNCEMENT_CATEGORIES).default('Platform Update'),
   priority: z.enum(ANNOUNCEMENT_PRIORITIES).default('Normal'),
-  image: z.string().url().optional().or(z.literal('')),
+  image: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for announcement images.' }).optional().or(z.literal('')),
   actionLabel: z.string().trim().max(60).default(''),
   actionUrl: z.string().url().optional().or(z.literal('')),
   startsAt: z.string().datetime().optional().nullable(),
