@@ -315,9 +315,9 @@ export const getPublicAuthorProfile = publicFn({
   return {
     id: authorUser.id,
     name,
-    memberId: null,
+    memberId: (profile as any)?.memberId ?? null,
     image: profile?.profilePicture?.[0]?.url ?? authorUser.image ?? null,
-    cover: '',
+    cover: (profile as any)?.coverImage?.[0]?.url ?? '',
     joinDate: profile?.createdAt ?? (authorUser as any).createdAt ?? null,
     bio: profile?.bio ?? '',
     stories: stories.records.map(story => ({
@@ -379,8 +379,9 @@ export const createStorySubmission = signedInFn({
  await requireAccountNotRestricted(context.user.id);
   const submittedAt = new Date();
   if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide a short AI-assistance disclosure before submitting this story');
-  const created = await zite.stories.create({ record: {
+  const created = await (zite.stories as any).create({ record: {
     storyTitle: data.title,
+    primaryGenre: data.primaryGenre || data.genres[0] || '',
     author: publicAccountName(context.user.name, 'INKREALM Author'),
     synopsis: data.synopsis,
     coverImage: data.coverUrl ? [{ url: data.coverUrl, filename: 'story-cover' }] : null,
