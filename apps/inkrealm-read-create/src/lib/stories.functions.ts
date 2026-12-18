@@ -9,6 +9,7 @@ import { Email } from 'zitejs/email';
 import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms } from '@project/components/platform/genre-catalogue';
 import { effectiveRoles, isPendingStaffRow, composeGrantNotes } from '@project/components/platform/permissions';
 import { findAllRows } from './platform-core.server';
+import { isTrustedZiteAssetUrl } from '@project/components/platform/asset-url';
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
 const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
@@ -366,7 +367,7 @@ export const createStorySubmission = signedInFn({
   genres: z.array(z.string().trim().min(1).max(60)).min(1).max(8),
   primaryGenre: z.string().trim().max(60).optional(),
   tags: z.array(z.string()).max(40),
-  coverUrl: z.string().url({ error: 'Upload a cover image before submitting your story.' }),
+  coverUrl: z.string().url({ error: 'Upload a cover image before submitting your story.' }).refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for cover images.' }),
   firstChapterTitle: z.string().trim().min(1).max(180),
   firstChapterBody: z.string().trim().min(50, { error: 'Your first chapter needs at least 50 characters.' }).max(100000),
   rightsConfirmed: z.literal(true),
@@ -730,7 +731,7 @@ export const saveMyAuthorProfile = signedInFn({
 }).validator(z.object({
   displayName: z.string().trim().min(1).max(120),
   bio: z.string().max(2000).default(''),
-  image: z.string().url().optional(),
+  image: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile images.' }).optional(),
 })).handler(async ({ data, context }) => {
   await requireAccountNotRestricted(context.user.id);
   const email = String((context.user as any).email ?? '').trim();
@@ -2209,7 +2210,7 @@ export const publishMySeries = signedInFn({method:'POST',description:'Publishes 
 
 export const uploadMyNovelManuscript = signedInFn({
  method:'POST',description:'Attaches a complete uploaded manuscript to the author-owned draft novel before review'
-}).validator(z.object({storyId:z.string(),url:z.string().url(),filename:z.string().trim().min(1).max(240)}))
+}).validator(z.object({storyId:z.string(),url:z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Upload the manuscript through INKREALM.' }),filename:z.string().trim().min(1).max(240)}))
 .handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requireAuthorFeature('publishing_bridge');
@@ -2423,7 +2424,7 @@ export const getHeroBanner = publicFn({method:'GET',description:'Returns the pub
  return {url:banner?.assetUrl??'',alt:banner?.altText??'INKREALM fantasy-literary banner'};
 });
 
-export const updateHeroBanner = signedInFn({method:'POST',description:'Sets the public INKREALM hero banner after administrator upload'}).validator(z.object({url:z.string().url(),alt:z.string().trim().min(3).max(240)})).handler(async({data,context})=>{
+export const updateHeroBanner = signedInFn({method:'POST',description:'Sets the public INKREALM hero banner after administrator upload'}).validator(z.object({url:z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for the hero banner.' }),alt:z.string().trim().min(3).max(240)})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
  const current=await zite.platformBranding.findOne({filters:{brandKey:'hero_banner'}});
