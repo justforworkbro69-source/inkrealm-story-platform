@@ -31,7 +31,7 @@ function InkRealmAdminRoute() {
 
   if (user && restriction?.restricted) return <AccountRestrictionScreen restriction={restriction} onUpdate={() => { listActiveAccountRestriction().then(setRestriction).catch(() => {}); }} />;
   if (!user) {
-    return <main className="min-h-screen bg-[#0b0c11] p-6 text-white"><h1 className="text-3xl font-black">INKREALM Administration</h1><p className="mt-3 text-slate-300">Sign in to access the protected administration portal.</p><button onClick={() => loginWithRedirect()} className="mt-5 rounded-xl bg-blue-600 px-5 py-3 font-bold">Sign in securely</button></main>;
+    return <main className="min-h-screen bg-[#0b0c11] p-6 text-white"><h1 className="text-3xl font-black">INKREALM Staff and Management</h1><p className="mt-3 text-slate-300">Sign in to access the protected administration portal.</p><button onClick={() => loginWithRedirect()} className="mt-5 rounded-xl bg-blue-600 px-5 py-3 font-bold">Sign in securely</button></main>;
   }
 
   const authorized = roles.some(r => ['Owner', 'Co-owner'].includes(r));

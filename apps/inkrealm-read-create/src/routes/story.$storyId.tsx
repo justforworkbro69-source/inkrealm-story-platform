@@ -34,10 +34,11 @@ function PublicStoryPage() {
         </div>
         <div>
           <div className="flex flex-wrap gap-2">{story.genres.map(g=><span key={g} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">{g}</span>)}</div>
+          {story.tags.length>0&&<div className="mt-2 flex flex-wrap gap-2">{story.tags.map(t=><span key={t} className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">#{t}</span>)}</div>}
           <h1 className="mt-3 text-3xl font-black">{story.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">By {story.author} {story.authorId ? <Link to="/author/$authorId" params={{authorId:story.authorId}} className="ml-2 font-bold text-primary hover:underline">View author profile →</Link> : null}</p>
           <p className="mt-3 text-xs font-bold text-[var(--brand-accent)]">{story.audienceRating} · {story.language} · {story.status}</p>
-          {story.contentWarnings.length>0&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Content notices: {story.contentWarnings.join(', ')}</p>}
+          {story.contentWarnings.length>0&&<div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-xs font-semibold text-muted-foreground">Content notices:</span>{story.contentWarnings.map(w=><span key={w} className="rounded-full border border-border bg-destructive/10 px-2.5 py-0.5 text-[11px] font-bold text-destructive">{w}</span>)}</div>}
           <p className="mt-5 whitespace-pre-wrap leading-7 text-card-foreground">{story.synopsis || 'A new story waiting to be explored.'}</p>
           {story.storyId && <div className="mt-3"><CopyableId label="Book ID" tone="day" value={story.storyId} hint="Share this ID to reference the book anywhere on INKREALM." /></div>}
           <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold text-muted-foreground"><span>★ {Number(story.rating).toFixed(1)}</span><span>{story.chapterCount} chapters</span><span>{Number(story.opens).toLocaleString()} recorded opens</span></div>
