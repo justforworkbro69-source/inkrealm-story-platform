@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { getPublishedStoryPage, listPublishedChapters } from '../lib/stories.functions';
+import { CopyableId } from '../components/CopyableId';
 
 export const Route = createFileRoute('/story/$storyId')({
   loader: async ({ params }) => {
@@ -38,7 +39,7 @@ function PublicStoryPage() {
           <p className="mt-3 text-xs font-bold text-[var(--brand-accent)]">{story.audienceRating} · {story.language} · {story.status}</p>
           {story.contentWarnings.length>0&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Content notices: {story.contentWarnings.join(', ')}</p>}
           <p className="mt-5 whitespace-pre-wrap leading-7 text-card-foreground">{story.synopsis || 'A new story waiting to be explored.'}</p>
-          {story.storyId && <p className="mt-2 text-[11px] font-bold uppercase tracking-[.14em] text-muted-foreground">Story ID <span className="select-all font-mono normal-case tracking-normal text-[var(--brand-accent)]">{story.storyId}</span></p>}
+          {story.storyId && <div className="mt-3"><CopyableId label="Book ID" tone="day" value={story.storyId} hint="Share this ID to reference the book anywhere on INKREALM." /></div>}
           <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold text-muted-foreground"><span>★ {Number(story.rating).toFixed(1)}</span><span>{story.chapterCount} chapters</span><span>{Number(story.opens).toLocaleString()} recorded opens</span></div>
           {story.aiAssisted&&<p className="mt-3 text-xs text-muted-foreground">AI-assisted writing disclosed by the author{story.aiDisclosure ? ': ' + story.aiDisclosure : ''}</p>}
         </div>
