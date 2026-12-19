@@ -47,16 +47,15 @@ export const listPublishedStories = publicFn({
   method: 'GET',
   description: 'Lists approved published stories for public discovery',
 }).handler(async () => {
-  const { records } = await zite.stories.findAll({
+  const records = await findAllRows<any>(zite.stories, {
     filters: { storyStatus: 'Published' },
     sort: [{ field: 'createdAt', direction: 'desc' }],
-    limit: 1000,
   });
   const seriesIds=[...new Set(records.map(story=>story.seriesId).filter((id):id is string=>Boolean(id)))];
-  const seriesRecords=seriesIds.length?(await zite.authorSeries.findAll({limit:1000})).records.filter(s=>seriesIds.includes(s.id)&&s.seriesStatus==='Published'):[];
+  const seriesRecords=seriesIds.length?(await findAllRows<any>(zite.authorSeries,{})).filter(s=>seriesIds.includes(s.id)&&s.seriesStatus==='Published'):[];
   const seriesNames=new Map(seriesRecords.map(s=>[s.id,s.seriesTitle??'Series']));
-  const {records:publishedChapters}=await zite.chapters.findAll({filters:{publicationStatus:'Published'},sort:[{field:'publishedAt',direction:'desc'}],limit:2000});
-  const {records:scheduledChapters}=await zite.chapters.findAll({filters:{publicationStatus:'Scheduled'},sort:[{field:'scheduledPublishAt',direction:'asc'}],limit:1000});
+  const publishedChapters=await findAllRows<any>(zite.chapters,{filters:{publicationStatus:'Published'},sort:[{field:'publishedAt',direction:'desc'}]});
+  const scheduledChapters=await findAllRows<any>(zite.chapters,{filters:{publicationStatus:'Scheduled'},sort:[{field:'scheduledPublishAt',direction:'asc'}]});
   const recentOpenResult=await zite.sql({query:`SELECT "storyId", COUNT(*) FILTER (WHERE "openedAt">=now()-interval '7 days')::int AS "opens7d", COUNT(*) FILTER (WHERE "openedAt">=now()-interval '24 hours')::int AS "opens24h" FROM "ChapterOpenEvents" WHERE "openedAt">=now()-interval '7 days' GROUP BY "storyId"`});
   const recentOpensByStory=new Map<string,{opens7d:number;opens24h:number}>((recentOpenResult.rows??[]).map((row:any)=>[String(row.storyId),{opens7d:Number(row.opens7d??0),opens24h:Number(row.opens24h??0)}]));
   const authorStoryCounts=new Map<string,number>();
@@ -2915,10 +2914,9 @@ export const getPersonalisedRecommendations = signedInFn({
 
 /** Shared helper: the public published-story catalogue shaped for discovery shelves. */
 async function listPublishedStoriesCore() {
-  const { records } = await zite.stories.findAll({
+  const records = await findAllRows<any>(zite.stories, {
     filters: { storyStatus: 'Published' },
     sort: [{ field: 'createdAt', direction: 'desc' }],
-    limit: 1000,
   });
   const latestChapters = await zite.chapters.findAll({
     filters: { publicationStatus: 'Published' },
