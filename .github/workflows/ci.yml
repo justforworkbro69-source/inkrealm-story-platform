@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: inkrealm-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: inkrealm-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
 
 jobs:
   typecheck:
