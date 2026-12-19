@@ -23,6 +23,10 @@ const supportQueue = read('apps/inkrealm-read-create/src/components/SupportQueue
 const helpFns = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
 const ciWorkflow = read('.github/workflows/ci.yml');
 const readinessDoc = read('docs/RELEASE_READINESS.md');
+const studioIndex = read('apps/inkrealm-writer-s-studio/src/routes/index.tsx');
+const studioWorkspace = read('apps/inkrealm-writer-s-studio/src/routes/novel.$storyId.tsx');
+const adminCenter = read('apps/inkrealm-read-create/src/components/AdminControlCenter.tsx');
+const staffWorkspace = read('apps/inkrealm-read-create/src/components/StaffWorkspace.tsx');
 const homeRoute = read('apps/inkrealm-read-create/src/routes/index.tsx');
 const chapterRoute = read('apps/inkrealm-read-create/src/routes/chapter.$chapterId.tsx');
 const readerPrefs = read('apps/inkrealm-read-create/src/lib/reader-preferences.ts');
@@ -161,6 +165,20 @@ has(homeRoute, /Start from beginning/, 'story detail keeps a restart option besi
 has(homeRoute, /Show more \(/, 'grid view paginates with an explicit Show more control');
 has(homeRoute, /\{s\.list\.length\}/, 'home tabs display live shelf counts');
 has(serviceWorker, /offline\.html/, 'service worker falls back to the offline page for navigations');
+
+console.log('\n#19 writer studio + admin + staff dashboards');
+has(studioFns, /export const saveStudioChapter=signedInFn/, 'studio chapter save endpoint exists');
+has(studioWorkspace, /inkrealm-studio-recovery:/, 'studio keeps local crash-recovery copies of unsaved work');
+has(studioWorkspace, /},\d{3,4}\);return\(\)=>\{if\(timer\.current\)/, 'studio autosave is debounced');
+has(studioWorkspace, /uploadStudioManuscript/, 'studio supports manuscript upload');
+has(studioWorkspace, /scheduleStudioChapter/, 'studio supports scheduled publishing');
+has(studioIndex, /import\.meta\.env\.ZITE_APP_URL/, 'studio cross-app links use the configured app URL');
+has(adminCenter, /'Security & Supervision'/, 'admin centre exposes the security and supervision section');
+has(adminCenter, /'Ownership transfer'/, 'admin centre exposes ownership transfer');
+has(adminCenter, /StaffManagementPanel/, 'admin centre embeds staff management');
+has(adminCenter, /SupportQueuePanel/, 'admin centre embeds the support inbox');
+has(staffWorkspace, /'supermoderator'/, 'staff workspace ships per-role dashboards');
+has(staffWorkspace, /'secondary-admin'/, 'staff workspace covers the secondary admin role');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);

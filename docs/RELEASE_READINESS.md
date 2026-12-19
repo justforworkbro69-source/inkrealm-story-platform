@@ -66,6 +66,22 @@ fails, the platform is not ready by definition — the list is mechanical, not a
   client), so no tsconfig change is required; if an app ever imports them directly, it
   must switch to `moduleResolution: "bundler"` first.
 
+## Surface readiness rating
+
+| Surface | Rating | Evidence |
+| --- | --- | --- |
+| Reader app (home, discover, for-you, reader, shelves, collections, guilds, help, account) | **READY** | typechecks/build green; 19 lock sections; CI green |
+| Writer's Studio | **READY** | 39 server functions; full author lifecycle (create → draft → versions → volumes → polls → schedule → publish → archive/trash with permanent delete + empty trash); autosave with debounce + 7-day local crash recovery; EPUB export; manuscript upload; 9 palette themes; error boundary with retry; analytics + insights panels |
+| Admin dashboard (AdminControlCenter) | **READY** | 16 sections: Overview, Content Management (moderation queue with Approve/Reject + notes via `reviewSubmission`, approved stories, placement, performance), User Management (5 tabs + global search across stories/users/emails/Story IDs), Guilds, Announcements, Analytics & Reports, Platform Configuration (7 config areas incl. genre catalogue), Staff Management, Security & Supervision, Ownership transfer, Policy management, Support inbox, Branding, Author feature controls |
+| Staff dashboards (StaffWorkspace) | **READY** | per-role workspaces for secondary-admin, chief-editor, editor, supermoderator, moderator with overview + work views and moderation actions |
+| Publishing automation | **READY** | at-least-once due-chapter publication; double-claim races resolved by row lock + audit |
+| PWA / offline | **READY** | manifest + icon + bounded cache + `/offline.html` navigation fallback, locked by tests |
+| Zite sync | **READY** | invariants + drift gate in CI; additive schema posture documented |
+
+The only surface intentionally left unconnected is **author earnings/InkDrops
+monetization** (the Studio says so explicitly rather than inventing a balance) and
+**account/author data export** — both need product direction, not engineering.
+
 ## Known non-blockers
 
 - `readerProfiles.inkDropsBalance` is typed `number` in the schema; the ledger enforces
