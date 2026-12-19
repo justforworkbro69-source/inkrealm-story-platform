@@ -35,6 +35,7 @@ import {
 import {
   generateUniqueMemberId,
   isValidMemberId,
+  normaliseMemberIdInput,
 } from '@project/components/platform/member-id';
 import {
   buildDebitEntry,
@@ -426,9 +427,10 @@ export const getPublicMemberProfile = publicFn({
   let profile: any;
   let accountId = data.userId ?? data.authorId ?? '';
   if (data.memberId) {
-    if (!isValidMemberId(data.memberId)) throw new ZiteError('BAD_REQUEST', 'That Member ID is not in the INKREALM format (INK-XXXXXXXXXX).');
+    const canonicalMemberId = normaliseMemberIdInput(data.memberId);
+    if (!isValidMemberId(canonicalMemberId)) throw new ZiteError('BAD_REQUEST', 'Enter a Member ID like INK-ABCDE-FGHIJ.');
     const profiles = zite.readerProfiles as any;
-    profile = (await profiles.findAll({ filters: { memberId: data.memberId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
+    profile = (await profiles.findAll({ filters: { memberId: canonicalMemberId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
     if (!profile) throw new ZiteError('NOT_FOUND', 'No INKREALM member has that Member ID.');
     accountId = '';
 
