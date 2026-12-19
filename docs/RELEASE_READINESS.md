@@ -33,7 +33,7 @@ fails, the platform is not ready by definition — the list is mechanical, not a
   offline chapter save, progress + reading-time sync), saved shelves, collections,
   notes, polls, comments, reviews, reading history, achievements, reader analytics,
   author workbench (manuscript, submissions, analytics), personalization + news,
-  help & support with FAQ search and evidence-URL validation, guilds, InkDrops ledger,
+  help & support with FAQ search and evidence-URL validation, Taverns (tavern-style community: chat bar, notice board, table talk, regulars — the group-feed model is gone), InkDrops ledger,
   sign-in/account, invite onboarding (privilege separation), story deep links
   (`/story/{id}`), owner/co-owner dashboard + staffing.
 - **Writer's Studio** (`apps/inkrealm-writer-s-studio`): story dashboard, chapter
@@ -70,7 +70,7 @@ fails, the platform is not ready by definition — the list is mechanical, not a
 
 | Surface | Rating | Evidence |
 | --- | --- | --- |
-| Reader app (home, discover, for-you, reader, shelves, collections, guilds, help, account) | **READY** | typechecks/build green; 19 lock sections; CI green |
+| Reader app (home, discover, for-you, reader, shelves, collections, taverns, help, account) | **READY** | typechecks/build green; 19 lock sections; CI green |
 | Writer's Studio | **READY** | 39 server functions; full author lifecycle (create → draft → versions → volumes → polls → schedule → publish → archive/trash with permanent delete + empty trash); autosave with debounce + 7-day local crash recovery; EPUB export; manuscript upload; 9 palette themes; error boundary with retry; analytics + insights panels |
 | Admin dashboard (AdminControlCenter) | **READY** | 16 sections: Overview, Content Management (moderation queue with Approve/Reject + notes via `reviewSubmission`, approved stories, placement, performance), User Management (5 tabs + global search across stories/users/emails/Story IDs), Guilds, Announcements, Analytics & Reports, Platform Configuration (7 config areas incl. genre catalogue), Staff Management, Security & Supervision, Ownership transfer, Policy management, Support inbox, Branding, Author feature controls |
 | Staff dashboards (StaffWorkspace) | **READY** | per-role workspaces for secondary-admin, chief-editor, editor, supermoderator, moderator with overview + work views and moderation actions |

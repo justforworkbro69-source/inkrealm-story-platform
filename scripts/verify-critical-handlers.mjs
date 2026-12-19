@@ -25,6 +25,7 @@ const ciWorkflow = read('.github/workflows/ci.yml');
 const readinessDoc = read('docs/RELEASE_READINESS.md');
 const studioIndex = read('apps/inkrealm-writer-s-studio/src/routes/index.tsx');
 const notFoundRoute = read('apps/inkrealm-read-create/src/routes/$.tsx');
+const tavernPanel = read('apps/inkrealm-read-create/src/components/GuildHallPanel.tsx');
 const studioNotFound = read('apps/inkrealm-writer-s-studio/src/routes/$.tsx');
 const studioWorkspace = read('apps/inkrealm-writer-s-studio/src/routes/novel.$storyId.tsx');
 const adminCenter = read('apps/inkrealm-read-create/src/components/AdminControlCenter.tsx');
@@ -189,6 +190,17 @@ has(notFoundRoute, /\?q=/, '404 search feeds the home search via the q parameter
 has(homeRoute, /URLSearchParams\(window\.location\.search\)\.get\('q'\)/, 'home pre-fills search from the q parameter');
 check(!/export const listPublishedStories(?:(?!export const)[\s\S])*limit:\s*\d+/.test(stories), 'public catalogue is fully paged (no silent row caps)');
 has(homeRoute, /isNew=\(story:Story\)/, 'shelf cards badge recently updated stories');
+
+console.log('\n#21 tavern rebuild (guild experience replaced)');
+has(tavernPanel, /Pull up a chair/, 'tavern vocabulary drives the community experience');
+has(tavernPanel, /Say something at the bar/, 'the bar is a chat composer, not a post box');
+has(tavernPanel, /On the notice board/, 'pinned posts render as a tavern notice board');
+has(tavernPanel, /House Rules/, 'tavern rooms include the house rules');
+has(tavernPanel, /Back Room/, 'moderators get the back room, not a group admin panel');
+check(!/Share with the guild/.test(tavernPanel) && !/violet-/.test(tavernPanel), 'the old group-feed wording and violet palette are gone');
+has(tavernPanel, /createGuildFeedPost/, 'tavern chatter reuses the sync-safe guild post contract');
+has(tavernPanel, /'Guild Discussion': 'Chatter'/, 'server post categories keep their exact stored values');
+has(homeRoute, /label: 'Taverns'/, 'the main navigation calls the space Taverns');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);
