@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { getPublishedStoryPage, listPublishedChapters } from '../lib/stories.functions';
-import { CopyableId } from '../components/CopyableId';
+import { genreDisplayName } from '@project/components/genres/catalogue';
 
 export const Route = createFileRoute('/story/$storyId')({
   loader: async ({ params }) => {
@@ -25,29 +25,42 @@ export const Route = createFileRoute('/story/$storyId')({
 
 function PublicStoryPage() {
   const { story, chapters } = Route.useLoaderData();
+  const cleanChapterTitle = (number: number, title: string) => {
+    const stripped = String(title ?? '').replace(/^chapter\s+\d+\s*[:.\-\u2013—]?\s*/i, '').trim();
+    return stripped || title || ('Chapter ' + number);
+  };
+  const genreLabels = Array.from(new Set((story.genres ?? []).map((g: string) => genreDisplayName(g))));
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground">
     <div className="mx-auto max-w-5xl">
-      <Link to="/" className="text-sm font-bold text-primary hover:underline">← INKREALM home</Link>
-      <section className="mt-5 grid gap-6 rounded-2xl border border-border bg-card p-5 shadow-sm md:grid-cols-[210px_1fr] md:p-8">
-        <div className="mx-auto aspect-[2/3] w-full max-w-[210px] overflow-hidden rounded-xl border border-border bg-muted">
+      <Link to="/" className="text-sm font-bold text-primary hover:underline">← Back to INKREALM</Link>
+      <section className="mt-5 grid gap-7 rounded-2xl border border-border bg-card p-5 shadow-sm md:grid-cols-[210px_1fr] md:p-8">
+        <div className="mx-auto aspect-[2/3] w-full max-w-[210px] overflow-hidden rounded-xl border border-border bg-muted shadow-md">
           {story.cover ? <img src={story.cover} alt={story.title + ' cover'} className="h-full w-full object-contain"/> : <div className="grid h-full place-items-center p-4 text-center font-serif text-xl text-card-foreground">{story.title}</div>}
         </div>
         <div>
-          <div className="flex flex-wrap gap-2">{story.genres.map(g=><span key={g} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">{g}</span>)}</div>
-          {story.tags.length>0&&<div className="mt-2 flex flex-wrap gap-2">{story.tags.map(t=><span key={t} className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">#{t}</span>)}</div>}
-          <h1 className="mt-3 text-3xl font-black">{story.title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">By {story.author} {story.authorId ? <Link to="/author/$authorId" params={{authorId:story.authorId}} className="ml-2 font-bold text-primary hover:underline">View author profile →</Link> : null}</p>
-          <p className="mt-3 text-xs font-bold text-[var(--brand-accent)]">{story.audienceRating} · {story.language} · {story.status}</p>
-          {story.contentWarnings.length>0&&<div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-xs font-semibold text-muted-foreground">Content notices:</span>{story.contentWarnings.map(w=><span key={w} className="rounded-full border border-border bg-destructive/10 px-2.5 py-0.5 text-[11px] font-bold text-destructive">{w}</span>)}</div>}
-          <p className="mt-5 whitespace-pre-wrap leading-7 text-card-foreground">{story.synopsis || 'A new story waiting to be explored.'}</p>
-          {story.storyId && <div className="mt-3"><CopyableId label="Book ID" tone="day" value={story.storyId} hint="Share this ID to reference the book anywhere on INKREALM." /></div>}
-          <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold text-muted-foreground"><span>★ {Number(story.rating).toFixed(1)}</span><span>{story.chapterCount} chapters</span><span>{Number(story.opens).toLocaleString()} recorded opens</span></div>
-          {story.aiAssisted&&<p className="mt-3 text-xs text-muted-foreground">AI-assisted writing disclosed by the author{story.aiDisclosure ? ': ' + story.aiDisclosure : ''}</p>}
+          {genreLabels.length > 0 && <div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Genres</span>{genreLabels.map(g => <span key={g} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{g}</span>)}</div>}
+          {(story.tags ?? []).length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tags</span>{story.tags.map((t: string) => <span key={t} className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">#{t}</span>)}</div>}
+          <h1 className="mt-4 text-3xl font-black leading-tight">{story.title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">By <span className="font-bold text-foreground">{story.author}</span> {story.authorId ? <Link to="/author/$authorId" params={{authorId: story.authorId}} className="ml-2 font-bold text-primary hover:underline">View author profile →</Link> : null}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full bg-secondary px-3 py-1 font-bold text-secondary-foreground">{story.audienceRating}</span>
+            <span className="rounded-full border border-border px-3 py-1 font-semibold text-muted-foreground">{story.language}</span>
+            <span className="rounded-full border border-border px-3 py-1 font-semibold text-muted-foreground">{story.status}</span>
+            </div>
+          {story.contentWarnings.length > 0 && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10"><div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-black uppercase tracking-widest text-amber-800 dark:text-amber-300">Content notices</span>{story.contentWarnings.map(w => <span key={w} className="rounded-full border border-amber-300 bg-white/70 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:border-amber-500/40 dark:bg-transparent dark:text-amber-200">{w}</span>)}</div></div>}
+          <p className="mt-4 whitespace-pre-wrap leading-7 text-card-foreground">{story.synopsis || 'A new story waiting to be explored.'}</p>
+          {story.aiAssisted && <p className="mt-3 text-xs text-muted-foreground">AI-assisted writing disclosed by the author{story.aiDisclosure ? ': ' + story.aiDisclosure : ''}</p>}
+          <div className="mt-5 flex flex-wrap gap-2 text-sm">
+            <span className="rounded-full bg-muted px-4 py-2 font-bold">★ {Number(story.rating).toFixed(1)} rating</span>
+            <span className="rounded-full bg-muted px-4 py-2 font-bold">{story.chapterCount} chapters</span>
+            <span className="rounded-full bg-muted px-4 py-2 font-bold">{Number(story.opens).toLocaleString()} reads</span>
+          </div>
         </div>
       </section>
       <section className="mt-7 rounded-2xl border border-border bg-card p-5 shadow-sm md:p-7">
-        <h2 className="text-xl font-black">Published Chapters</h2>
-        {chapters.length ? <ol className="mt-4 divide-y divide-border">{chapters.map(ch=><li key={ch.id}><Link to="/chapter/$chapterId" params={{chapterId:ch.id}} className="flex items-center justify-between gap-3 py-4 text-card-foreground transition-colors hover:text-primary"><span><span className="block font-bold">Chapter {ch.number}: {ch.title}</span>{ch.volumeTitle&&<span className="mt-1 block text-xs text-muted-foreground">{ch.volumeTitle}</span>}</span><span aria-hidden className="text-primary">→</span></Link></li>)}</ol> : <p className="mt-3 text-sm text-muted-foreground">No published chapters are available yet.</p>}
+        <h2 className="text-xl font-black">Chapters</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{chapters.length ? 'Start reading — pick up wherever you left off any time.' : 'Chapters appear here as the author publishes them.'}</p>
+        {chapters.length ? <ol className="mt-4 divide-y divide-border">{chapters.map(ch => <li key={ch.id}><Link to="/chapter/$chapterId" params={{chapterId: ch.id}} className="group flex items-center justify-between gap-3 rounded-xl px-2 py-4 text-card-foreground transition-colors hover:bg-primary/5 hover:text-primary"><span className="flex min-w-0 items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-black text-primary">{ch.number}</span><span className="min-w-0"><span className="block truncate font-bold">{cleanChapterTitle(ch.number, ch.title)}</span>{ch.volumeTitle && <span className="mt-0.5 block text-xs text-muted-foreground">{ch.volumeTitle}</span>}</span></span><span aria-hidden className="text-primary opacity-0 transition-opacity group-hover:opacity-100">→</span></Link></li>)}</ol> : <p className="mt-3 text-sm text-muted-foreground">No published chapters are available yet.</p>}
       </section>
     </div>
   </main>;
