@@ -19,7 +19,7 @@ export const READER_PALETTES = {
 export type ReaderTheme = keyof typeof READER_PALETTES;
 export type ReaderTypeface = 'atkinson' | 'sans' | 'serif';
 
-export type SpeechTone = 'balanced' | 'warm' | 'bright' | 'calm' | 'deep' | 'lively';
+export type SpeechTone = 'balanced' | 'warm' | 'bright' | 'calm' | 'deep' | 'lively' | 'horror' | 'scifi' | 'fantasy' | 'mystery' | 'romance' | 'adventure' | 'drama' | 'comedy';
 
 /** Narration tone presets for "Listen to Chapter" (speechSynthesis rate/pitch). */
 export const SPEECH_TONES: { id: SpeechTone; label: string; rate: number; pitch: number; hint: string }[] = [
@@ -29,6 +29,14 @@ export const SPEECH_TONES: { id: SpeechTone; label: string; rate: number; pitch:
   { id: 'calm', label: 'Calm', rate: 0.85, pitch: 0.97, hint: 'Slow and soothing' },
   { id: 'deep', label: 'Deep', rate: 0.92, pitch: 0.75, hint: 'Low and dramatic' },
   { id: 'lively', label: 'Lively', rate: 1.15, pitch: 1.08, hint: 'Energetic pace' },
+  { id: 'horror', label: 'Horror', rate: 0.82, pitch: 0.72, hint: 'Eerie dread · slow and low' },
+  { id: 'scifi', label: 'Sci-Fi', rate: 0.95, pitch: 0.88, hint: 'Cool, measured futurism' },
+  { id: 'fantasy', label: 'Fantasy', rate: 0.9, pitch: 0.85, hint: 'Grand epic storyteller' },
+  { id: 'mystery', label: 'Mystery', rate: 0.86, pitch: 0.82, hint: 'Hushed suspense' },
+  { id: 'romance', label: 'Romance', rate: 0.88, pitch: 1.06, hint: 'Soft and intimate' },
+  { id: 'adventure', label: 'Adventure', rate: 1.12, pitch: 0.92, hint: 'Bold and daring' },
+  { id: 'drama', label: 'Drama', rate: 0.88, pitch: 0.8, hint: 'Somber and emotional' },
+  { id: 'comedy', label: 'Comedy', rate: 1.16, pitch: 1.2, hint: 'Light and bouncy' },
 ];
 
 export interface ReaderSettings {
