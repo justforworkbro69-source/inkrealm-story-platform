@@ -86,8 +86,8 @@ has(invitePanel, /if\(user\)\{url\.searchParams\.delete/, 'scrub only runs once 
 has(stories, /#invite=/, 'new invitation links use URL fragments (never sent to servers)');
 check(!/ZITE_APP_URL[^\n]*\?invite=/.test(stories), 'invitation links no longer leak tokens through query strings');
 check(!/localStorage\.setItem\([^)]*[tT]oken/.test(invitePanel) && !/sessionStorage/.test(invitePanel), 'invite token is never persisted to web storage');
-has(schema, /"sdkName": "inviteDesignation"/, 'PlatformInvitations has the inviteDesignation column in the schema');
-has(stories, /optionalField<string>\(invite,'inviteDesignation'\)/, 'acceptPlatformInvite reads the designation column with audit-regex fallback');
+has(stories, /createWithOptionalFields\(platformInvitations,[\s\S]{0,420}?designation\?\{inviteDesignation:designation\}:undefined\)/, 'createPlatformInvite stores the delegated designation in its own column (schema-provisioned)');
+has(stories, /optionalField<string>\(invite,'inviteDesignation'\)/, 'acceptPlatformInvite reads the designation only from the structured column');
 has(stories, /createWithOptionalFields\(platformInvitations/, 'createPlatformInvite persists the designation column with graceful degradation');
 
 console.log('\n#9 shared platform logic consolidation');

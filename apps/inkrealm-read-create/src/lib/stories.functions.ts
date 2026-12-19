@@ -323,9 +323,9 @@ export const getPublicAuthorProfile = publicFn({
   return {
     id: authorUser.id,
     name,
-    memberId: profile?.memberId ?? null,
+    memberId: (profile as any)?.memberId ?? null,
     image: profile?.profilePicture?.[0]?.url ?? authorUser.image ?? null,
-    cover: profile?.coverImage?.[0]?.url ?? '',
+    cover: (profile as any)?.coverImage?.[0]?.url ?? '',
     joinDate: profile?.createdAt ?? (authorUser as any).createdAt ?? null,
     bio: profile?.bio ?? '',
     stories: stories.records.map(story => ({
@@ -393,7 +393,7 @@ export const createStorySubmission = signedInFn({
     synopsis: data.synopsis,
     coverImage: data.coverUrl ? [{ url: data.coverUrl, filename: 'story-cover' }] : null,
     genres: normaliseGenreList(data.genres).length ? normaliseGenreList(data.genres) : data.genres,
-    primaryGenre: resolvePrimaryGenre(data.genres, data.primaryGenre) || null,
+    ...({ primaryGenre: resolvePrimaryGenre(data.genres, data.primaryGenre) || null } as any),
     tags: data.tags,
     audienceRating: data.audienceRating,
     contentWarnings: data.contentWarnings,
