@@ -26,16 +26,16 @@
 }
 .reader-copy { font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
 
-/* Reader typography: keep manuscript paragraphs comfortably separated without oversized blank gaps. */
+/* Match Writer's Studio Markdown preview: preserve clear paragraph boundaries and spacing. */
 .reader-copy .prose p {
-  margin-top: 0 !important;
-  margin-bottom: 0.7em !important;
-}
-.reader-copy .prose p:last-child {
-  margin-bottom: 0 !important;
+  margin-top: 1.25em !important;
+  margin-bottom: 1.25em !important;
 }
 .reader-copy .prose > :first-child {
   margin-top: 0 !important;
+}
+.reader-copy .prose > :last-child {
+  margin-bottom: 0 !important;
 }
 
 
