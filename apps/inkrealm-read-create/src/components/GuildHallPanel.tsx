@@ -58,6 +58,20 @@ const CHAT_CATEGORY = 'Guild Discussion';
 const woodBg = 'bg-gradient-to-br from-[#2b1a0e] via-[#3a2413] to-[#241407]';
 const goldRing = 'border-[#d9a34c]/60';
 
+function InkwellGlyph({ size = 28, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} className={className} aria-hidden fill="none">
+      <path d="M16 36 h32 l-3.5 16 a6 6 0 0 1 -5.9 5 h-13.2 a6 6 0 0 1 -5.9 -5 z" fill="#57381d" stroke="#d9a34c" strokeWidth="1.6" />
+      <ellipse cx="32" cy="36" rx="16" ry="4.4" fill="#2e2a66" stroke="#d9a34c" strokeWidth="1.4" />
+      <ellipse cx="32" cy="36" rx="10" ry="2.4" fill="none" stroke="#8f86d8" strokeWidth="0.9" opacity="0.7" />
+      <path d="M40 8 L28.5 32.5" stroke="#f2cf87" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M40 8 c7 1 11.5 6 11 12.5 c-4.2 -1.4 -7.6 -3.2 -10 -6.5 c1.8 4.8 2.1 8.6 1 12.6 c-3.2 -3.3 -5 -7.2 -6.2 -11.6 c0.5 -3.2 2 -5.7 4.2 -7z" fill="#f2cf87" stroke="#b3802f" strokeWidth="0.9" />
+      <path d="M28.5 32.5 l2 2.8 l-3.8 1.1 z" fill="#f2cf87" stroke="#b3802f" strokeWidth="0.7" />
+      <circle cx="24" cy="30.5" r="1.5" fill="#2e2a66" />
+    </svg>
+  );
+}
+
 type InkwellCardGuild = { id: string; name: string; category: string; description?: string; rules?: string; banner?: string; emblem?: string; official?: boolean; status?: string; memberCount: number; membership?: { role: string; status: string } | null; placeholder?: boolean };
 
 function InkwellCard({ guild, onOpen }: { guild: InkwellCardGuild; onOpen: (id: string) => void }) {
@@ -402,7 +416,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
 
             {detail.feed.length === 0 ? (
               <div className={`rounded-2xl border border-dashed border-[#c8a86e] bg-[#f7ecd7]/70 p-8 text-center text-[#4b331c]`}>
-                <Flame className="mx-auto text-[#d9a34c]" size={30} />
+                <InkwellGlyph className="mx-auto" size={44} />
                 <h3 className="mt-2 font-black">The margin is quiet</h3>
                 <p className="mt-1 text-sm opacity-75">{canPost ? 'Be the first to write in the margin.' : 'Dip in to join the conversation.'}</p>
               </div>
@@ -576,7 +590,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
   return (
     <section className="space-y-5">
       <div className={`relative overflow-hidden rounded-2xl border ${goldRing} ${woodBg} p-6 text-[#f7ecd7] shadow-[0_14px_40px_rgba(30,16,5,0.35)]`}>
-        <Flame className="absolute -right-4 -top-4 text-[#d9a34c]/30" size={120} aria-hidden />
+        <InkwellGlyph className="absolute -right-2 -top-2 opacity-25" size={140} />
         <p className="text-[11px] font-black uppercase tracking-[.22em] text-[#d9a34c]">INKREALM · Inkwells</p>
         <h1 className="mt-1 text-3xl font-black">The Inkwells</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[#e8d5b0]">Story circles for novel culture. No group walls, no feeds — just good company, sharp marginalia and better books.</p>
@@ -630,7 +644,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
         <p className="flex items-center gap-2 py-8 text-sm font-bold text-[#6b4312]"><Loader2 size={16} className="animate-spin" aria-hidden /> Uncapping the ink…</p>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#c8a86e] bg-[#f7ecd7]/70 p-10 text-center text-[#4b331c]">
-          <Flame className="mx-auto text-[#d9a34c]" size={32} />
+          <InkwellGlyph className="mx-auto" size={46} />
           <h3 className="mt-3 text-lg font-black">No Inkwells yet</h3>
           <p className="mt-1 text-sm opacity-75">{query || category !== 'All' ? 'No Inkwells match that. Try another search.' : 'Be the first to open an Inkwell.'}</p>
           {!query && category === 'All' && <button onClick={() => setShowCreate(true)} className="mt-4 rounded-xl bg-[#3a2413] px-4 py-2.5 text-sm font-extrabold text-[#f7ecd7]">Open an Inkwell</button>}
