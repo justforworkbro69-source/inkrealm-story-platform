@@ -633,7 +633,7 @@ export const listMyLibrary = signedInFn({
   description:'Lists published stories saved by the signed-in reader',
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
-  const {records:items}=await zite.libraryAndFollows.findAll({filters:{readerId:context.user.id,targetType:'Story'},limit:1000});
+  const items=await findAllRows<any>(zite.libraryAndFollows,{filters:{readerId:context.user.id,targetType:'Story'}});
   const savedIds=[...new Set(items.map(i=>i.targetId).filter((id):id is string=>Boolean(id)))];
   if(!savedIds.length)return [];
   // Load exactly the saved stories by id (batched lookups) instead of scanning
