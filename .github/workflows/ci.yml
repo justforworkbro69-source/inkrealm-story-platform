@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=moderate
       - name: Verify Owner and Co-owner dashboard pages and analytics
         run: node scripts/verify-owner-dashboard-pages.mjs
       - name: Verify platform authority and invitation security
@@ -54,6 +56,9 @@ jobs:
       - name: Verify reader spacing, cache bounds and pagination
         if: always()
         run: node scripts/verify-reader-and-pagination.mjs
+      - name: Verify route-level code splitting and homepage priority
+        if: always()
+        run: node scripts/verify-workspace-performance.mjs
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
@@ -66,3 +71,9 @@ jobs:
       - name: Type-check scheduled publishing
         if: always()
         run: npm run typecheck --workspace=@project/inkrealm-scheduled-chapter-publishing
+      - name: Build Reader Platform
+        run: npm run build --workspace=@project/inkrealm-read-create
+      - name: Build Writer Studio
+        run: npm run build --workspace=@project/inkrealm-writer-s-studio
+      - name: Build scheduled publishing
+        run: npm run build --workspace=@project/inkrealm-scheduled-chapter-publishing

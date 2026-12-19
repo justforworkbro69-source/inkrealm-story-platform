@@ -45,7 +45,9 @@ export function isValidMemberId(value: unknown): value is string {
 
 /** Normalises user-typed Member ID searches (case-insensitive, trims spaces). */
 export function normaliseMemberIdInput(value: string): string {
-  const raw = String(value ?? '').trim().toUpperCase().replace(/\s+/g, '');
+  // Accept readable display forms such as INK-ABCDE-FGHIJ as well as the
+  // canonical INK-ABCDEFGHIJ storage form.
+  const raw = String(value ?? '').trim().toUpperCase().replace(/[\s-]+/g, '');
   if (!raw) return '';
   return raw.startsWith(MEMBER_ID_PREFIX) ? raw : MEMBER_ID_PREFIX + raw.replace(/^INK/, '');
 }
