@@ -17,14 +17,18 @@ const EXTRA_SECTIONS: { label: AdminPage; group?: string; ownerOnly?: boolean }[
 function InkRealmAdminRoute() {
   const user = useRouteContext({ from: '__root__' }).user;
   const [roles, setRoles] = useState<string[]>([]);
+  const [rolesLoading, setRolesLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeSection, setActiveSection] = useState<AdminPage>('Overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [restriction, setRestriction] = useState<Awaited<ReturnType<typeof listActiveAccountRestriction>> | null>(null);
 
   useEffect(() => {
     if (!user) return;
-    getMyPlatformRole().then(setRoles).catch(e => setError(e instanceof Error ? e.message : 'Could not verify staff access'));
+    setRolesLoading(true);
+    setRoles([]);
+    getMyPlatformRole().then(setRoles).catch(e => setError(e instanceof Error ? e.message : 'Could not verify staff access')).finally(() => setRolesLoading(false));
     listActiveAccountRestriction().then(setRestriction).catch(() => setRestriction({ restricted: false }));
   }, [user?.id]);
 
@@ -37,7 +41,9 @@ function InkRealmAdminRoute() {
 
   return (
     <main className="inkrealm-admin inkrealm-ds min-h-screen w-full bg-[#0b0c11] text-[#e8eaf2]">
-      {!authorized ? (
+      {rolesLoading ? (
+        <section role="status" className="mx-auto max-w-3xl p-6 md:p-12"><div className="rounded-2xl border border-[#343847] bg-[#141720] p-6"><h1 className="text-xl font-black">Checking staff access…</h1><p className="mt-2 text-sm text-[#a4acc1]">INKREALM is verifying your current role before opening administration tools.</p></div></section>
+      ) : !authorized ? (
         <section className="mx-auto max-w-3xl p-6 md:p-12">
           <div className="rounded-2xl border border-[#343847] bg-[#141720] p-6">
             <h2 className="text-xl font-black">Restricted administration</h2>
@@ -55,8 +61,8 @@ function InkRealmAdminRoute() {
         </section>
       ) : (
         <div className="flex min-h-screen w-full flex-col md:flex-row">
-          <aside className={`z-20 flex w-full shrink-0 flex-col border-b border-[#292d3a] bg-[#171717] text-[#e8eaf2] md:sticky md:top-0 md:h-screen ${sidebarCollapsed ? 'md:w-16' : 'md:w-[250px]'} md:border-b-0 md:border-r md:border-[#303030]`}>
-            <button type="button" onClick={() => setSidebarCollapsed(v => !v)} aria-label={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} className="flex h-12 w-full items-center justify-center border-b border-[#303030] text-xl text-[#f3d58a]">☰</button>
+          <aside className={`z-20 flex w-full shrink-0 flex-col border-b border-[#292d3a] bg-[#171717] text-[#e8eaf2] md:sticky md:top-0 md:h-screen ${sidebarCollapsed ? 'md:w-16' : 'md:w-[250px]'} md:border-b-0 md:border-r md:border-[#303030] ${mobileNavOpen ? 'mobile-admin-nav-open' : ''}`}>
+            <button type="button" onClick={() => { if (window.matchMedia('(max-width: 767px)').matches) setMobileNavOpen(v => !v); else setSidebarCollapsed(v => !v); }} aria-expanded={mobileNavOpen} aria-label={mobileNavOpen ? 'Close administration navigation' : sidebarCollapsed ? 'Expand navigation' : 'Open administration navigation'} title={mobileNavOpen ? 'Close navigation' : sidebarCollapsed ? 'Expand navigation' : 'Navigation'} className="flex h-12 w-full items-center justify-center border-b border-[#303030] text-xl text-[#f3d58a]">{mobileNavOpen ? '×' : '☰'}</button>
             <div className={`border-b border-[#303030] px-5 py-5 ${sidebarCollapsed ? 'hidden' : ''}`}>
               <a href="/" className="text-lg font-black tracking-[.16em] text-[#f3d58a]">♛ INKREALM</a>
               <p className="mt-1 text-xs text-[#a3a3a3]">Owner Control Center</p>
@@ -70,7 +76,7 @@ function InkRealmAdminRoute() {
                 <button
                   key={item.label}
                   type="button"
-                  onClick={() => setActiveSection(item.label as AdminPage)}
+                  onClick={() => { setActiveSection(item.label as AdminPage); setMobileNavOpen(false); }}
                   aria-current={activeSection === item.label ? 'page' : undefined}
                   title={item.label}
                   className={`w-full shrink-0 rounded-md ${sidebarCollapsed ? 'px-1 text-center' : 'px-3 text-left'} py-2.5 text-[13px] font-semibold transition-colors md:text-sm ${activeSection === item.label ? 'bg-[#303030] text-white shadow-inner' : 'text-[#c3c3c3] hover:bg-[#252525] hover:text-white'}`}
@@ -85,9 +91,11 @@ function InkRealmAdminRoute() {
               {roles.includes('Owner') ? <button type="button" onClick={() => setActiveSection('Ownership transfer')} className={`mt-1 block w-full rounded-md px-3 py-2 text-left text-sm text-[#b8b8b8] hover:bg-[#252525] ${activeSection === 'Ownership transfer' ? 'bg-[#252525] text-white' : ''}`}>Ownership transfer</button> : null}
             </div>
           </aside>
+          {mobileNavOpen && <button type="button" className="admin-nav-scrim" aria-label="Close administration navigation" onClick={() => setMobileNavOpen(false)} />}
           <div className="min-w-0 flex-1 p-3 md:p-5 lg:p-7">
             <section className="min-h-[calc(100vh-2rem)] w-full overflow-hidden rounded-xl border border-[#292d3a] bg-[#111318] shadow-[0_12px_40px_rgba(0,0,0,.28)]">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#292d3a] px-5 py-5 md:px-7">
+                <button type="button" className="admin-mobile-menu md:hidden" onClick={() => setMobileNavOpen(true)} aria-label="Open administration navigation" aria-expanded={mobileNavOpen}>☰</button>
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#8d9bb7]">INKREALM · CONTROL CENTER</p>
                   <h1 className="mt-1 text-2xl font-black text-white md:text-3xl">{activeSection}</h1>
