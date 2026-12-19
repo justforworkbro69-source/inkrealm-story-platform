@@ -24,6 +24,7 @@ const modules = [
   'packages/components/genres/catalogue.ts',
   'packages/components/platform/genre-catalogue.ts',
   'packages/components/platform/permissions.ts',
+  'packages/components/platform/asset-urls.ts',
 ];
 
 let failures = 0;
@@ -310,6 +311,22 @@ try {
 
   const pc = await load('packages/components/platform/genre-catalogue.ts');
   check('platform genre-catalogue re-exports filter forms', typeof pc.genreFilterForms === 'function');
+
+  // ---- Asset URL safety --------------------------------------------------
+  const asset = await load('packages/components/platform/asset-urls.ts');
+  check('accepts https asset URL', asset.isSafeAssetUrl('https://cdn.example.com/cover.png') === true);
+  check('accepts root-relative app path', asset.isSafeAssetUrl('/uploads/cover.png') === true);
+  check('accepts localhost http for development', asset.isSafeAssetUrl('http://localhost:3000/x.png') === true);
+  check('rejects javascript: URLs', asset.isSafeAssetUrl('javascript:alert(1)') === false);
+  check('rejects data: URLs', asset.isSafeAssetUrl('data:image/svg+xml,<svg/>') === false);
+  check('rejects file: URLs', asset.isSafeAssetUrl('file:///etc/passwd') === false);
+  check('rejects blob: URLs', asset.isSafeAssetUrl('blob:https://example.com/uuid') === false);
+  check('rejects ftp: URLs', asset.isSafeAssetUrl('ftp://example.com/x') === false);
+  check('rejects protocol-relative URLs', asset.isSafeAssetUrl('//evil.example.com/x') === false);
+  check('rejects bare relative strings', asset.isSafeAssetUrl('x.png') === false);
+  check('rejects embedded credentials', asset.isSafeAssetUrl('https://user:pass@example.com/x') === false);
+  check('rejects empty and non-strings', asset.isSafeAssetUrl('') === false && asset.isSafeAssetUrl(null) === false);
+  check('rejects overlong URLs', asset.isSafeAssetUrl('https://example.com/' + 'a'.repeat(2100)) === false);
 
   console.log(`\n${checks - failures}/${checks} checks passed across ${modules.length} modules.`);
 } finally {

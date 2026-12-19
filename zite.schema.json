@@ -1990,6 +1990,15 @@
        "displayTimeZone": false
       }
      }
+    },
+    {
+     "id": "fInkDsgnA01",
+     "sdkName": "inviteDesignation",
+     "definition": {
+      "name": "Invite Designation",
+      "type": "single_line_text",
+      "template": {}
+     }
     }
    ]
   },

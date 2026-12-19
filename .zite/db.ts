@@ -426,6 +426,7 @@ export type PlatformInvitationsRecordType = {
   acceptedUserId?: string;
   /** "Invite Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   inviteSentAt?: string;
+  inviteDesignation?: string;
 };
 
 /** What you may write when creating or updating a record in the "Platform Invitations" table. */
@@ -438,6 +439,7 @@ export type PlatformInvitationsRecordInput = {
   expiresAt: string | Date | null;
   acceptedUserId: string | null;
   inviteSentAt: string | Date | null;
+  inviteDesignation: string | null;
 };
 
 /** A record in the "Platform Notifications" table, as it is read back. */

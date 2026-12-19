@@ -11,6 +11,8 @@
  * never a half-written record.
  */
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
+import { isSafeAssetUrl, UNSAFE_ASSET_URL_MESSAGE } from '@project/components/platform/asset-urls';
+const safeAsset = () => z.string().url().max(2000).refine(isSafeAssetUrl, { error: UNSAFE_ASSET_URL_MESSAGE });
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import {
@@ -392,8 +394,8 @@ export const saveMyExtendedProfile = signedInFn({
 }).validator(z.object({
   displayName: z.string().trim().min(2).max(120).optional(),
   bio: z.string().trim().max(2000).optional(),
-  image: z.string().url().optional(),
-  cover: z.string().url().optional(),
+  image: safeAsset().optional(),
+  cover: safeAsset().optional(),
   privacy: z.object({
     onlineStatus: z.enum(['Public', 'Followers', 'Only me']),
     recentlyActive: z.enum(['Public', 'Followers', 'Only me']),
@@ -661,9 +663,9 @@ const announcementInput = z.object({
   audience: z.enum(ANNOUNCEMENT_AUDIENCES).default('Everyone'),
   category: z.enum(ANNOUNCEMENT_CATEGORIES).default('Platform Update'),
   priority: z.enum(ANNOUNCEMENT_PRIORITIES).default('Normal'),
-  image: z.string().url().optional().or(z.literal('')),
+  image: safeAsset().optional().or(z.literal('')),
   actionLabel: z.string().trim().max(60).default(''),
-  actionUrl: z.string().url().optional().or(z.literal('')),
+  actionUrl: safeAsset().optional().or(z.literal('')),
   startsAt: z.string().datetime().optional().nullable(),
   expiresAt: z.string().datetime().optional().nullable(),
   durationDays: z.number().int().min(1).max(365).optional().nullable(),

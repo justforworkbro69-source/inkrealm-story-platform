@@ -46,6 +46,8 @@ import {
   type GuildPermissionActor,
 } from '@project/components/platform/guilds';
 import { isValidMemberId } from '@project/components/platform/member-id';
+import { isSafeAssetUrl, UNSAFE_ASSET_URL_MESSAGE } from '@project/components/platform/asset-urls';
+const safeAsset = () => z.string().url().max(2000).refine(isSafeAssetUrl, { error: UNSAFE_ASSET_URL_MESSAGE });
 
 const nowIso = () => new Date().toISOString();
 
@@ -640,7 +642,7 @@ export const createGuildFeedPost = signedInFn({
   title: z.string().trim().min(2).max(180),
   content: z.string().trim().min(1).max(8000),
   category: z.enum(['Guild Announcement', 'Guild Discussion', 'Guild Question', 'Guild Event', 'Featured Story']).default('Guild Discussion'),
-  image: z.string().url().optional().or(z.literal('')),
+  image: safeAsset().optional().or(z.literal('')),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
@@ -829,8 +831,8 @@ export const updateGuildSettings = signedInFn({
   category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).optional(),
   description: z.string().trim().max(2000).optional(),
   rules: z.string().trim().max(4000).optional(),
-  banner: z.string().url().optional().or(z.literal('')),
-  emblem: z.string().url().optional().or(z.literal('')),
+  banner: safeAsset().optional().or(z.literal('')),
+  emblem: safeAsset().optional().or(z.literal('')),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
@@ -953,8 +955,8 @@ const officialGuildInput = z.object({
   category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).default('General'),
   description: z.string().trim().min(10).max(2000),
   rules: z.string().trim().max(4000).default(''),
-  banner: z.string().url().optional().or(z.literal('')),
-  emblem: z.string().url().optional().or(z.literal('')),
+  banner: safeAsset().optional().or(z.literal('')),
+  emblem: safeAsset().optional().or(z.literal('')),
 });
 
 export const adminCreateOfficialGuild = signedInFn({
