@@ -12,6 +12,7 @@ import { createWithOptionalFields, optionalField, findAllRows, listAuthUsers, fi
 import { Mutex } from 'async-mutex';
 import { requireAuthorFeature } from '@project/components/platform/author-features.server';
 import { isSafeAssetUrl, UNSAFE_ASSET_URL_MESSAGE } from '@project/components/platform/asset-urls';
+import { isValidMemberId } from '@project/components/platform/member-id';
 const safeAsset = () => z.string().url().max(2000).refine(isSafeAssetUrl, { error: UNSAFE_ASSET_URL_MESSAGE });
 
 const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
@@ -1573,9 +1574,9 @@ const escapeInviteHtml = (value: unknown) => String(value ?? '').replace(/[&<>"'
 
 export const createPlatformInvite = signedInFn({
   method: 'POST',
-  description: 'Creates a secure INKREALM invitation and emails its single-use link',
+  description: 'Creates a secure INKREALM invitation addressed to a member Profile ID and emails its single-use link',
 }).validator(z.object({
-  email: z.string().trim().email().max(254),
+  inviteeId: z.string().trim().min(4).max(254),
   role: z.enum(['Reader','Author','Moderator','Editor','Admin','Secondary Admin','Chief Editor','Supermoderator']).default('Reader'),
   purpose: z.enum(['Join INKREALM','Collaborate on a story','Try INKREALM']).default('Join INKREALM'),
 }))
@@ -1589,13 +1590,33 @@ export const createPlatformInvite = signedInFn({
    const inviter=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
    if(inviter==='Admin'&&(storedRole==='Admin'||designation))throw new ZiteError('FORBIDDEN','Only the Owner or Co-owner can invite Administrators, Chief Editors or Supermoderators');
   }
-  const email = data.email.trim().toLowerCase();
+  // Invitations are addressed by INKREALM IDs only — the big Profile ID shown
+  // on a member's profile (INK-… handle) or their permanent account ID. Email
+  // addresses are never typed into INKREALM to invite someone; the resolved
+  // account email is used server-side for delivery and acceptance matching.
+  const rawId = data.inviteeId.trim();
+  if (/@/.test(rawId)) throw new ZiteError('BAD_REQUEST', 'Invite members by their Profile ID (the big ID shown on their profile), not by email address.');
+  let email = '';
+  if (isValidMemberId(rawId)) {
+    const profile = (await zite.readerProfiles.findAll({ filters: { memberId: rawId } as any, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
+    if (!profile?.accountEmail) throw new ZiteError('NOT_FOUND', 'No INKREALM member has that Profile ID yet. INK- handles appear on profiles after the database sync — the account ID shown on the profile works today.');
+    email = String(profile.accountEmail).trim().toLowerCase();
+  } else {
+    const account = await findAuthUser(rawId).catch(() => undefined);
+    if (account?.email) {
+      email = String(account.email).trim().toLowerCase();
+    } else {
+      const profile = await zite.readerProfiles.findOne({ id: rawId }).catch(() => undefined);
+      if (!profile?.accountEmail) throw new ZiteError('NOT_FOUND', 'No INKREALM account matches that Profile ID.');
+      email = String(profile.accountEmail).trim().toLowerCase();
+    }
+  }
   const {records:pending} = await platformInvitations.findAll({filters:{invitedByUserId:context.user.id,inviteStatus:'Pending'},limit:100});
   const now=Date.now();
   const active=pending.filter((i:any)=>new Date(i.expiresAt??0).getTime()>now);
   if(active.length>=10)throw new ZiteError('RATE_LIMITED','You have reached the limit of 10 active invitations. Revoke or wait for one to expire.');
   const existing=active.find((i:any)=>String(i.inviteEmail??'').toLowerCase()===email);
-  if(existing)throw new ZiteError('CONFLICT','You already have an active invitation for this email.');
+  if(existing)throw new ZiteError('CONFLICT','You already have an active invitation for this account.');
   const token=crypto.randomUUID()+'.'+crypto.randomUUID();
   const expiresAt=new Date(now+7*24*60*60*1000).toISOString();
   // The exact designation is persisted as a real column (inviteDesignation) and
