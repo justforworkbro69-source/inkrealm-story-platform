@@ -134,6 +134,7 @@ has(helpFns, /every\(isSafeAssetUrl\)/, 'evidence links are validated per line a
 has(stories, /Batch delivery failed[\s\S]{0,400}Email\.send\(/, 'announcement batch failures fall back to per-recipient Email.send');
 has(stories, /for\(let i=0;i<progress\.length;i\+=25\)/, 'listMyReadingHistory batches its chapter/story lookups');
 has(stories, /listAuthUsers\(\)\.then\(records=>\(\{records,total:records\.length\}\)\)/, 'owner dashboard account total comes from the full paged directory');
+has(stories, /findAllRows<any>\(zite\.libraryAndFollows/, 'listMyLibrary pages the full saved-items list (no 1000 cap)');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);
