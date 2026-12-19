@@ -48,12 +48,15 @@ node scripts/verify-platform-authority.mjs          # role hierarchy, invites, s
 node scripts/verify-phase-2-author-workflow.mjs      # author submission workflow
 node scripts/verify-platform-upgrade-logic.mjs       # pure-logic suite (permissions, guilds, InkDrops, member IDs, genres, announcements) — run this after changing packages/components/platform
 node scripts/verify-server-imports.mjs               # guards *.functions.ts against server-only imports leaking into client bundles
+node scripts/verify-critical-handlers.mjs             # regression locks for the security/scaling fixes (URL safety, pagination, claim races, invite handling)
+npm run lint                                          # ESLint: errors fail CI; warnings ratchet existing style debt
 ```
 
-plus the three type-checks and the two production builds. There is no unit-test
-framework in this workspace yet; `verify-platform-upgrade-logic.mjs` is the
-de-facto test suite for the pure logic modules and asserts real behaviour
-(transpiled with esbuild and executed).
+plus the three type-checks and the two production builds. Application
+tsconfig files enable `strict: true` (`noImplicitAny: false` against the dynamic
+SDK). There is no unit-test framework in this workspace yet;
+`verify-platform-upgrade-logic.mjs` is the de-facto test suite for the pure logic
+modules and asserts real behaviour (transpiled with esbuild and executed).
 
 ## Environment variables
 

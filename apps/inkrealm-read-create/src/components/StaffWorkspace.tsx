@@ -397,9 +397,10 @@ function ChiefEditorAssignments({ data, reload }: { data: Dashboard; reload: () 
 
 function ReportCard({ report, data, reload }: { report: NonNullable<Dashboard['moderation']>['openReports'][number]; data: Dashboard; reload: () => void }) {
   const moderation = data.moderation;
-  if (!moderation) return null;
+  // Hooks must run unconditionally — the early return comes after them.
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  if (!moderation) return null;
   const act = async (status: string) => {
     setBusy(true);
     try {
@@ -436,14 +437,15 @@ function ModeratorWork({ data }: { data: Dashboard }) {
   const moderation = data.moderation;
   const [refresh, setRefresh] = useState(0);
   void refresh;
+  // Hooks must run unconditionally — the early return comes after them.
+  const byCategory = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const report of moderation?.openReports ?? []) map.set(report.category || 'Other', (map.get(report.category || 'Other') ?? 0) + 1);
+    return [...map.entries()].map(([name, value]) => ({ name, value }));
+  }, [moderation]);
   if (!moderation) return <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm opacity-70">Your account does not include moderation permissions.</p>;
   const mine = moderation.openReports.filter(report => report.assignedTo === data.actor.userId);
   const others = moderation.openReports.filter(report => report.assignedTo !== data.actor.userId);
-  const byCategory = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const report of moderation.openReports) map.set(report.category || 'Other', (map.get(report.category || 'Other') ?? 0) + 1);
-    return [...map.entries()].map(([name, value]) => ({ name, value }));
-  }, [moderation.openReports]);
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

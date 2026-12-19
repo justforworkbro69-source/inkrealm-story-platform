@@ -1,6 +1,7 @@
 import { createFileRoute, useRouteContext } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loginWithRedirect, logout } from 'zitejs/auth';
+import { READER_PALETTES as readerPalettes } from '../lib/reader-preferences';
 import ChapterDiscussion from '../components/ChapterDiscussion';
 import ChapterPoll from '../components/ChapterPoll';
 import ChapterBookmarkShelf from '../components/ChapterBookmarkShelf';
@@ -42,17 +43,7 @@ type Story = Awaited<ReturnType<typeof listPublishedStories>>[number];
 type Chapter = Awaited<ReturnType<typeof listPublishedChapters>>[number] & { body?: string };
 type ContentWarning = 'Profanity'|'Violence'|'Graphic Violence'|'Disturbing Themes'|'Sexual Themes'|'Mature Romance'|'Substance-Related Themes'|'Abuse'|'Discrimination'|'Psychological Distress'|'Death and Grief'|'Other';
 
-const readerPalettes = {
- parchment:{background:'#F7F0E3',ink:'#342D27',shell:'#EDE3D2',panel:'#F8F2E8',border:'#D8CBB6',accent:'#8A6735'},
- white:{background:'#F1F0EC',ink:'#292A2D',shell:'#E8E7E2',panel:'#F6F5F1',border:'#D3D2CC',accent:'#6256C7'},
- 'warm-gray':{background:'#E9E8E4',ink:'#303238',shell:'#DEDED9',panel:'#F1F0EC',border:'#C9C9C2',accent:'#6256C7'},
- 'soft-green':{background:'#E7EEE8',ink:'#29382F',shell:'#DCE7DE',panel:'#F0F5F0',border:'#C7D6C9',accent:'#47785D'},
- sepia:{background:'#F0E2C8',ink:'#493A27',shell:'#E5D4B6',panel:'#F7EBD5',border:'#D3BE99',accent:'#8B6533'},
- slate:{background:'#26313D',ink:'#E8EDF3',shell:'#202A35',panel:'#2D3946',border:'#465462',accent:'#8D9FEA'},
- night:{background:'#171B24',ink:'#EEF0F4',shell:'#1D2430',panel:'#232B38',border:'#394454',accent:'#9C8BEA'},
- lavender:{background:'#F0ECF6',ink:'#342D3E',shell:'#E5DDEC',panel:'#F7F3FA',border:'#D3C7DE',accent:'#7651B8'},
- inkstone:{background:'#E7F0F3',ink:'#20343D',shell:'#DCE9ED',panel:'#F1F7F8',border:'#C2D7DE',accent:'#176783'}
-} as const;
+
 
 const primaryLinks = [
   { label: 'Home / The Forge', icon: Home, key: 'home' },
@@ -325,7 +316,7 @@ function InkRealmHome() {
     setSelectedChapter({ ...chapter, body: '' }); window.scrollTo({top:0,behavior:'auto'});
     getPublishedChapterContent({data:{chapterId:chapter.id}})
       .then(content => {
-        if (chapterContentRequest.current === request) setSelectedChapter(current => current?.id === chapter.id ? { ...current, body: content.body, preNote: content.preNote, postNote: content.postNote } : current);
+        if (chapterContentRequest.current === request) setSelectedChapter(current => current && current.id === chapter.id ? { ...current, body: content.body, preNote: content.preNote, postNote: content.postNote } : current);
       })
       .catch(error => {
         if (chapterContentRequest.current === request) setReaderNotice(error instanceof Error ? error.message : 'Chapter text could not be loaded. Please try again.');

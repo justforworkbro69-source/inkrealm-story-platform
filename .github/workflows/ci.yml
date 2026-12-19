@@ -42,6 +42,9 @@ jobs:
       - name: Verify server-only import guard
         if: always()
         run: node scripts/verify-server-imports.mjs
+      - name: Verify critical handler regression locks
+        if: always()
+        run: node scripts/verify-critical-handlers.mjs
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
@@ -54,6 +57,9 @@ jobs:
       - name: Type-check scheduled publishing
         if: always()
         run: npm run typecheck --workspace=@project/inkrealm-scheduled-chapter-publishing
+      - name: Lint
+        if: always()
+        run: npm run lint
       - name: Build Read & Create
         if: always()
         run: npm run build --workspace=@project/inkrealm-read-create

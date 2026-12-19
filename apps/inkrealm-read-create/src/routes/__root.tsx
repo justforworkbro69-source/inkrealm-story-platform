@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouterState } from '@tanstack/react-router';
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouterState, type ErrorComponentProps } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ZiteRouterContext } from 'zitejs/start';
 import { Toaster } from '@project/components/ui/sonner';
@@ -27,7 +27,7 @@ export const Route = createRootRouteWithContext<ZiteRouterContext>()({
   shellComponent: RootDocument,
 });
 
-function RootError({ error, reset }: { error: Error; reset: () => void }) {
+function RootError({ error, reset }: ErrorComponentProps) {
   return (
     <main id="main-content" role="alert" className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center text-[#efeaff]">
       <p className="text-[11px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
@@ -35,7 +35,7 @@ function RootError({ error, reset }: { error: Error; reset: () => void }) {
       <p className="text-sm leading-6 text-[#c9bde8]">Your account and saved work are unaffected. Try again, or return to the home page.</p>
       <details className="w-full rounded-xl border border-[#3a2d63] bg-[#181434] p-3 text-left text-xs text-[#b9a9e6]">
         <summary className="cursor-pointer font-bold">Technical detail</summary>
-        <p className="mt-2 break-words font-mono">{error?.message || 'Unknown error'}</p>
+        <p className="mt-2 break-words font-mono">{(error as { message?: string })?.message || 'Unknown error'}</p>
       </details>
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={() => reset()} className="rounded-xl bg-[#5D3FD3] px-4 py-2.5 text-sm font-extrabold text-white">Try again</button>

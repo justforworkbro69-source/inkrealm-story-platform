@@ -79,7 +79,7 @@ export function optionalField<T = unknown>(record: any, field: string): T | unde
 }
 
 /** Writes only fields that exist on the remote table; retries without optional extras on rejection. */
-export async function createWithOptionalFields(table: any, base: Record<string, unknown>, optional: Record<string, unknown>) {
+export async function createWithOptionalFields(table: any, base: Record<string, unknown>, optional: Record<string, unknown> = {}) {
   const known: Record<string, unknown> = {};
   const extras: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(optional)) {
@@ -134,12 +134,29 @@ export async function findAuthUser(userId: string): Promise<any | undefined> {
 }
 
 export async function listAuthUsers(limit = 2000): Promise<any[]> {
-  try {
-    const found = await zite.auth.findAllUsers({ appIds: [PRIMARY_APP_ID], limit });
-    return found.records as any[];
-  } catch {
-    return [];
+  // Pages through the account directory with offset pagination and a seen-id
+  // guard (a driver that silently ignores `offset` stops the loop instead of
+  // repeating rows) so callers are not silently truncated at one page.
+  const pageSize = Math.max(1, Math.min(2000, limit));
+  const seen = new Set<string>();
+  const users: any[] = [];
+  for (let page = 0; page < 25; page++) {
+    let batch: any[];
+    try {
+      const found = await zite.auth.findAllUsers({ appIds: [PRIMARY_APP_ID], limit: pageSize, ...(page > 0 ? { offset: page * pageSize } : {}) });
+      batch = (found.records ?? []) as any[];
+    } catch {
+      if (page === 0) return [];
+      break;
+    }
+    let added = 0;
+    for (const user of batch) {
+      const id = String(user?.id ?? '');
+      if (id && !seen.has(id)) { seen.add(id); users.push(user); added += 1; }
+    }
+    if (batch.length < pageSize || added === 0) break;
   }
+  return users;
 }
 
 /**
