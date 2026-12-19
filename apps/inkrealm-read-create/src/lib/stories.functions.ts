@@ -363,6 +363,7 @@ export const getPublishedChapterPage = publicFn({
     postNote: chapter.postChapterAuthorNote ?? '',
     audienceRating: chapter.audienceRating ?? 'General Audience',
     contentWarnings: chapter.contentWarnings ?? [],
+    pollPosition: chapter.pollPosition ?? 'Below chapter',
   };
 });
 
