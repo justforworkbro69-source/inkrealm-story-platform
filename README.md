@@ -92,6 +92,8 @@ procedure and current-state caveats: `docs/schema-sync-runbook.md`.
 
 ## Documentation index
 
+- [Release readiness checklist](docs/RELEASE_READINESS.md) - what is verified, how, and the zite sync posture
+
 - `FEATURE_COVERAGE.md` — product checklist and roadmap
 - `docs/auth-signin-runbook.md` — sign-in, Remember Me, session behaviour
 - `docs/schema-sync-runbook.md` — schema sync procedure
