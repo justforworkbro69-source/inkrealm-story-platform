@@ -22,14 +22,19 @@ export default function InvitePanel({user}:{user:any}) {
     if(typeof window==='undefined')return;
     const url=new URL(window.location.href);
     const fragment=new URLSearchParams(url.hash.slice(1));
-    const inviteToken=url.searchParams.get('invite')??fragment.get('invite')??'';
-    if(!inviteToken)return;
-    setToken(inviteToken);
-    // Remove legacy query tokens and new fragment tokens from the address bar/history immediately.
-    url.searchParams.delete('invite');
-    url.hash='invites';
-    window.history.replaceState({},'',url.pathname+url.search+url.hash);
-  },[]);
+    const t=url.searchParams.get('invite')??fragment.get('invite')??'';
+    if(!t)return;
+    setToken(t);
+    // Scrub the single-use token from the address bar once the invited account
+    // is signed in (no auth round-trip is pending, so the token no longer needs
+    // to survive navigation — and it stops leaking into history, screenshots
+    // and referrers). While signed OUT the token must stay in the URL:
+    // loginWithRedirect() returns to this deep link after the managed sign-in
+    // screen, and INKREALM never persists tokens in web storage.
+    // New links carry #invite= fragments (never sent to servers); legacy
+    // query tokens are cleared here too.
+    if(user){url.searchParams.delete('invite');url.hash='invites';window.history.replaceState({},'',url.pathname+url.search+url.hash);}
+  },[user]);
   const create=async(e:React.FormEvent)=>{
     e.preventDefault();setBusy(true);setMessage('');setWarnings([]);setLink('');
     try{
@@ -43,7 +48,7 @@ export default function InvitePanel({user}:{user:any}) {
   const accept=async()=>{
     if(!user){loginWithRedirect();return;}
     setBusy(true);setMessage('');
-    try{const result=await acceptPlatformInvite({data:{token}});setAccepted(true);setMessage('Invitation accepted. Your INKREALM role is now '+result.role+'.');window.history.replaceState({},'',window.location.pathname);setToken('');}
+    try{const result=await acceptPlatformInvite({data:{token}});setAccepted(true);setMessage('Invitation accepted. Your INKREALM role is now '+result.role+'.');window.history.replaceState({},'',window.location.pathname+window.location.hash);setToken('');}
     catch(err){setMessage(err instanceof Error?err.message:'Invitation could not be accepted.');}
     finally{setBusy(false);}
   };

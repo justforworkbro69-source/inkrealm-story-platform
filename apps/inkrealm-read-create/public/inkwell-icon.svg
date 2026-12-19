@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- INKWELLS emblem: a quill dipping into an inkwell -->
+  <defs>
+    <linearGradient id="iw-wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#57381d"/>
+      <stop offset="1" stop-color="#2b1a0e"/>
+    </linearGradient>
+    <linearGradient id="iw-ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e2a66"/>
+      <stop offset="1" stop-color="#141233"/>
+    </linearGradient>
+    <linearGradient id="iw-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2cf87"/>
+      <stop offset="1" stop-color="#d9a34c"/>
+    </linearGradient>
+    <radialGradient id="iw-glow" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#d9a34c" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#d9a34c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- warm halo -->
+  <circle cx="32" cy="30" r="28" fill="url(#iw-glow)"/>
+  <!-- inkwell body -->
+  <path d="M16 36 h32 l-3.5 16 a6 6 0 0 1 -5.9 5 h-13.2 a6 6 0 0 1 -5.9 -5 z" fill="url(#iw-wood)" stroke="#d9a34c" stroke-width="1.6"/>
+  <!-- ink surface -->
+  <ellipse cx="32" cy="36" rx="16" ry="4.4" fill="url(#iw-ink)" stroke="#d9a34c" stroke-width="1.4"/>
+  <!-- ink ripples -->
+  <ellipse cx="32" cy="36" rx="10" ry="2.4" fill="none" stroke="#8f86d8" stroke-width="0.9" opacity="0.7"/>
+  <!-- quill shaft -->
+  <path d="M40 8 L28.5 32.5" stroke="url(#iw-gold)" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- feather -->
+  <path d="M40 8 c7 1 11.5 6 11 12.5 c-4.2 -1.4 -7.6 -3.2 -10 -6.5 c1.8 4.8 2.1 8.6 1 12.6 c-3.2 -3.3 -5 -7.2 -6.2 -11.6 c0.5 -3.2 2 -5.7 4.2 -7z" fill="url(#iw-gold)" stroke="#b3802f" stroke-width="0.9"/>
+  <!-- nib entering the ink -->
+  <path d="M28.5 32.5 l2 2.8 l-3.8 1.1 z" fill="#f2cf87" stroke="#b3802f" stroke-width="0.7"/>
+  <!-- drop of ink -->
+  <circle cx="24" cy="30.5" r="1.5" fill="#2e2a66"/>
+</svg>

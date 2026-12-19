@@ -23,8 +23,8 @@ assert.match(
 );
 assert.match(
   search,
-  /s\."genres" \?\| \$6::text\[\]/,
-  'genre alias expansion must be applied by the SQL predicate',
+  /string_to_array\(\$6, chr\(31\)\)/,
+  'search and genre-form filters must bind as arrays on $6 (no client-side filtering)',
 );
 assert.match(
   search,

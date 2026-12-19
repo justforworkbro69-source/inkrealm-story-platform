@@ -94,8 +94,8 @@ export type StoriesRecordType = {
   author?: string;
   synopsis?: string;
   coverImage?: ZiteAttachment[];
-  genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string)[];
-  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string)[];
+  genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[];
+  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | string)[];
   storyStatus?: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string;
   publicationType?: "Ongoing" | "Completed" | "Hiatus" | string;
   /** "Rating". Max rating: 5 */
@@ -125,6 +125,7 @@ export type StoriesRecordType = {
   homepageRecommendedBy?: string;
   /** "Homepage Recommended At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   homepageRecommendedAt?: string;
+  primaryGenre?: string;
 };
 
 /** What you may write when creating or updating a record in the "Stories" table. */
@@ -133,8 +134,8 @@ export type StoriesRecordInput = {
   author: string | null;
   synopsis: string | null;
   coverImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
-  genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string)[] | null;
-  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string)[] | null;
+  genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[] | null;
+  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | string)[] | null;
   storyStatus: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string | null;
   publicationType: "Ongoing" | "Completed" | "Hiatus" | string | null;
   rating: string | number | null;
@@ -154,6 +155,7 @@ export type StoriesRecordInput = {
   homepageSections: "Discover Stories" | "Published Stories" | "Trending Now" | "Top Rated" | "New Voices" | "Fresh Stories" | "Upcoming Releases" | "Most Read in INKREALM" | "Recently Updated" | string | ("Discover Stories" | "Published Stories" | "Trending Now" | "Top Rated" | "New Voices" | "Fresh Stories" | "Upcoming Releases" | "Most Read in INKREALM" | "Recently Updated" | string)[] | null;
   homepageRecommendedBy: string | null;
   homepageRecommendedAt: string | Date | null;
+  primaryGenre: string | null;
 };
 
 /** A record in the "Chapters" table, as it is read back. */
@@ -233,6 +235,13 @@ export type ReaderProfilesRecordType = {
   crownsBalance?: number;
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
+  memberId?: string;
+  coverImage?: ZiteAttachment[];
+  /** "Last Active At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastActiveAt?: string;
+  privacySettings?: string;
+  /** "Reading Daily Goal (minutes)". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  readingDailyGoalMinutes?: number;
 };
 
 /** What you may write when creating or updating a record in the "Reader Profiles" table. */
@@ -244,6 +253,11 @@ export type ReaderProfilesRecordInput = {
   accountRole: "Reader" | "Author" | "Moderator" | "Admin" | "Owner" | "Editor" | string | null;
   inkDropsBalance: string | number | null;
   crownsBalance: string | number | null;
+  memberId: string | null;
+  coverImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  lastActiveAt: string | Date | null;
+  privacySettings: string | null;
+  readingDailyGoalMinutes: string | number | null;
 };
 
 /** A record in the "Reading Progress" table, as it is read back. */
@@ -369,21 +383,33 @@ export type PlatformRolesRecordType = {
   id: string;
   /** Primary field. "User ID" */
   userId?: string;
-  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | string;
+  role?: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | "Secondary Admin" | "Chief Editor" | "Supermoderator" | string;
   scope?: string;
   active?: boolean;
   grantedByUserId?: string;
   grantNotes?: string;
+  staffDesignation?: string;
+  permissions?: string;
+  department?: string;
+  assignedGuildIds?: string;
+  contentCategories?: string;
+  staffStatus?: string;
 };
 
 /** What you may write when creating or updating a record in the "Platform Roles" table. */
 export type PlatformRolesRecordInput = {
   userId: string | null;
-  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | string | null;
+  role: "Owner" | "Admin" | "Moderator" | "Author" | "Reader" | "Editor" | "Co-owner" | "Secondary Admin" | "Chief Editor" | "Supermoderator" | string | null;
   scope: string | null;
   active: string | boolean | null;
   grantedByUserId: string | null;
   grantNotes: string | null;
+  staffDesignation: string | null;
+  permissions: string | null;
+  department: string | null;
+  assignedGuildIds: string | null;
+  contentCategories: string | null;
+  staffStatus: string | null;
 };
 
 /** A record in the "Platform Invitations" table, as it is read back. */
@@ -400,6 +426,7 @@ export type PlatformInvitationsRecordType = {
   acceptedUserId?: string;
   /** "Invite Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   inviteSentAt?: string;
+  inviteDesignation?: string;
 };
 
 /** What you may write when creating or updating a record in the "Platform Invitations" table. */
@@ -412,6 +439,7 @@ export type PlatformInvitationsRecordInput = {
   expiresAt: string | Date | null;
   acceptedUserId: string | null;
   inviteSentAt: string | Date | null;
+  inviteDesignation: string | null;
 };
 
 /** A record in the "Platform Notifications" table, as it is read back. */
@@ -446,8 +474,13 @@ export type GuildHallPostsRecordType = {
   postContent?: string;
   postAuthorUserId?: string;
   postAuthorName?: string;
-  postCategory?: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | string;
+  postCategory?: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | "Guild Announcement" | "Guild Discussion" | "Guild Question" | "Guild Event" | "Featured Story" | string;
   postStatus?: "Published" | "Hidden" | string;
+  guildId?: string;
+  postImage?: ZiteAttachment[];
+  postPinned?: boolean;
+  /** "Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  postUpdatedAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Guild Hall Posts" table. */
@@ -456,8 +489,12 @@ export type GuildHallPostsRecordInput = {
   postContent: string | null;
   postAuthorUserId: string | null;
   postAuthorName: string | null;
-  postCategory: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | string | null;
+  postCategory: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | "Guild Announcement" | "Guild Discussion" | "Guild Question" | "Guild Event" | "Featured Story" | string | null;
   postStatus: "Published" | "Hidden" | string | null;
+  guildId: string | null;
+  postImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  postPinned: string | boolean | null;
+  postUpdatedAt: string | Date | null;
 };
 
 /** A record in the "Guild Hall Replies" table, as it is read back. */
@@ -802,24 +839,41 @@ export type PlatformAnnouncementsRecordType = {
   /** Primary field. "Announcement Title" */
   announcementTitle?: string;
   announcementBody?: string;
-  audience?: "Everyone" | "Authors" | "Staff" | string;
-  status?: "Draft" | "Published" | "Archived" | string;
+  audience?: "Everyone" | "Authors" | "Staff" | "Guild Members" | "Platform Sections" | "Selected Members" | string;
+  status?: "Draft" | "Published" | "Archived" | "Scheduled" | "Active" | "Paused" | "Expired" | string;
   /** "Published At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   publishedAt?: string;
   /** "Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   expiresAt?: string;
   createdByUserId?: string;
+  announcementCategory?: "Platform Update" | "Maintenance" | "Event" | "Community" | "Policy" | "Feature Release" | "Spotlight" | string;
+  announcementPriority?: "Low" | "Normal" | "High" | "Urgent" | string;
+  announcementImage?: string;
+  actionLabel?: string;
+  actionUrl?: string;
+  /** "Starts At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  startsAt?: string;
+  pinned?: boolean;
+  audienceTargets?: string;
 };
 
 /** What you may write when creating or updating a record in the "Platform Announcements" table. */
 export type PlatformAnnouncementsRecordInput = {
   announcementTitle: string | null;
   announcementBody: string | null;
-  audience: "Everyone" | "Authors" | "Staff" | string | null;
-  status: "Draft" | "Published" | "Archived" | string | null;
+  audience: "Everyone" | "Authors" | "Staff" | "Guild Members" | "Platform Sections" | "Selected Members" | string | null;
+  status: "Draft" | "Published" | "Archived" | "Scheduled" | "Active" | "Paused" | "Expired" | string | null;
   publishedAt: string | Date | null;
   expiresAt: string | Date | null;
   createdByUserId: string | null;
+  announcementCategory: "Platform Update" | "Maintenance" | "Event" | "Community" | "Policy" | "Feature Release" | "Spotlight" | string | null;
+  announcementPriority: "Low" | "Normal" | "High" | "Urgent" | string | null;
+  announcementImage: string | null;
+  actionLabel: string | null;
+  actionUrl: string | null;
+  startsAt: string | Date | null;
+  pinned: string | boolean | null;
+  audienceTargets: string | null;
 };
 
 /** A record in the "Account Enforcement" table, as it is read back. */
@@ -980,7 +1034,7 @@ export type PlatformReportsRecordType = {
   reportReference?: string;
   reporterUserId?: string;
   reportedUserId?: string;
-  targetType?: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | string;
+  targetType?: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | "Guild" | "Guild Post" | "Guild Reply" | string;
   targetId?: string;
   targetUrl?: string;
   category?: "Copyright infringement" | "Plagiarism" | "Stolen artwork" | "Harassment" | "Bullying" | "Threats" | "Hate or discrimination" | "Impersonation" | "Spam" | "Fake reviews" | "Fraud or scams" | "Privacy violation" | "Inappropriate content" | "Incorrect age rating" | "Unsafe content" | "Technical issue" | "Payment issue" | "Other" | string;
@@ -998,7 +1052,7 @@ export type PlatformReportsRecordInput = {
   reportReference: string | null;
   reporterUserId: string | null;
   reportedUserId: string | null;
-  targetType: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | string | null;
+  targetType: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | "Guild" | "Guild Post" | "Guild Reply" | string | null;
   targetId: string | null;
   targetUrl: string | null;
   category: "Copyright infringement" | "Plagiarism" | "Stolen artwork" | "Harassment" | "Bullying" | "Threats" | "Hate or discrimination" | "Impersonation" | "Spam" | "Fake reviews" | "Fraud or scams" | "Privacy violation" | "Inappropriate content" | "Incorrect age rating" | "Unsafe content" | "Technical issue" | "Payment issue" | "Other" | string | null;
@@ -1437,6 +1491,239 @@ export type ReaderCollectionStoriesRecordInput = {
   addedAt: string | Date | null;
 };
 
+/** A record in the "Guilds" table, as it is read back. */
+export type GuildsRecordType = {
+  id: string;
+  /** Primary field. "Guild Name" */
+  guildName?: string;
+  guildSlug?: string;
+  guildCategory?: "Fantasy" | "Science Fiction" | "Romance" | "Mystery & Detective" | "Horror" | "Action & Adventure" | "Historical Fiction" | "Cultivation & Martial Arts" | "General" | string;
+  guildDescription?: string;
+  guildRules?: string;
+  guildBanner?: ZiteAttachment[];
+  guildEmblem?: ZiteAttachment[];
+  guildStatus?: "Active" | "Suspended" | "Archived" | string;
+  guildOfficial?: boolean;
+  creatorUserId?: string;
+  /** "Member Count". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  memberCount?: number;
+  /** "Last Activity At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastActivityAt?: string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guilds" table. */
+export type GuildsRecordInput = {
+  guildName: string | null;
+  guildSlug: string | null;
+  guildCategory: "Fantasy" | "Science Fiction" | "Romance" | "Mystery & Detective" | "Horror" | "Action & Adventure" | "Historical Fiction" | "Cultivation & Martial Arts" | "General" | string | null;
+  guildDescription: string | null;
+  guildRules: string | null;
+  guildBanner: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  guildEmblem: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  guildStatus: "Active" | "Suspended" | "Archived" | string | null;
+  guildOfficial: string | boolean | null;
+  creatorUserId: string | null;
+  memberCount: string | number | null;
+  lastActivityAt: string | Date | null;
+};
+
+/** A record in the "Guild Members" table, as it is read back. */
+export type GuildMembersRecordType = {
+  id: string;
+  /** Primary field. "Guild ID" */
+  memberGuildId?: string;
+  memberUserId?: string;
+  memberRole?: "Member" | "Moderator" | "Leader" | string;
+  memberStatus?: "Active" | "Suspended" | "Removed" | string;
+  interestAnswers?: string;
+  memberPreferences?: string;
+  /** "Joined At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  joinedAt?: string;
+  /** "Last Active At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastActiveAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Members" table. */
+export type GuildMembersRecordInput = {
+  memberGuildId: string | null;
+  memberUserId: string | null;
+  memberRole: "Member" | "Moderator" | "Leader" | string | null;
+  memberStatus: "Active" | "Suspended" | "Removed" | string | null;
+  interestAnswers: string | null;
+  memberPreferences: string | null;
+  joinedAt: string | Date | null;
+  lastActiveAt: string | Date | null;
+};
+
+/** A record in the "Guild Moderators" table, as it is read back. */
+export type GuildModeratorsRecordType = {
+  id: string;
+  /** Primary field. "Guild ID" */
+  moderatorGuildId?: string;
+  moderatorUserId?: string;
+  assignedByUserId?: string;
+  moderatorActive?: boolean;
+  /** "Assigned At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  assignedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Moderators" table. */
+export type GuildModeratorsRecordInput = {
+  moderatorGuildId: string | null;
+  moderatorUserId: string | null;
+  assignedByUserId: string | null;
+  moderatorActive: string | boolean | null;
+  assignedAt: string | Date | null;
+};
+
+/** A record in the "Guild Post Reactions" table, as it is read back. */
+export type GuildPostReactionsRecordType = {
+  id: string;
+  /** Primary field. "Target ID" */
+  reactionTargetId?: string;
+  reactionTargetType?: "Post" | "Reply" | string;
+  reactionUserId?: string;
+  reactionType?: "Like" | "Love" | "Insightful" | "Support" | "Funny" | string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Post Reactions" table. */
+export type GuildPostReactionsRecordInput = {
+  reactionTargetId: string | null;
+  reactionTargetType: "Post" | "Reply" | string | null;
+  reactionUserId: string | null;
+  reactionType: "Like" | "Love" | "Insightful" | "Support" | "Funny" | string | null;
+};
+
+/** A record in the "Genre Catalogue" table, as it is read back. */
+export type GenreCatalogueRecordType = {
+  id: string;
+  /** Primary field. "Genre Key" */
+  genreKey?: string;
+  genreName?: string;
+  parentGenreKey?: string;
+  genreAliases?: string;
+  genreDescription?: string;
+  genreStatus?: "Active" | "Inactive" | string;
+  /** "Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  genreOrder?: number;
+  mergedIntoKey?: string;
+  updatedByUserId?: string;
+  /** "Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  updatedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Genre Catalogue" table. */
+export type GenreCatalogueRecordInput = {
+  genreKey: string | null;
+  genreName: string | null;
+  parentGenreKey: string | null;
+  genreAliases: string | null;
+  genreDescription: string | null;
+  genreStatus: "Active" | "Inactive" | string | null;
+  genreOrder: string | number | null;
+  mergedIntoKey: string | null;
+  updatedByUserId: string | null;
+  updatedAt: string | Date | null;
+};
+
+/** A record in the "InkDrops Transactions" table, as it is read back. */
+export type InkDropsTransactionsRecordType = {
+  id: string;
+  /** Primary field. "Reference" */
+  transactionReference?: string;
+  transactionUserId?: string;
+  /** "Amount". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  transactionAmount?: number;
+  transactionType?: "Credit" | "Debit" | string;
+  transactionReason?: string;
+  /** "Balance After". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  transactionBalanceAfter?: number;
+  idempotencyKey?: string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "InkDrops Transactions" table. */
+export type InkDropsTransactionsRecordInput = {
+  transactionReference: string | null;
+  transactionUserId: string | null;
+  transactionAmount: string | number | null;
+  transactionType: "Credit" | "Debit" | string | null;
+  transactionReason: string | null;
+  transactionBalanceAfter: string | number | null;
+  idempotencyKey: string | null;
+};
+
+/** A record in the "Staff Tasks" table, as it is read back. */
+export type StaffTasksRecordType = {
+  id: string;
+  /** Primary field. "Task Title" */
+  taskTitle?: string;
+  taskType?: "Editorial" | "Moderation" | "Administrative" | string;
+  assignedToUserId?: string;
+  assignedByUserId?: string;
+  taskPriority?: "Low" | "Normal" | "High" | "Urgent" | string;
+  /** "Deadline". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  deadline?: string;
+  staffTaskStatus?: "New" | "Assigned" | "In Progress" | "Awaiting Review" | "Escalated" | "Completed" | "Cancelled" | string;
+  /** "Progress Percent". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  progressPercent?: number;
+  taskDetails?: string;
+  internalNotes?: string;
+  relatedCaseId?: string;
+  relatedStoryId?: string;
+  relatedGuildId?: string;
+  /** "Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  updatedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Staff Tasks" table. */
+export type StaffTasksRecordInput = {
+  taskTitle: string | null;
+  taskType: "Editorial" | "Moderation" | "Administrative" | string | null;
+  assignedToUserId: string | null;
+  assignedByUserId: string | null;
+  taskPriority: "Low" | "Normal" | "High" | "Urgent" | string | null;
+  deadline: string | Date | null;
+  staffTaskStatus: "New" | "Assigned" | "In Progress" | "Awaiting Review" | "Escalated" | "Completed" | "Cancelled" | string | null;
+  progressPercent: string | number | null;
+  taskDetails: string | null;
+  internalNotes: string | null;
+  relatedCaseId: string | null;
+  relatedStoryId: string | null;
+  relatedGuildId: string | null;
+  updatedAt: string | Date | null;
+};
+
+/** A record in the "Platform Settings" table, as it is read back. */
+export type PlatformSettingsRecordType = {
+  id: string;
+  /** Primary field. "Setting Key" */
+  settingKey?: string;
+  settingValue?: string;
+  settingCategory?: "General" | "Reading" | "Genre Catalogue" | "Homepage" | "Recommendation Sections" | "Appearance" | "Notifications" | "Security" | string;
+  settingLabel?: string;
+  settingDescription?: string;
+  updatedByUserId?: string;
+  /** "Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  updatedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Platform Settings" table. */
+export type PlatformSettingsRecordInput = {
+  settingKey: string | null;
+  settingValue: string | null;
+  settingCategory: "General" | "Reading" | "Genre Catalogue" | "Homepage" | "Recommendation Sections" | "Appearance" | "Notifications" | "Security" | string | null;
+  settingLabel: string | null;
+  settingDescription: string | null;
+  updatedByUserId: string | null;
+  updatedAt: string | Date | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1494,6 +1781,14 @@ export const zite = {
   chapterReadingSignals: createTableClient<ChapterReadingSignalsRecordType, ChapterReadingSignalsRecordInput>('ChapterReadingSignals'), // "Chapter Reading Signals"
   readerCollections: createTableClient<ReaderCollectionsRecordType, ReaderCollectionsRecordInput>('ReaderCollections'), // "Reader Collections"
   readerCollectionStories: createTableClient<ReaderCollectionStoriesRecordType, ReaderCollectionStoriesRecordInput>('ReaderCollectionStories'), // "Reader Collection Stories"
+  guilds: createTableClient<GuildsRecordType, GuildsRecordInput>('Guilds'), // "Guilds"
+  guildMembers: createTableClient<GuildMembersRecordType, GuildMembersRecordInput>('GuildMembers'), // "Guild Members"
+  guildModerators: createTableClient<GuildModeratorsRecordType, GuildModeratorsRecordInput>('GuildModerators'), // "Guild Moderators"
+  guildPostReactions: createTableClient<GuildPostReactionsRecordType, GuildPostReactionsRecordInput>('GuildPostReactions'), // "Guild Post Reactions"
+  genreCatalogue: createTableClient<GenreCatalogueRecordType, GenreCatalogueRecordInput>('GenreCatalogue'), // "Genre Catalogue"
+  inkDropsTransactions: createTableClient<InkDropsTransactionsRecordType, InkDropsTransactionsRecordInput>('InkDropsTransactions'), // "InkDrops Transactions"
+  staffTasks: createTableClient<StaffTasksRecordType, StaffTasksRecordInput>('StaffTasks'), // "Staff Tasks"
+  platformSettings: createTableClient<PlatformSettingsRecordType, PlatformSettingsRecordInput>('PlatformSettings'), // "Platform Settings"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

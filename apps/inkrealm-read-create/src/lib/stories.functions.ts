@@ -1,4 +1,4 @@
-import { createTableClient, chapterOpenEvents, chapterReadingSignals, readerCollections, readerCollectionStories, platformInvitations, userSafetyControls, authorRightsDeclarations, platformNotifications, chapterPollVotesTable, guildPosts, guildReplies } from './story-tables.server';
+import { createTableClient } from 'zitejs/runtime';
 import { purgeStory, purgeChapterRecords, refreshStoryStats, syncFirstChapterApproval } from './story-lifecycle.server';
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
@@ -6,16 +6,31 @@ import { z } from 'zod';
 import OpenAI from 'openai';
 import { integrations } from 'zitejs/integrations';
 import { Email } from 'zitejs/email';
-import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms } from '@project/components/platform/genre-catalogue';
+import { normaliseGenreList, resolvePrimaryGenre, genreFilterForms, normaliseGenreKey } from '@project/components/platform/genre-catalogue';
 import { effectiveRoles, isPendingStaffRow, composeGrantNotes } from '@project/components/platform/permissions';
-import { findAllRows } from './platform-core.server';
-import { isTrustedZiteAssetUrl } from '@project/components/platform/asset-url';
+import { createWithOptionalFields, optionalField, findAllRows, listAuthUsers, findAuthUser, publicAccountName, requireNotRestricted, requirePlatformRole as requirePlatformRoleGate } from './platform-core.server';
+import { Mutex } from 'async-mutex';
+import { requireAuthorFeature } from '@project/components/platform/author-features.server';
+import { isSafeAssetUrl, UNSAFE_ASSET_URL_MESSAGE } from '@project/components/platform/asset-urls';
+const safeAsset = () => z.string().url().max(2000).refine(isSafeAssetUrl, { error: UNSAFE_ASSET_URL_MESSAGE });
 
+const chapterOpenEvents = createTableClient<any,any>('ChapterOpenEvents');
+const chapterReadingSignals = createTableClient<any,any>('ChapterReadingSignals');
+const readerCollections = createTableClient<any,any>('ReaderCollections');
+const readerCollectionStories = createTableClient<any,any>('ReaderCollectionStories');
+const platformInvitations = createTableClient<any, any>('PlatformInvitations');
+const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
+const authorRightsDeclarations = createTableClient<any, any>('AuthorRightsDeclarations');
+const platformNotifications = createTableClient<any, any>('PlatformNotifications');
+const chapterPollVotesTable=createTableClient<any,any>('ChapterPollVotes');
+const guildPosts=createTableClient<any,any>('GuildHallPosts');
+const guildReplies=createTableClient<any,any>('GuildHallReplies');
 
-const publicAccountName = (name: unknown, fallback: string) => {
- const candidate = String(name ?? '').trim();
- return candidate && !candidate.includes('@') ? candidate : fallback;
-};
+// Recorded chapter opens are capped per chapter per window so scripted beaconing
+// cannot inflate "most read"/"trending" metrics without bound.
+const OPEN_EVENT_WINDOW_MS=60_000;
+const OPEN_EVENT_WINDOW_LIMIT=120;
+
 async function ensurePermanentStoryId(story: any, submittedAt = new Date()): Promise<string> {
  if (story.storyId) return story.storyId;
  const persisted = story.storySequence != null ? story : await zite.stories.findOne({ id: story.id });
@@ -32,16 +47,15 @@ export const listPublishedStories = publicFn({
   method: 'GET',
   description: 'Lists approved published stories for public discovery',
 }).handler(async () => {
-  const { records } = await zite.stories.findAll({
+  const records = await findAllRows<any>(zite.stories, {
     filters: { storyStatus: 'Published' },
     sort: [{ field: 'createdAt', direction: 'desc' }],
-    limit: 1000,
   });
   const seriesIds=[...new Set(records.map(story=>story.seriesId).filter((id):id is string=>Boolean(id)))];
-  const seriesRecords=seriesIds.length?(await zite.authorSeries.findAll({limit:1000})).records.filter(s=>seriesIds.includes(s.id)&&s.seriesStatus==='Published'):[];
+  const seriesRecords=seriesIds.length?(await findAllRows<any>(zite.authorSeries,{})).filter(s=>seriesIds.includes(s.id)&&s.seriesStatus==='Published'):[];
   const seriesNames=new Map(seriesRecords.map(s=>[s.id,s.seriesTitle??'Series']));
-  const {records:publishedChapters}=await zite.chapters.findAll({filters:{publicationStatus:'Published'},sort:[{field:'publishedAt',direction:'desc'}],limit:2000});
-  const {records:scheduledChapters}=await zite.chapters.findAll({filters:{publicationStatus:'Scheduled'},sort:[{field:'scheduledPublishAt',direction:'asc'}],limit:1000});
+  const publishedChapters=await findAllRows<any>(zite.chapters,{filters:{publicationStatus:'Published'},sort:[{field:'publishedAt',direction:'desc'}]});
+  const scheduledChapters=await findAllRows<any>(zite.chapters,{filters:{publicationStatus:'Scheduled'},sort:[{field:'scheduledPublishAt',direction:'asc'}]});
   const recentOpenResult=await zite.sql({query:`SELECT "storyId", COUNT(*) FILTER (WHERE "openedAt">=now()-interval '7 days')::int AS "opens7d", COUNT(*) FILTER (WHERE "openedAt">=now()-interval '24 hours')::int AS "opens24h" FROM "ChapterOpenEvents" WHERE "openedAt">=now()-interval '7 days' GROUP BY "storyId"`});
   const recentOpensByStory=new Map<string,{opens7d:number;opens24h:number}>((recentOpenResult.rows??[]).map((row:any)=>[String(row.storyId),{opens7d:Number(row.opens7d??0),opens24h:Number(row.opens24h??0)}]));
   const authorStoryCounts=new Map<string,number>();
@@ -101,7 +115,7 @@ export const searchPublishedStories = publicFn({
       OR LOWER(COALESCE(s."synopsis",'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."genres"::text,'')) LIKE '%' || LOWER($1) || '%'
       OR LOWER(COALESCE(s."tags"::text,'')) LIKE '%' || LOWER($1) || '%')
-    AND ($2 = '' OR s."genres" ? $2 OR s."genres" ?| $6::text[])
+    AND ($2 = '' OR s."genres" ? $2 OR s."genres" ?| string_to_array($6, chr(31)))
     AND ($3 = '' OR s."tags" ? $3)
     AND ($4 = '' OR s."publicationType" = $4)
     AND ($5 <> 'rated' OR COALESCE(s."homepageSections",'[]'::jsonb) ? 'Top Rated' OR COALESCE(s."rating",0) >= 4.5)
@@ -133,7 +147,12 @@ export const searchPublishedStories = publicFn({
         : effectiveSort === 'upcoming'
           ? `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Upcoming Releases' THEN 1 ELSE 0 END DESC, (SELECT c."scheduledPublishAt" FROM "Chapters" c WHERE c."storyId"=s.id::text AND c."publicationStatus"='Scheduled' AND c."scheduledPublishAt">now() ORDER BY c."scheduledPublishAt" ASC LIMIT 1) ASC NULLS LAST, s.id ASC`
           : `CASE WHEN COALESCE(s."homepageSections",'[]'::jsonb) ? 'Discover Stories' THEN 1 ELSE 0 END DESC, COALESCE(s."totalChapterOpens",0) DESC, s.created_at DESC, s.id ASC`;
-  const genreForms = data.genre ? genreFilterForms(data.genre) : [];
+  // Genre matching accepts the selected genre plus its catalogue key, name,
+  // aliases and child-genre forms. They ride as ONE bound parameter ($6): a
+  // US-separated string split inside SQL, so the count and page queries below
+  // both reference the same $1..$6 list and the extra values bound for
+  // LIMIT/OFFSET stay in $7/$8 (this was previously mis-bound).
+  const genreForms = data.genre ? [...new Set([normaliseGenreKey(data.genre), ...genreFilterForms(data.genre)])].filter(Boolean).join('\u001f') : '';
   const params = [data.query, data.genre, data.tag, data.status, data.view, genreForms];
   const [countResult, pageResult] = await Promise.all([
     zite.sql({ query: 'SELECT COUNT(*) AS total FROM "Stories" s WHERE ' + where, params }),
@@ -206,7 +225,7 @@ export const searchPublishedStories = publicFn({
 
 export const listPublishedSeries = publicFn({method:'GET',description:'Lists published series and only their published novels for reader discovery'}).handler(async()=>{
  const {records:series}=await zite.authorSeries.findAll({filters:{seriesStatus:'Published'},sort:[{field:'createdAt',direction:'desc'}],limit:200});
- const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
+ const stories=await findAllRows<any>(zite.stories,{filters:{storyStatus:'Published'}});
  return series.map(s=>({id:s.id,title:s.seriesTitle??'Untitled Series',synopsis:s.seriesSynopsis??'',books:stories.filter(n=>n.seriesId===s.id).sort((a,b)=>(a.seriesOrder??999999)-(b.seriesOrder??999999)).map(n=>({id:n.id,title:n.storyTitle??'Untitled story',author:n.author??'INKREALM Author',synopsis:n.synopsis??'',genres:n.genres??[],tags:n.tags??[],rating:n.rating??0,chapterCount:n.chapterCount??0,opens:n.totalChapterOpens??0,cover:n.coverImage?.[0]?.url??null,status:n.publicationType??'Ongoing',seriesName:s.seriesTitle??'Series',seriesOrder:n.seriesOrder??0,audienceRating:n.audienceRating??'General Audience',contentWarnings:n.contentWarnings??[],language:n.language??'English',aiAssisted:Boolean(n.aiAssisted),aiDisclosure:n.aiDisclosure??''}))})).filter(s=>s.books.length>0);
 });
 
@@ -221,9 +240,8 @@ export const listPublishedChapters = publicFn({
     filters: { storyId: data.storyId, publicationStatus: 'Published' },
     sort: [{ field: 'chapterNumber', direction: 'asc' }],
   });
-  const volumes=await findAllRows<any>(createTableClient<any,any>('StoryVolumes'),{filters:{storyId:data.storyId,volumeStatus:'Active'}});
-  const volumeMap=new Map<string,{title:string;number:number}>();for(const v of volumes)volumeMap.set(v.id,{title:v.volumeTitle??'Volume',number:v.volumeNumber??0});
-  return records.map((chapter: any) => ({
+  const volumes=await createTableClient<any,any>('StoryVolumes').findAll({filters:{storyId:data.storyId,volumeStatus:'Active'},limit:200});const volumeMap=new Map<string,{title:string;number:number}>();for(const v of volumes.records)volumeMap.set(v.id,{title:v.volumeTitle??'Volume',number:v.volumeNumber??0});
+  return records.map((chapter) => ({
     id: chapter.id,
     title: chapter.chapterTitle ?? 'Chapter',
     number: chapter.chapterNumber ?? 0,
@@ -290,8 +308,7 @@ export const getPublicAuthorProfile = publicFn({
   description: 'Loads a public author profile and that author’s published stories',
 }).validator(z.object({ authorId: z.string() }))
 .handler(async ({ data }) => {
-  const users = await zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], filters: { id: data.authorId }, limit: 1 });
-  const authorUser = users.records[0];
+  const authorUser = await findAuthUser(data.authorId);
   if (!authorUser) throw new ZiteError('NOT_FOUND', 'This author profile is not available.');
   const profile = authorUser.email
     ? (await zite.readerProfiles.findAll({ filters: { accountEmail: authorUser.email }, limit: 1 })).records[0]
@@ -306,9 +323,9 @@ export const getPublicAuthorProfile = publicFn({
   return {
     id: authorUser.id,
     name,
-    memberId: (profile as any)?.memberId ?? null,
+    memberId: profile?.memberId ?? null,
     image: profile?.profilePicture?.[0]?.url ?? authorUser.image ?? null,
-    cover: (profile as any)?.coverImage?.[0]?.url ?? '',
+    cover: profile?.coverImage?.[0]?.url ?? '',
     joinDate: profile?.createdAt ?? (authorUser as any).createdAt ?? null,
     bio: profile?.bio ?? '',
     stories: stories.records.map(story => ({
@@ -356,7 +373,7 @@ export const createStorySubmission = signedInFn({
   genres: z.array(z.string().trim().min(1).max(60)).min(1).max(8),
   primaryGenre: z.string().trim().max(60).optional(),
   tags: z.array(z.string()).max(40),
-  coverUrl: z.string().url({ error: 'Upload a cover image before submitting your story.' }).refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for cover images.' }),
+  coverUrl: z.string().url({ error: 'Upload a cover image before submitting your story.' }).max(2000).refine(isSafeAssetUrl, { error: UNSAFE_ASSET_URL_MESSAGE }),
   firstChapterTitle: z.string().trim().min(1).max(180),
   firstChapterBody: z.string().trim().min(50, { error: 'Your first chapter needs at least 50 characters.' }).max(100000),
   rightsConfirmed: z.literal(true),
@@ -370,13 +387,13 @@ export const createStorySubmission = signedInFn({
  await requireAccountNotRestricted(context.user.id);
   const submittedAt = new Date();
   if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide a short AI-assistance disclosure before submitting this story');
-  const created = await (zite.stories as any).create({ record: {
+  const created = await zite.stories.create({ record: {
     storyTitle: data.title,
-    primaryGenre: data.primaryGenre || data.genres[0] || '',
     author: publicAccountName(context.user.name, 'INKREALM Author'),
     synopsis: data.synopsis,
     coverImage: data.coverUrl ? [{ url: data.coverUrl, filename: 'story-cover' }] : null,
     genres: normaliseGenreList(data.genres).length ? normaliseGenreList(data.genres) : data.genres,
+    primaryGenre: resolvePrimaryGenre(data.genres, data.primaryGenre) || null,
     tags: data.tags,
     audienceRating: data.audienceRating,
     contentWarnings: data.contentWarnings,
@@ -416,14 +433,14 @@ export const listMyStories = signedInFn({
 }).handler(async ({ context }) => {
  await requireAccountNotRestricted(context.user.id);
   await requireAuthorFeature('writer_studio');
-  const records = await findAllRows<any>(zite.stories,{
+  const records = await findAllRows<any>(zite.stories, {
     filters: { ownerUserId: context.user.id },
     sort: [{ field: 'createdAt', direction: 'desc' }],
   });
   const seriesIds=[...new Set(records.map(s=>s.seriesId).filter((id):id is string=>Boolean(id)))];
-  const seriesRows=seriesIds.length?(await findAllRows<any>(zite.authorSeries,{filters:{ownerUserId:context.user.id}})).filter(s=>seriesIds.includes(s.id)):[];
+  const seriesRows=seriesIds.length?(await zite.authorSeries.findAll({filters:{ownerUserId:context.user.id},limit:1000})).records.filter(s=>seriesIds.includes(s.id)):[];
   const seriesNames=new Map(seriesRows.map(s=>[s.id,s.seriesTitle??'Series']));
-  const manuscripts=await findAllRows<any>(zite.novelManuscriptSubmissions,{filters:{ownerUserId:context.user.id}});
+  const manuscripts=(await zite.novelManuscriptSubmissions.findAll({filters:{ownerUserId:context.user.id},limit:500})).records;
   const uploadedStories=new Set(manuscripts.filter(m=>m.manuscriptFile?.length&&['Draft','Uploaded','Submitted','Under Review'].includes(m.submissionStatus??'')).map(m=>m.storyId).filter(Boolean));
   return records.filter(s => s.storyStatus !== 'Archived').map(s => ({ id:s.id, title:s.storyTitle ?? 'Untitled', status:s.storyStatus ?? 'Draft', chapters:s.chapterCount ?? 0, synopsis:s.synopsis??'', genres:s.genres??[], publicationType:s.publicationType??'Ongoing', seriesId:s.seriesId??'', seriesOrder:s.seriesOrder??0, seriesName:seriesNames.get(s.seriesId??'')??'', manuscriptUploaded:uploadedStories.has(s.id), audienceRating:s.audienceRating??'General Audience', contentWarnings:s.contentWarnings??[], language:s.language??'English', aiAssisted:Boolean(s.aiAssisted), aiDisclosure:s.aiDisclosure??'' }));
 });
@@ -618,9 +635,15 @@ export const listMyLibrary = signedInFn({
   const items=await findAllRows<any>(zite.libraryAndFollows,{filters:{readerId:context.user.id,targetType:'Story'}});
   const savedIds=[...new Set(items.map(i=>i.targetId).filter((id):id is string=>Boolean(id)))];
   if(!savedIds.length)return [];
-  const stories=await findAllRows<any>(zite.stories,{filters:{storyStatus:'Published'}});
+  // Load exactly the saved stories by id (batched lookups) instead of scanning
+  // and silently truncating the whole published catalogue.
   const saved=new Set(savedIds);
-  return stories.filter(s=>saved.has(s.id)).map(s=>({
+  const stories:any[]=[];
+  for(let i=0;i<savedIds.length;i+=25){
+    const batch=await Promise.all(savedIds.slice(i,i+25).map(id=>zite.stories.findOne({id})));
+    for(const s of batch)if(s&&s.storyStatus==='Published'&&saved.has(s.id))stories.push(s);
+  }
+  return stories.map(s=>({
     id:s.id,title:s.storyTitle??'Untitled',author:s.author??'INKREALM Author',
     synopsis:s.synopsis??'',genres:s.genres??[],tags:s.tags??[],rating:s.rating??0,
     chapterCount:s.chapterCount??0,opens:s.totalChapterOpens??0,cover:s.coverImage?.[0]?.url??null,
@@ -631,7 +654,14 @@ export const listMyLibrary = signedInFn({
 export const saveReaderProgress = signedInFn({
   method:'POST',
   description:'Saves the signed-in reader position in a published chapter',
-}).validator(z.object({chapterId:z.string(),position:z.number().int().min(0).max(100000000).default(0),progressPercent:z.number().int().min(0).max(100).default(0),durationSeconds:z.number().int().min(0).max(86400).default(0)}))
+}).validator(z.object({
+  // Contract shared by every INKREALM client:
+  // - position: the reader's last scroll offset in page pixels — the same unit
+  //   Continue Reading restores with window.scrollTo.
+  // - progressPercent: chapter progress 0..100 at the time of saving.
+  // - durationSeconds: TOTAL seconds the reader has spent in this chapter so
+  //   far (cumulative per session — the server keeps the maximum), not a delta.
+  chapterId:z.string(),position:z.number().int().min(0).max(100000000).default(0),progressPercent:z.number().int().min(0).max(100).default(0),durationSeconds:z.number().int().min(0).max(86400).default(0)}))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
   const chapter=await zite.chapters.findOne({id:data.chapterId});
@@ -720,7 +750,7 @@ export const saveMyAuthorProfile = signedInFn({
 }).validator(z.object({
   displayName: z.string().trim().min(1).max(120),
   bio: z.string().max(2000).default(''),
-  image: z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile images.' }).optional(),
+  image: safeAsset().optional(),
 })).handler(async ({ data, context }) => {
   await requireAccountNotRestricted(context.user.id);
   const email = String((context.user as any).email ?? '').trim();
@@ -746,7 +776,7 @@ export const saveMyProfile = signedInFn({
 }).validator(z.object({
   firstName:z.string().trim().max(80).optional(),
   lastName:z.string().trim().max(80).optional(),
-  image:z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for profile images.' }).optional(),
+  image:safeAsset().optional(),
 }))
 .handler(async ({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
@@ -774,22 +804,23 @@ async function notifyStoryFollowers(story:any,title:string,message:string,kind:'
   return sent;
 }
 
-async function requirePlatformRole(userId:string,allowed:string[]) {
- const {records}=await zite.platformRoles.findAll({filters:{userId,active:true},limit:50});
- // Delegated staff roles resolve through the shared engine (designations,
- // family equivalence and staff suspension) so role gates stay consistent.
- const roles=effectiveRoles(records as any[]);
- const familyAllowed:Record<string,string[]>={Admin:['Admin','Secondary Admin'],Editor:['Editor','Chief Editor'],Moderator:['Moderator','Supermoderator']};
- const ok=roles.some(role=>allowed.includes(role)||(familyAllowed[role]??[]).some(m=>allowed.includes(m))||Object.entries(familyAllowed).some(([base,fam])=>fam.includes(role)&&allowed.includes(base)));
- if(!ok)throw new ZiteError('FORBIDDEN','You do not have permission to perform this moderation action');
- return roles.includes('Owner')?'Owner':roles.includes('Co-owner')?'Co-owner':(roles.includes('Secondary Admin')||roles.includes('Admin'))?'Admin':(roles.includes('Supermoderator')||roles.includes('Moderator'))?'Moderator':'Editor';
+// The role gate and account-restriction gate delegate to the shared server
+// helpers (single source of truth for role families, staff suspension and
+// enforcement checks). The role label returned to this file's callers stays
+// collapsed to the base roles they compare against.
+async function requirePlatformRole(userId:string,allowed:string[]):Promise<string> {
+ const role = await requirePlatformRoleGate(userId, allowed);
+ return role==='Secondary Admin'?'Admin':role==='Chief Editor'?'Editor':role==='Supermoderator'?'Moderator':role;
 }
 
 async function requireAccountNotRestricted(userId:string){
- const roles=await zite.platformRoles.findAll({filters:{userId,active:true},limit:30});if(roles.records.some(r=>!isPendingStaffRow(r)&&(r.role==='Owner'||r.role==='Co-owner')))return;
- const {records}=await zite.accountEnforcement.findAll({filters:{targetUserId:userId,status:'Active'},limit:100});const now=Date.now();const current=records.find(r=>['Suspension','Temporary Ban','Permanent Ban'].includes(r.enforcementType??'')&&(r.enforcementType==='Permanent Ban'||!r.expiresAt||new Date(r.expiresAt).getTime()>now));
- if(current)throw new ZiteError('FORBIDDEN','Your INKREALM account is under an active '+(current.enforcementType??'restriction')+'. Use the account restriction notice to submit an appeal.');
+ await requireNotRestricted(userId);
 }
+
+// Serialises the protected leadership claims so the check-then-create window
+// cannot produce duplicate Owner/Co-owner rows within this process; the
+// post-create first-writer-wins checks close the cross-process race.
+const leadershipClaimMutex = new Mutex();
 
 export const claimPlatformOwner = signedInFn({
  method:'POST',
@@ -798,12 +829,13 @@ export const claimPlatformOwner = signedInFn({
  await requireAccountNotRestricted(context.user.id);
  const configured=[process.env.ZITE_INKREALM_OWNER_EMAILS,process.env.ZITE_INKREALM_OWNER_EMAIL].filter(Boolean).join(',');
  const allowedEmails=[...new Set(configured.split(/[;,\n\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
- if(allowedEmails.length!==1)throw new ZiteError('CONFLICT','Configure exactly one owner email in ZITE_INKREALM_OWNER_EMAILS before claiming Platform Owner authority.');
  const accountEmail=String(context.user.email??'').trim().toLowerCase();
  if(!accountEmail||!allowedEmails.includes(accountEmail))
    throw new ZiteError('FORBIDDEN','This account email is not in the configured INKREALM owner allowlist. Configure ZITE_INKREALM_OWNER_EMAILS in workspace Secrets.');
  const existingCoOwner=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true},limit:10});
  if(existingCoOwner.records.length)throw new ZiteError('CONFLICT','A Co-owner cannot also claim the Platform Owner role. Use the protected ownership-transfer process instead.');
+ const releaseClaim=await leadershipClaimMutex.acquire();
+ try{
  const ownerRegistry=await zite.platformRoles.findAll({filters:{role:'Owner',scope:'Platform',active:true},limit:1000});
  if(ownerRegistry.records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','An active Platform Owner is already registered. A second Owner cannot be claimed.');
  const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Owner',scope:'Platform',active:true},limit:10});
@@ -811,6 +843,18 @@ export const claimPlatformOwner = signedInFn({
    userId:context.user.id,role:'Owner',scope:'Platform',active:true,grantedByUserId:context.user.id,
    grantNotes:'Owner access bootstrapped from the server-side configured owner email allowlist.',
  }});
+ // First-writer-wins double check: two allowlisted accounts claiming at the same
+ // instant can both pass the registry check above. Re-list the Owner rows and
+ // keep only the deterministic earliest claim (createdAt, then id) — both
+ // racing processes compute the same winner, so exactly one Owner survives.
+ const ownerRowsNow=(await zite.platformRoles.findAll({filters:{role:'Owner',scope:'Platform',active:true},limit:1000})).records;
+ if(ownerRowsNow.length>1){
+  const sorted=[...ownerRowsNow].sort((a:any,b:any)=>String(a.createdAt??'').localeCompare(String(b.createdAt??''))||String(a.id).localeCompare(String(b.id)));
+  const winner=sorted[0];
+  for(const row of sorted.slice(1))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Duplicate Owner claim rolled back: protected platform leadership must be unique. The earliest claim remains authoritative.'}});
+  if(String(winner.userId)!==context.user.id)throw new ZiteError('CONFLICT','An active Platform Owner is already registered. A second Owner cannot be claimed.');
+ }
+ }finally{releaseClaim();}
  const ownerAccountRoles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:30});
  for(const row of ownerAccountRoles.records.filter(r=>r.role!=='Owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Lower-level platform role retired when this account claimed Platform Owner authority.'}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Ownership',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Owner role claim matched a configured owner email allowlist entry.',decisionNotes:'Owner bootstrap verified against configured server-side email allowlist.',reviewedBy:context.user.id}});
@@ -822,17 +866,31 @@ export const claimPlatformCoOwner = signedInFn({
  description:'Claims the distinct protected Co-owner role only for the email configured in the co-owner secret',
 }).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
+ // ZITE_INKREALM_COONWER_EMAIL is a deprecated misspelled alias kept only for
+ // backward compatibility with existing deployments; configure the correctly
+ // spelled ZITE_INKREALM_COOWNER_EMAIL instead.
  const configured=[process.env.ZITE_INKREALM_COOWNER_EMAIL,process.env.ZITE_INKREALM_COONWER_EMAIL].filter(Boolean).join(',');
  const allowedEmails=[...new Set(configured.split(/[;,\n\r]+/).map(value=>value.trim().toLowerCase()).filter(Boolean))];
- if(allowedEmails.length!==1)throw new ZiteError('CONFLICT','Configure exactly one Co-owner email in the Co-owner workspace secret before claiming Co-owner authority.');
  const accountEmail=String(context.user.email??'').trim().toLowerCase();
  if(!allowedEmails.length)throw new ZiteError('CONFLICT','Configure ZITE_INKREALM_COOWNER_EMAIL in INKREALM Read & Create workspace Secrets before claiming Co-owner access.');
  if(!accountEmail||!allowedEmails.includes(accountEmail))throw new ZiteError('FORBIDDEN','This account email is not the configured INKREALM Co-owner email.');
  if((await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Owner',active:true},limit:10})).records.length)throw new ZiteError('CONFLICT','The Platform Owner account cannot also claim the Co-owner role.');
+ const releaseClaim=await leadershipClaimMutex.acquire();
+ try{
  const coOwnerRegistry=await zite.platformRoles.findAll({filters:{role:'Co-owner',scope:'Platform',active:true},limit:1000});
  if(coOwnerRegistry.records.some(r=>r.userId!==context.user.id))throw new ZiteError('CONFLICT','A Co-owner is already registered. Only one protected Co-owner account is allowed.');
  const existing=await zite.platformRoles.findAll({filters:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true},limit:10});
  if(!existing.records.length)await zite.platformRoles.create({record:{userId:context.user.id,role:'Co-owner',scope:'Platform',active:true,grantedByUserId:context.user.id,grantNotes:'Co-owner access verified against the server-side configured co-owner email secret.'}});
+ // First-writer-wins double check (see claimPlatformOwner): keep only the
+ // deterministic earliest Co-owner claim when two configured accounts race.
+ const coOwnerRowsNow=(await zite.platformRoles.findAll({filters:{role:'Co-owner',scope:'Platform',active:true},limit:1000})).records;
+ if(coOwnerRowsNow.length>1){
+  const sorted=[...coOwnerRowsNow].sort((a:any,b:any)=>String(a.createdAt??'').localeCompare(String(b.createdAt??''))||String(a.id).localeCompare(String(b.id)));
+  const winner=sorted[0];
+  for(const row of sorted.slice(1))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Duplicate Co-owner claim rolled back: protected Co-owner access must be unique. The earliest claim remains authoritative.'}});
+  if(String(winner.userId)!==context.user.id)throw new ZiteError('CONFLICT','A Co-owner is already registered. Only one protected Co-owner account is allowed.');
+ }
+ }finally{releaseClaim();}
  const coOwnerAccountRoles=await zite.platformRoles.findAll({filters:{userId:context.user.id,active:true},limit:30});
  for(const row of coOwnerAccountRoles.records.filter(r=>r.role!=='Co-owner'))await zite.platformRoles.update({id:row.id,record:{active:false,grantNotes:'Lower-level platform role retired when this account claimed protected Co-owner authority.'}});
  await zite.moderationAndAudit.create({record:{targetType:'Platform Role',targetId:context.user.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Co-owner role claim matched the configured co-owner email secret.',decisionNotes:'Distinct Co-owner role activated. Ownership transfer and Owner removal remain prohibited.',reviewedBy:context.user.id}});
@@ -1329,7 +1387,7 @@ export const grantPlatformRole = signedInFn({
 
 export const listOwnerStaffDirectory = signedInFn({method:'GET',description:'Lists registered platform accounts and staff roles ordered by protected hierarchy'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
- await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']); const [users,roles,profiles,storyRecords]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000}),zite.stories.findAll({limit:2000})]);
+ await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']); const [users,roles,profiles,storyRecords]=await Promise.all([listAuthUsers().then(records=>({records})),findAllRows<any>(zite.platformRoles,{filters:{active:true}}).then(records=>({records})),findAllRows<any>(zite.readerProfiles,{}).then(records=>({records})),findAllRows<any>(zite.stories,{}).then(records=>({records}))]);
  const authorIds=new Set(storyRecords.records.map(st=>st.ownerUserId??'').filter(Boolean));
  const roleByUser=new Map<string,string[]>();for(const row of roles.records){const arr=roleByUser.get(row.userId??'')??[];arr.push(row.role??'Reader');roleByUser.set(row.userId??'',arr);}
  const profileByEmail=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
@@ -1540,11 +1598,14 @@ export const createPlatformInvite = signedInFn({
   if(existing)throw new ZiteError('CONFLICT','You already have an active invitation for this email.');
   const token=crypto.randomUUID()+'.'+crypto.randomUUID();
   const expiresAt=new Date(now+7*24*60*60*1000).toISOString();
-  const created=await platformInvitations.create({record:{
+  // The exact designation is persisted as a real column (inviteDesignation) and
+  // still recorded in the audit trail. createWithOptionalFields degrades safely
+  // on databases where the column has not been provisioned yet.
+  const created=await createWithOptionalFields(platformInvitations,{
     inviteEmail:email,inviteTokenHash:await hashInviteToken(token),inviteRole:storedRole as any,
-    inviteStatus:'Pending',invitedByUserId:context.user.id,expiresAt,acceptedUserId:null,inviteSentAt:null,inviteDesignation:designation||null,
-  } as any});
-  const inviteUrl=String(process.env.ZITE_APP_URL??'').replace(/\/+$/,'')+'/#invite='+encodeURIComponent(token);
+    inviteStatus:'Pending',invitedByUserId:context.user.id,expiresAt,acceptedUserId:null,inviteSentAt:null,
+  },designation?{inviteDesignation:designation}:undefined);
+  const inviteUrl=process.env.ZITE_APP_URL+'/#invite='+encodeURIComponent(token);
   let emailSent=false;let warnings:string[]=[];
   try{
     const result=await Email.send({to:created.inviteEmail,subject:'INKREALM invitation: '+data.purpose,lang:'en',html:
@@ -1555,7 +1616,7 @@ export const createPlatformInvite = signedInFn({
     emailSent=result.success;warnings=result.warnings??[];
   }catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
   if(emailSent)await platformInvitations.update({id:created.id,record:{inviteSentAt:new Date().toISOString()}});
-  const matched=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});const invitedAccount=matched.records.find(u=>(u.email??'').toLowerCase()===email);if(invitedAccount){await platformNotifications.create({record:{notificationTitle:'You have an INKREALM invitation',notificationMessage:(context.user.name||'An INKREALM member')+' invited you to '+data.purpose.toLowerCase()+' as '+data.role+'. Check your email or open the invitation page to accept.',recipientUserId:invitedAccount.id,notificationType:'Invite',targetUrl:String(process.env.ZITE_APP_URL??'').replace(/\/+$/,'')+'/#invite='+encodeURIComponent(token),read:false}});}
+  const matched=await listAuthUsers();const invitedAccount=matched.find(u=>(u.email??'').toLowerCase()===email);if(invitedAccount){await platformNotifications.create({record:{notificationTitle:'You have an INKREALM invitation',notificationMessage:(context.user.name||'An INKREALM member')+' invited you to '+data.purpose.toLowerCase()+' as '+data.role+'. Check your email or open the invitation page to accept.',recipientUserId:invitedAccount.id,notificationType:'Invite',targetUrl:process.env.ZITE_APP_URL+'/#invite='+encodeURIComponent(token),read:false}});}
   await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:created.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation created for '+email,decisionNotes:'Purpose '+data.purpose+'; role '+storedRole+'; email sent '+emailSent+(designation?'; Designation: '+designation:''),reviewedBy:context.user.id}});
   return {created:true,emailSent,warnings,inviteUrl,expiresAt,role:data.role};
 });
@@ -1604,12 +1665,12 @@ export const resendPlatformInvite = signedInFn({
  const token=crypto.randomUUID()+'.'+crypto.randomUUID();
  const expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
  await platformInvitations.update({id:invite.id,record:{inviteTokenHash:await hashInviteToken(token),inviteStatus:'Pending',expiresAt,inviteSentAt:null}});
- const inviteUrl=String(process.env.ZITE_APP_URL??'').replace(/\/+$/,'')+'/#invite='+encodeURIComponent(token);
+ const inviteUrl=process.env.ZITE_APP_URL+'/#invite='+encodeURIComponent(token);
  let emailSent=false;let warnings:string[]=[];
  try{const result=await Email.send({to:invite.inviteEmail,subject:'Your INKREALM invitation has been resent',lang:'en',html:'<h1>Your INKREALM invitation</h1><p>Your invitation has a new secure link and expires in seven days.</p><a class="button" href="'+escapeInviteHtml(inviteUrl)+'">Accept your INKREALM invitation</a>'});emailSent=result.success;warnings=result.warnings??[];}catch(error){warnings=[error instanceof Error?error.message:'Email could not be sent'];}
  if(emailSent)await platformInvitations.update({id:invite.id,record:{inviteSentAt:new Date().toISOString()}});
- const designation=String((invite as any).inviteDesignation??'').trim();
- await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation resent to '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Role '+invitedRole+'; email sent '+emailSent+'; expiry '+expiresAt+(designation?'; Designation: '+designation:''),reviewedBy:context.user.id}});
+ const priorDesignation=String(optionalField<string>(invite,'inviteDesignation')??'').trim()||/Designation: ([^;]+)/.exec((await zite.moderationAndAudit.findAll({filters:{targetType:'Platform Invitation',targetId:invite.id},limit:5}).catch(()=>({records:[] as any[]}))).records.map((row:any)=>String(row.decisionNotes??'')).join(' '))?.[1]?.trim();
+ await zite.moderationAndAudit.create({record:{targetType:'Platform Invitation',targetId:invite.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Invitation resent to '+String(invite.inviteEmail??'unknown recipient')+'.',decisionNotes:'Role '+invitedRole+'; email sent '+emailSent+'; expiry '+expiresAt+(priorDesignation?'; Designation: '+priorDesignation:''),reviewedBy:context.user.id}});
  return {resent:true,emailSent,warnings,inviteUrl,expiresAt};
 });
 
@@ -1633,8 +1694,10 @@ export const acceptPlatformInvite = signedInFn({
   if(!roles.some(r=>r.role===invite.inviteRole)){
     const baseInvitedRole=['Admin','Moderator','Editor','Author','Reader'].includes(invite.inviteRole??'')?invite.inviteRole:'Reader';
     if(baseInvitedRole==='Admin')await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner']); else if(['Moderator','Editor'].includes(baseInvitedRole??''))await requirePlatformRole(invite.invitedByUserId??'', ['Owner','Co-owner','Admin']);
-    // Delegated staff roles are invited under their base option; recover the exact designation from the invitation audit trail.
-    const designated=String((invite as any).inviteDesignation??'').trim();
+    // Delegated staff roles are invited under their base option; the exact
+    // designation comes only from the structured invitation column (free-form
+    // audit text is never parsed for authorization data).
+    const designated=String(optionalField<string>(invite,'inviteDesignation')??'').trim();
     const exactRole=designated&&['Secondary Admin','Chief Editor','Supermoderator'].includes(designated)?designated:baseInvitedRole;
     const {composeGrantNotes}=await import('@project/components/platform/permissions');
     await zite.platformRoles.create({record:{userId:context.user.id,role:baseInvitedRole,scope:'Platform',active:true,grantedByUserId:invite.invitedByUserId,grantNotes:composeGrantNotes('Accepted verified single-use platform invitation.',{designation:exactRole==='Admin'?'Secondary Admin':exactRole,status:'Active'})}});
@@ -1671,9 +1734,15 @@ export const markAllNotificationsRead = signedInFn({
   description:'Marks all notifications belonging to the signed-in account as read',
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
-  const {records}=await platformNotifications.findAll({filters:{recipientUserId:context.user.id,read:false},limit:1000});
-  for(const item of records)await platformNotifications.update({id:item.id,record:{read:true}});
-  return {updated:records.length};
+  // Page through every unread notification instead of truncating at the first
+  // 1000 matches (the bounded loop guards against a misbehaving driver).
+  let updated=0;
+  for(let page=0;page<20;page++){
+    const {records}=await platformNotifications.findAll({filters:{recipientUserId:context.user.id,read:false},limit:500});
+    if(!records.length)break;
+    for(const item of records){await platformNotifications.update({id:item.id,record:{read:true}});updated++;}
+  }
+  return {updated};
 });
 
 
@@ -1738,12 +1807,19 @@ export const listMyReadingHistory = signedInFn({
 }).handler(async ({context})=>{
  await requireAccountNotRestricted(context.user.id);
   const {records:progress}=await zite.readingProgress.findAll({filters:{readerId:context.user.id},sort:[{field:'updatedAt',direction:'desc'}],limit:100});
+  // Batch the chapter/story lookups so a full history page is not ~200
+  // sequential round-trips.
   const result:any[]=[];
-  for(const p of progress){
-    const chapter=await zite.chapters.findOne({id:p.chapterId??''});
-    const story=await zite.stories.findOne({id:p.storyId??''});
-    if(chapter&&story&&chapter.publicationStatus==='Published'&&story.storyStatus==='Published')
-      result.push({storyId:story.id,storyTitle:story.storyTitle??'Untitled',chapterId:chapter.id,chapterTitle:chapter.chapterTitle??'Chapter',chapterNumber:chapter.chapterNumber??0,position:p.lastReadingPosition??0,updatedAt:p.updatedAt??''});
+  for(let i=0;i<progress.length;i+=25){
+    const chunk=progress.slice(i,i+25);
+    const pairs=await Promise.all(chunk.map(async p=>({
+      p,
+      chapter:await zite.chapters.findOne({id:p.chapterId??''}),
+      story:await zite.stories.findOne({id:p.storyId??''}),
+    })));
+    for(const {p,chapter,story} of pairs)
+      if(chapter&&story&&chapter.publicationStatus==='Published'&&story.storyStatus==='Published')
+        result.push({storyId:story.id,storyTitle:story.storyTitle??'Untitled',chapterId:chapter.id,chapterTitle:chapter.chapterTitle??'Chapter',chapterNumber:chapter.chapterNumber??0,position:p.lastReadingPosition??0,updatedAt:p.updatedAt??''});
   }
   return result;
 });
@@ -1845,20 +1921,53 @@ export const listMyEditorialFeedback = signedInFn({
   });
 });
 
-/**
- * Chapter-open counters are paused until the platform has a durable,
- * abuse-resistant deduplication/rate-limit primitive and atomic aggregation.
- * Public callers cannot create analytics events or increment popularity fields.
- */
 export const recordPublishedChapterOpen = publicFn({
-  method: 'POST',
-  description: 'Safely records chapter opens only when durable abuse controls are available',
-}).validator(z.object({
-  chapterId: z.string().min(1),
-  referrerSource: z.string().trim().max(120).default(''),
-  referrerMedium: z.string().trim().max(120).default(''),
-  referrerCampaign: z.string().trim().max(160).default(''),
-})).handler(async () => ({ recorded: false, reason: 'analytics_rate_limit_required' }));
+  method:'POST',
+  description:'Records a chapter open for public reading analytics (idempotent per open key)',
+}).validator(z.object({chapterId:z.string(),openKey:z.string().trim().max(64).default(''),referrerSource:z.string().trim().max(120).default(''),referrerMedium:z.string().trim().max(120).default(''),referrerCampaign:z.string().trim().max(160).default('')}))
+.handler(async ({data})=>{
+  const chapter=await zite.chapters.findOne({id:data.chapterId});
+  if(!chapter||chapter.publicationStatus!=='Published')return {recorded:false};
+  const story=await zite.stories.findOne({id:chapter.storyId??''});
+  if(!story||story.storyStatus!=='Published')return {recorded:false};
+  // Idempotent recording: clients send one random openKey per chapter view, so a
+  // retried, double-fired or refreshed beacon never inserts twice or double-counts.
+  const safeKey=data.openKey.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
+  const eventReference=safeKey?chapter.id+'-open-'+safeKey:chapter.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  if(safeKey){
+    const prior=await chapterOpenEvents.findOne({filters:{eventReference}});
+    if(prior)return {recorded:true,duplicate:true,openedAt:prior.openedAt??''};
+  }
+  // Anti-flood backpressure: no chapter can record more opens than the cap in a
+  // minute, which bounds counter inflation from scripted beaconing. Fail open —
+  // if the window cannot be counted the open is still recorded honestly below.
+  const windowStart=new Date(Date.now()-OPEN_EVENT_WINDOW_MS).toISOString();
+  try{
+    const recent=await chapterOpenEvents.findAll({filters:{chapterId:chapter.id,openedAt:{gte:windowStart}},limit:OPEN_EVENT_WINDOW_LIMIT+1});
+    if((recent.records??[]).length>OPEN_EVENT_WINDOW_LIMIT)return {recorded:false,throttled:true};
+  }catch{/* window probe unavailable — do not block recording */}
+  const openedAt=new Date().toISOString();
+  const cleanAttribution=(value:string,max:number)=>value.replace(/[^a-zA-Z0-9 ._:/-]/g,'').trim().slice(0,max);
+  const referrerSource=cleanAttribution(data.referrerSource,120)||'direct';
+  const referrerMedium=cleanAttribution(data.referrerMedium,120);
+  const referrerCampaign=cleanAttribution(data.referrerCampaign,160);
+  await chapterOpenEvents.create({record:{eventReference,storyId:story.id,chapterId:chapter.id,openedAt,referrerSource,referrerMedium,referrerCampaign}});
+  // Atomic SQL increments so concurrent opens never lose counts; fall back to a
+  // fresh read-modify-write per table if the SQL mirror rejects the UPDATE.
+  try{
+    await zite.sql({query:'UPDATE "Chapters" SET "chapterOpens"=COALESCE("chapterOpens",0)+1 WHERE id::text=$1',params:[chapter.id]});
+  }catch{
+    const fresh=await zite.chapters.findOne({id:chapter.id});
+    await zite.chapters.update({id:chapter.id,record:{chapterOpens:Number(fresh?.chapterOpens??0)+1}});
+  }
+  try{
+    await zite.sql({query:'UPDATE "Stories" SET "totalChapterOpens"=COALESCE("totalChapterOpens",0)+1 WHERE id::text=$1',params:[story.id]});
+  }catch{
+    const fresh=await zite.stories.findOne({id:story.id});
+    await zite.stories.update({id:story.id,record:{totalChapterOpens:Number(fresh?.totalChapterOpens??0)+1}});
+  }
+  return {recorded:true,openedAt};
+});
 
 
 export const listGuildHallPosts=publicFn({
@@ -2160,10 +2269,6 @@ export const updateMyKnowledgeHubPage = signedInFn({
 });
 
 
-async function requireAuthorFeature(featureKey:string) {
- const flag=await zite.authorFeatureFlags.findOne({filters:{featureKey}});
- if(flag&&flag.enabled===false)throw new ZiteError('FORBIDDEN','This author feature is currently disabled by INKREALM administration');
-}
 
 export const createAuthorStoryProject=signedInFn({method:'POST',description:'Creates an author-owned story project in the shared INKREALM writing workspace'}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([]),seriesId:z.string().optional(),seriesOrder:z.number().int().min(1).max(10000).optional(),audienceRating:z.enum(['General Audience','Teen']).default('General Audience'),contentWarnings:z.array(z.enum(['Profanity','Violence','Graphic Violence','Disturbing Themes','Sexual Themes','Mature Romance','Substance-Related Themes','Abuse','Discrimination','Psychological Distress','Death and Grief','Other'])).max(12).default([]),language:z.string().trim().min(2).max(40).default('English'),aiAssisted:z.boolean().default(false),aiDisclosure:z.string().trim().max(2000).default('')})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);await requireAuthorFeature('writer_studio');if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide an AI-assistance disclosure before creating this story');let nextOrder:number|null=null;if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Choose a series in your own author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records;nextOrder=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}const created=await zite.stories.create({record:{storyTitle:data.title,author:publicAccountName(context.user.name,'INKREALM Author'),synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id,seriesId:data.seriesId??null,seriesOrder:nextOrder,audienceRating:data.audienceRating,contentWarnings:data.contentWarnings,language:data.language,aiAssisted:data.aiAssisted,aiDisclosure:data.aiAssisted?data.aiDisclosure:'',storyId:null,homepageSections:[],homepageRecommendedBy:null,homepageRecommendedAt:null}});return{created:true,id:created.id};});
 
@@ -2201,7 +2306,7 @@ export const publishMySeries = signedInFn({method:'POST',description:'Publishes 
 
 export const uploadMyNovelManuscript = signedInFn({
  method:'POST',description:'Attaches a complete uploaded manuscript to the author-owned draft novel before review'
-}).validator(z.object({storyId:z.string(),url:z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Upload the manuscript through INKREALM.' }),filename:z.string().trim().min(1).max(240)}))
+}).validator(z.object({storyId:z.string(),url:safeAsset(),filename:z.string().trim().min(1).max(240)}))
 .handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requireAuthorFeature('publishing_bridge');
@@ -2344,7 +2449,12 @@ export const listMyAnnouncements = signedInFn({method:'GET',description:'Lists I
 export const createPlatformAnnouncement = signedInFn({method:'POST',description:'Creates a real INKREALM announcement visible to its selected audience'}).validator(z.object({title:z.string().trim().min(3).max(180),body:z.string().trim().min(5).max(10000),audience:z.enum(['Everyone','Authors','Staff']),publishNow:z.boolean().default(true),expiresAt:z.string().datetime().optional()})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);const record=await zite.platformAnnouncements.create({record:{announcementTitle:data.title,announcementBody:data.body,audience:data.audience,status:data.publishNow?'Published':'Draft',publishedAt:data.publishNow?new Date().toISOString():null,expiresAt:data.expiresAt??null,createdByUserId:context.user.id}});
- let notified=0,emailSent=0;const warnings:string[]=[];if(data.publishNow){const [users,roles,stories]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.stories.findAll({limit:2000})]);const staffIds=new Set(roles.records.filter(r=>['Owner','Co-owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>r.userId??''));const authorIds=new Set([...roles.records.filter(r=>r.role==='Author').map(r=>r.userId??''),...stories.records.map(r=>r.ownerUserId??'')]);const recipients=users.records.filter(u=>data.audience==='Everyone'||data.audience==='Staff'&&staffIds.has(u.id)||data.audience==='Authors'&&authorIds.has(u.id));for(const recipient of recipients){try{await zite.platformNotifications.create({record:{notificationTitle:data.title,notificationMessage:data.body,recipientUserId:recipient.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});notified++;}catch(e){warnings.push('In-app notification failed for '+recipient.id);}if(recipient.email){try{const sent=await Email.send({to:recipient.email,subject:data.title,lang:'en',html:'<h1>'+escapeInviteHtml(data.title)+'</h1><p>'+escapeInviteHtml(data.body).replace(/\n/g,'<br/>')+'</p><p>INKREALM platform announcement</p>'});if(sent.success)emailSent++;else warnings.push('Email delivery not confirmed for '+recipient.email);}catch{warnings.push('Email delivery failed for '+recipient.email);}}}}
+ let notified=0,emailSent=0;const warnings:string[]=[];if(data.publishNow){const [users,roles,stories]=await Promise.all([listAuthUsers(),findAllRows<any>(zite.platformRoles,{filters:{active:true}}),findAllRows<any>(zite.stories,{})]);const staffIds=new Set(roles.filter(r=>['Owner','Co-owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>r.userId??''));const authorIds=new Set([...roles.filter(r=>r.role==='Author').map(r=>r.userId??''),...stories.map(r=>r.ownerUserId??'')]);const recipients=users.filter(u=>data.audience==='Everyone'||data.audience==='Staff'&&staffIds.has(u.id)||data.audience==='Authors'&&authorIds.has(u.id));for(let i=0;i<recipients.length;i+=500){const chunk=recipients.slice(i,i+500);try{await zite.platformNotifications.bulkCreate({records:chunk.map(recipient=>({notificationTitle:data.title,notificationMessage:data.body,recipientUserId:recipient.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}))});notified+=chunk.length;}catch(e){for(const recipient of chunk){try{await zite.platformNotifications.create({record:{notificationTitle:data.title,notificationMessage:data.body,recipientUserId:recipient.id,notificationType:'System',targetUrl:process.env.ZITE_APP_URL+'/',read:false}});notified++;}catch{warnings.push('In-app notification failed for '+recipient.id);}}}}for(let i=0;i<recipients.length;i+=100){const chunk=recipients.slice(i,i+100).filter(r=>r.email);if(!chunk.length)continue;try{const results=await Email.sendBatch(chunk.map(recipient=>({to:recipient.email,subject:data.title,lang:'en',html:'<h1>'+escapeInviteHtml(data.title)+'</h1><p>'+escapeInviteHtml(data.body).replace(/\n/g,'<br/>')+'</p><p>INKREALM platform announcement</p>'})));for(let j=0;j<chunk.length;j++){const sent=results?.[j];if(sent?.success)emailSent++;else warnings.push('Email delivery not confirmed for '+chunk[j].email);}}catch{
+     // Batch delivery failed (e.g. an SDK without sendBatch support) — fall
+     // back to per-recipient sends for this chunk so the announcement still
+     // reaches the audience instead of being dropped with only a warning.
+     for(const recipient of chunk){try{const sent=await Email.send({to:recipient.email,subject:data.title,lang:'en',html:'<h1>'+escapeInviteHtml(data.title)+'</h1><p>'+escapeInviteHtml(data.body).replace(/\n/g,'<br/>')+'</p><p>INKREALM platform announcement</p>'});if(sent.success)emailSent++;else warnings.push('Email delivery not confirmed for '+recipient.email);}catch{warnings.push('Email delivery failed for '+recipient.email);}}
+    }}}
  await zite.moderationAndAudit.create({record:{targetType:'Platform Announcement',targetId:record.id,caseType:'Security',caseStatus:'Actioned',reasonAndEvidence:'Staff created platform announcement.',decisionNotes:data.title+'; audience '+data.audience+'; in-app notifications '+notified+'; email sent '+emailSent,reviewedBy:context.user.id}});return {created:true,id:record.id,notified,emailSent,warnings};
 });
 
@@ -2352,7 +2462,7 @@ export const getOwnerDashboardOverview = signedInFn({method:'GET',description:'R
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
  const [users,stats]=await Promise.all([
-  zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:1}),
+  listAuthUsers().then(records=>({records,total:records.length})),
   zite.sql({query:`
    WITH chapter_totals AS (
     SELECT "storyId", COALESCE(SUM("chapterOpens"),0) AS chapter_opens
@@ -2415,7 +2525,7 @@ export const getHeroBanner = publicFn({method:'GET',description:'Returns the pub
  return {url:banner?.assetUrl??'',alt:banner?.altText??'INKREALM fantasy-literary banner'};
 });
 
-export const updateHeroBanner = signedInFn({method:'POST',description:'Sets the public INKREALM hero banner after administrator upload'}).validator(z.object({url:z.string().url().refine(isTrustedZiteAssetUrl, { message: 'Use the INKREALM uploader for the hero banner.' }),alt:z.string().trim().min(3).max(240)})).handler(async({data,context})=>{
+export const updateHeroBanner = signedInFn({method:'POST',description:'Sets the public INKREALM hero banner after administrator upload'}).validator(z.object({url:safeAsset(),alt:z.string().trim().min(3).max(240)})).handler(async({data,context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin']);
  const current=await zite.platformBranding.findOne({filters:{brandKey:'hero_banner'}});
@@ -2511,7 +2621,7 @@ export const listMyFollowedAuthors = signedInFn({method:'GET',description:'Lists
  const {records:follows}=await zite.libraryAndFollows.findAll({filters:{readerId:context.user.id,targetType:'Author',listCategory:'Following'},sort:[{field:'createdAt',direction:'desc'}],limit:500});
  if(!follows.length)return [];
  const ids=new Set(follows.map(f=>f.targetId).filter((id):id is string=>Boolean(id)));
- const {records:stories}=await zite.stories.findAll({filters:{storyStatus:'Published'},limit:2000});
+ const stories=await findAllRows<any>(zite.stories,{filters:{storyStatus:'Published'}});
  return [...ids].flatMap(id=>{const works=stories.filter(s=>s.ownerUserId===id);if(!works.length)return [];return [{authorId:id!,name:works[0].author??'INKREALM Author',storyCount:works.length,stories:works.map(s=>({id:s.id,title:s.storyTitle??'Untitled',cover:s.coverImage?.[0]?.url??null}))}];});
 });
 
@@ -2519,7 +2629,7 @@ export const listMyFollowedAuthors = signedInFn({method:'GET',description:'Lists
 export const listStaffHierarchy = signedInFn({method:'GET',description:'Returns the live INKREALM staff family tree in authority order for staff portals'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
  await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin','Moderator','Editor']);
- const [users,roles,profiles]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.readerProfiles.findAll({limit:2000})]);
+ const [users,roles,profiles]=await Promise.all([listAuthUsers().then(records=>({records})),findAllRows<any>(zite.platformRoles,{filters:{active:true}}).then(records=>({records})),findAllRows<any>(zite.readerProfiles,{}).then(records=>({records}))]);
  const names=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
  const level=(role:string)=>({Owner:0,'Co-owner':1,Admin:2,Moderator:3,Editor:4}[role]??9);
  return roles.records.filter(r=>!isPendingStaffRow(r)&&['Owner','Co-owner','Admin','Moderator','Editor'].includes(r.role??'')).map(r=>{const u=users.records.find(x=>x.id===r.userId);const email=u?.email??'';const raw=String(u?.name??'').trim();return {userId:r.userId??'',name:names.get(email.toLowerCase())||[u?.firstName,u?.lastName].filter(Boolean).join(' ').trim()||(raw&&raw!==u?.id&&!/^\d+$/.test(raw)?raw:'Staff member'),email,role:r.role??'Staff'};}).sort((a,b)=>level(a.role)-level(b.role)||a.name.localeCompare(b.name));
@@ -2530,7 +2640,7 @@ export const getStaffDashboardOverview=signedInFn({method:'GET',description:'Ret
 export const listStaffEnforcementTargets = signedInFn({method:'GET',description:'Lists lower-authority accounts and their active restriction timers for the current staff role'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
  const actor=await requirePlatformRole(context.user.id,['Owner','Co-owner','Admin','Moderator']);
- const [users,roles,restrictions,profiles]=await Promise.all([zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000}),zite.platformRoles.findAll({filters:{active:true},limit:2000}),zite.accountEnforcement.findAll({filters:{status:'Active'},limit:2000}),zite.readerProfiles.findAll({limit:2000})]);
+ const [users,roles,restrictions,profiles]=await Promise.all([listAuthUsers().then(records=>({records})),findAllRows<any>(zite.platformRoles,{filters:{active:true}}).then(records=>({records})),findAllRows<any>(zite.accountEnforcement,{filters:{status:'Active'}}).then(records=>({records})),findAllRows<any>(zite.readerProfiles,{}).then(records=>({records}))]);
  const names=new Map(profiles.records.map(p=>[(p.accountEmail??'').toLowerCase(),p.displayName??'']));
  const roleMap=new Map<string,string[]>();for(const r of roles.records){const list=roleMap.get(r.userId??'')??[];list.push(r.role??'Reader');roleMap.set(r.userId??'',list);}
  const rank=(rs:string[])=>rs.includes('Owner')?0:rs.includes('Co-owner')?1:rs.includes('Admin')?2:rs.includes('Moderator')?3:rs.includes('Editor')?4:rs.includes('Author')?5:6;
@@ -2596,8 +2706,8 @@ export const transferPlatformOwnership = signedInFn({
  let mismatch=expected.length^data.confirmationSecret.length;
  for(let i=0;i<Math.max(expected.length,data.confirmationSecret.length);i++)mismatch|=(expected.charCodeAt(i)||0)^(data.confirmationSecret.charCodeAt(i)||0);
  if(mismatch!==0)throw new ZiteError('FORBIDDEN','Ownership transfer confirmation failed');
- const users=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});
- if(!users.records.some(u=>u.id===data.targetUserId))throw new ZiteError('NOT_FOUND','The target must be an existing INKREALM account');
+ const targetAccount=await findAuthUser(data.targetUserId);
+ if(!targetAccount)throw new ZiteError('NOT_FOUND','The target must be an existing INKREALM account');
  const targetRoles=await zite.platformRoles.findAll({filters:{userId:data.targetUserId,active:true},limit:30});
  if(targetRoles.records.some(r=>r.role==='Owner'))throw new ZiteError('CONFLICT','The target account is already an active Owner');
  const now=new Date().toISOString();
@@ -2802,10 +2912,9 @@ export const getPersonalisedRecommendations = signedInFn({
 
 /** Shared helper: the public published-story catalogue shaped for discovery shelves. */
 async function listPublishedStoriesCore() {
-  const { records } = await zite.stories.findAll({
+  const records = await findAllRows<any>(zite.stories, {
     filters: { storyStatus: 'Published' },
     sort: [{ field: 'createdAt', direction: 'desc' }],
-    limit: 1000,
   });
   const latestChapters = await zite.chapters.findAll({
     filters: { publicationStatus: 'Published' },
@@ -2901,7 +3010,7 @@ export const getAuthorReputationProfile = publicFn({
   description: 'Returns a public author’s verified reputation score, reader ratings and published stories',
 }).validator(z.object({ authorId: z.string() })).handler(async ({ data }) => {
   const [usersResult, profileResult, storiesResult, chapterResult, followResult, reviewResult] = await Promise.all([
-    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], filters: { id: data.authorId }, limit: 1 }).catch(() => ({ records: [] as any[] })),
+    findAuthUser(data.authorId).then(user => ({ records: user ? [user] : [] })).catch(() => ({ records: [] as any[] })),
     zite.readerProfiles.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] })),
     zite.stories.findAll({ filters: { ownerUserId: data.authorId, storyStatus: 'Published' }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 200 }),
     zite.chapters.findAll({ filters: { authorId: data.authorId, publicationStatus: 'Published' }, limit: 2000 }),
@@ -2964,11 +3073,11 @@ export const getFeaturedAuthors = publicFn({
   description: 'Ranks published authors by reader ratings, recorded chapter opens, followers and chapter output',
 }).validator(z.object({ limit: z.number().int().min(1).max(24).default(8) })).handler(async ({ data }) => {
   const [usersResult, profileResult, storiesResult, chapterResult, followResult, reviewResult] = await Promise.all([
-    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }).catch(() => ({ records: [] as any[] })),
-    zite.readerProfiles.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] })),
-    zite.stories.findAll({ filters: { storyStatus: 'Published' }, limit: 2000 }),
-    zite.chapters.findAll({ filters: { publicationStatus: 'Published' }, limit: 2000 }),
-    zite.libraryAndFollows.findAll({ filters: { targetType: 'Author', listCategory: 'Following' }, limit: 2000 }),
+    listAuthUsers().then(records=>({records})).catch(() => ({ records: [] as any[] })),
+    findAllRows<any>(zite.readerProfiles, {}).then(records=>({records})).catch(() => ({ records: [] as any[] })),
+    findAllRows<any>(zite.stories, { filters: { storyStatus: 'Published' } }).then(records=>({records})),
+    findAllRows<any>(zite.chapters, { filters: { publicationStatus: 'Published' } }).then(records=>({records})),
+    findAllRows<any>(zite.libraryAndFollows, { filters: { targetType: 'Author', listCategory: 'Following' } }).then(records=>({records})),
     zite.reviewsAndComments.findAll({ filters: { moderationStatus: 'Visible' }, limit: 2000 }),
   ]);
   const userById = new Map<string, any>(usersResult.records.map((user: any) => [String(user.id), user] as [string, any]));
@@ -3375,8 +3484,8 @@ export const listModerationCaseAssignments = signedInFn({
   await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin', 'Moderator', 'Editor']);
   const [caseResult, roleResult, userResult] = await Promise.all([
     zite.moderationAndAudit.findAll({ filters: { caseStatus: 'Open' }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 500 }),
-    zite.platformRoles.findAll({ filters: { active: true }, limit: 2000 }),
-    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }).catch(() => ({ records: [] as any[] })),
+    findAllRows<any>(zite.platformRoles, { filters: { active: true } }).then(records=>({records})),
+    listAuthUsers().then(records=>({records})).catch(() => ({ records: [] as any[] })),
   ]);
   const userById = new Map<string, any>(userResult.records.map((user: any): [string, any] => [String(user.id), user]));
   const staffRoleByUser = new Map<string, string>();
