@@ -45,6 +45,14 @@ jobs:
       - name: Verify critical handler regression locks
         if: always()
         run: node scripts/verify-critical-handlers.mjs
+      - name: Verify Zite sync invariants
+        if: always()
+        run: node scripts/verify-zite-sync.mjs
+      - name: Verify generated Zite files match the schema
+        if: always()
+        run: |
+          npx zitejs generate
+          git diff --exit-code -- zite.schema.json .zite/
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview

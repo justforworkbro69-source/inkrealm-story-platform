@@ -22,9 +22,6 @@
     },
     "ZITE_INKREALM_OWNER_TRANSFER_SECRET": {
       "description": "Confirmation secret required (with the literal transfer phrase) to transfer Platform Ownership"
-    },
-    "ZITE_OPENAI_API_KEY": {
-      "description": "API key for the optional OpenAI-powered author writing assistant"
     }
   },
   "integrations": {

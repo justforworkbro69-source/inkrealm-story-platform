@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouteContext } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate, useRouteContext } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { Markdown } from '@project/components/markdown';
 import { getPublishedChapterPage, listPublishedChapters, listMyReadingHistory, recordPublishedChapterOpen, saveReaderProgress, getMyReaderPreferences, saveMyReaderPreferences } from '../lib/stories.functions';
@@ -96,10 +96,35 @@ function PublicChapterPage() {
     };
   }, [chapter.id, user?.id]);
 
+  // Auto-scroll honours the saved scrollSpeed preference (1..5 → px per 50ms
+  // tick) and stops itself at the end of the chapter.
+  const [autoScroll, setAutoScroll] = useState(false);
+  useEffect(() => {
+    if (!autoScroll) return;
+    const speed = Math.min(5, Math.max(1, settings.scrollSpeed));
+    const timer = window.setInterval(() => {
+      window.scrollBy({ top: speed, behavior: 'auto' });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) setAutoScroll(false);
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [autoScroll, settings.scrollSpeed]);
+
   const palette = READER_PALETTES[settings.theme] ?? READER_PALETTES.parchment;
   const index = chapters.findIndex(item=>item.id===chapter.id);
   const previous = index>0 ? chapters[index-1] : null;
   const next = index>=0 && index<chapters.length-1 ? chapters[index+1] : null;
+  const navigate = useNavigate();
+  // Arrow keys move between chapters (ignored while typing).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || !target || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName) || target.isContentEditable) return;
+      if (e.key === 'ArrowLeft' && previous?.id) { e.preventDefault(); void navigate({ to: '/chapter/$chapterId', params: { chapterId: previous.id } }); }
+      if (e.key === 'ArrowRight' && next?.id) { e.preventDefault(); void navigate({ to: '/chapter/$chapterId', params: { chapterId: next.id } }); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [previous?.id, next?.id, navigate]);
   return <main className="min-h-screen bg-[#100e22] px-4 py-8 text-[#f4eee3]">
     <article className="mx-auto max-w-4xl rounded-2xl border border-[#49356f] bg-[#17132e] p-5 md:p-9">
       <Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="text-sm font-bold text-[#e8c879]">← {chapter.storyTitle}</Link>
@@ -125,6 +150,7 @@ function PublicChapterPage() {
           <input type="range" min={13} max={26} value={Math.round(settings.lineSpacing*10)} onChange={e=>updateSettings({lineSpacing:Number(e.target.value)/10})} className="w-24" aria-label="Line spacing" />
         </label>
         <button onClick={()=>updateSettings({widePage:!settings.widePage})} aria-pressed={settings.widePage} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{settings.widePage?'Standard margins':'Wider page'}</button>
+        <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#d4af37] bg-[#2b2052] text-[#f5e4b4]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
       </div>
       {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.preNote}</aside>}
       <div
@@ -142,8 +168,8 @@ function PublicChapterPage() {
       ><Markdown>{chapter.body || 'This chapter has no manuscript text yet.'}</Markdown></div>
       {chapter.postNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.postNote}</aside>}
       <nav aria-label="Chapter navigation" className="mt-10 flex items-center justify-between gap-3 border-t border-[#49356f] pt-5">
-        {previous?<Link to="/chapter/$chapterId" params={{chapterId:previous.id}} className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">← Previous</Link>:<span/>}
-        {next?<Link to="/chapter/$chapterId" params={{chapterId:next.id}} className="rounded-xl bg-[#5D3FD3] px-4 py-3 text-sm font-bold text-white">Next chapter →</Link>:<Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">Story details</Link>}
+        {previous?<Link to="/chapter/$chapterId" params={{chapterId:previous.id}} title="Previous chapter (← arrow key)" className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">← Previous</Link>:<span/>}
+        {next?<Link to="/chapter/$chapterId" params={{chapterId:next.id}} title="Next chapter (→ arrow key)" className="rounded-xl bg-[#5D3FD3] px-4 py-3 text-sm font-bold text-white">Next chapter →</Link>:<Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">Story details</Link>}
       </nav>
     </article>
   </main>;
