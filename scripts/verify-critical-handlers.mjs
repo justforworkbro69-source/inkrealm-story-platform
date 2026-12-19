@@ -191,16 +191,20 @@ has(homeRoute, /URLSearchParams\(window\.location\.search\)\.get\('q'\)/, 'home 
 check(!/export const listPublishedStories(?:(?!export const)[\s\S])*limit:\s*\d+/.test(stories), 'public catalogue is fully paged (no silent row caps)');
 has(homeRoute, /isNew=\(story:Story\)/, 'shelf cards badge recently updated stories');
 
-console.log('\n#21 tavern rebuild (guild experience replaced)');
-has(tavernPanel, /Pull up a chair/, 'tavern vocabulary drives the community experience');
-has(tavernPanel, /Say something at the bar/, 'the bar is a chat composer, not a post box');
-has(tavernPanel, /On the notice board/, 'pinned posts render as a tavern notice board');
-has(tavernPanel, /House Rules/, 'tavern rooms include the house rules');
-has(tavernPanel, /Back Room/, 'moderators get the back room, not a group admin panel');
-check(!/Share with the guild/.test(tavernPanel) && !/violet-/.test(tavernPanel), 'the old group-feed wording and violet palette are gone');
-has(tavernPanel, /createGuildFeedPost/, 'tavern chatter reuses the sync-safe guild post contract');
-has(tavernPanel, /'Guild Discussion': 'Chatter'/, 'server post categories keep their exact stored values');
-has(homeRoute, /label: 'Taverns'/, 'the main navigation calls the space Taverns');
+console.log('\n#21 inkwells (guild experience replaced)');
+has(tavernPanel, /Dip in/, 'inkwell vocabulary drives the community experience');
+has(tavernPanel, /Write in the margin/, 'the margin is a chat composer, not a post box');
+has(tavernPanel, /On the flyleaf/, 'pinned posts render as flyleaf notices');
+has(tavernPanel, /Marginalia/, 'long-form discussion is called marginalia');
+has(tavernPanel, /Inkkeeper/, 'the community owner is the Inkkeeper');
+has(tavernPanel, /Scribe/, 'moderators are Scribes');
+has(tavernPanel, /Hand over the quill/, 'leadership transfer keeps the inkwell metaphor');
+check(!/Share with the guild/.test(tavernPanel) && !/violet-/.test(tavernPanel) && !/tavern/i.test(tavernPanel), 'the old group-feed wording, violet palette and tavern naming are all gone');
+has(tavernPanel, /createGuildFeedPost/, 'inkwell chatter reuses the sync-safe guild post contract');
+has(tavernPanel, /'Guild Discussion': 'Quick note'/, 'server post categories keep their exact stored values');
+has(homeRoute, /label: 'Inkwells'/, 'the main navigation calls the space Inkwells');
+
+
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);
