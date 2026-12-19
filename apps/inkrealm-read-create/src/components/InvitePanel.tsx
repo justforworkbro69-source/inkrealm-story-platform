@@ -20,7 +20,9 @@ export default function InvitePanel({user}:{user:any}) {
   useEffect(()=>{void refresh().catch(e=>setMessage(e instanceof Error?e.message:'Unable to load invites'));},[user]);
   useEffect(()=>{
     if(typeof window==='undefined')return;
-    const t=new URLSearchParams(window.location.search).get('invite')??'';
+    const url=new URL(window.location.href);
+    const fragment=new URLSearchParams(url.hash.slice(1));
+    const t=url.searchParams.get('invite')??fragment.get('invite')??'';
     if(!t)return;
     setToken(t);
     // Scrub the single-use token from the address bar once the invited account
@@ -29,7 +31,9 @@ export default function InvitePanel({user}:{user:any}) {
     // and referrers). While signed OUT the token must stay in the URL:
     // loginWithRedirect() returns to this deep link after the managed sign-in
     // screen, and INKREALM never persists tokens in web storage.
-    if(user)window.history.replaceState({},'',window.location.pathname+window.location.hash);
+    // New links carry #invite= fragments (never sent to servers); legacy
+    // query tokens are cleared here too.
+    if(user){url.searchParams.delete('invite');url.hash='invites';window.history.replaceState({},'',url.pathname+url.search+url.hash);}
   },[user]);
   const create=async(e:React.FormEvent)=>{
     e.preventDefault();setBusy(true);setMessage('');setWarnings([]);setLink('');

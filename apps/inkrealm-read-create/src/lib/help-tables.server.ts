@@ -1,0 +1,13 @@
+import { createTableClient } from 'zitejs/runtime';
+export { createTableClient };
+export const tickets = createTableClient<any, any>('SupportTickets');
+export const ticketMessages = createTableClient<any, any>('SupportTicketMessages');
+export const reports = createTableClient<any, any>('PlatformReports');
+export const copyrightComplaints = createTableClient<any, any>('CopyrightComplaints');
+export const counterNotices = createTableClient<any, any>('CopyrightCounterNotices');
+export const policies = createTableClient<any, any>('PolicyDocuments');
+export const acceptances = createTableClient<any, any>('PolicyAcceptances');
+export const notifications = createTableClient<any, any>('PlatformNotifications');
+export const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
+export const plagiarismInvestigations = createTableClient<any, any>('PlagiarismInvestigations');
+export const repeatInfringerRecords = createTableClient<any, any>('RepeatInfringerRecords');

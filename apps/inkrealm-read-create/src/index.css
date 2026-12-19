@@ -26,6 +26,18 @@
 }
 .reader-copy { font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
 
+/* Match Writer's Studio Markdown preview: preserve clear paragraph boundaries and spacing. */
+.reader-copy .prose p {
+  margin-top: 1.25em !important;
+  margin-bottom: 1.25em !important;
+}
+.reader-copy .prose > :first-child {
+  margin-top: 0 !important;
+}
+.reader-copy .prose > :last-child {
+  margin-bottom: 0 !important;
+}
+
 /* INKREALM DESIGN SYSTEM TOKENS
    Shared spacing / radius / typography / colour / focus scale used by the
    Admin Control Center, staff workspaces, analytics and chart kit. */
@@ -630,4 +642,15 @@ img { max-width: 100%; }
 @media (min-width: 1024px) {
   .inkrealm-app .inkrealm-sidebar { margin-right: 0; }
   .inkrealm-app .inkrealm-main { min-width: 0; width: 100%; max-width: none; }
+}
+
+
+/* Owner administration navigation becomes a real drawer on phones instead of a cramped, horizontal list. */
+.admin-nav-scrim { position: fixed; inset: 0; z-index: 29; background: rgb(4 6 12 / .68); }
+@media (max-width: 767px) {
+  .inkrealm-admin > div > aside:not(.mobile-admin-nav-open) { display: none; }
+  .admin-mobile-menu { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #343847; border-radius: 10px; background: #22242e; color: #e8eaf2; }
+  .inkrealm-admin aside.mobile-admin-nav-open {
+    position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(320px, 86vw); height: 100dvh; overflow-y: auto;
+  }
 }

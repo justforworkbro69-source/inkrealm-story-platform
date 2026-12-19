@@ -277,3 +277,22 @@ html[data-theme] body {
 .inkrealm-admin .inkrealm-admin-panel {
   background: linear-gradient(145deg,#151131,#1d1f4e) !important;
 }
+
+
+/* Dashboard theme contrast correction: light feature cards must not inherit pale dashboard text. */
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class~="bg-white"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#faf"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#f8"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#f5"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#f0"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#fff"] {
+  color: #202532 !important;
+}
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class~="bg-white"] [class*="text-[#"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#faf"] [class*="text-[#"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#f8"] [class*="text-[#"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#f5"] [class*="text-[#"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#f0"] [class*="text-[#"],
+html[data-theme="dashboard"] .inkrealm-app :is(section,article,aside,div)[class*="bg-[#fff"] [class*="text-[#"] {
+  color: #514b60 !important;
+}

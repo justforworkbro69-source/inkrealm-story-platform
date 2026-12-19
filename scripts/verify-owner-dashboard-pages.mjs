@@ -10,7 +10,7 @@ const functions=read('apps/inkrealm-read-create/src/lib/stories.functions.ts');
 const has=(source,pattern,message)=>assert.match(source,pattern,message);
 has(admin,/const \[activeSection, setActiveSection\] = useState<AdminPage>\('Overview'\)/,'Dashboard must track the selected page');
 has(admin,/aria-label="Owner Control Center navigation"/,'Dashboard must expose its persistent navigation sidebar');
-has(admin,/onClick=\{\(\) => setActiveSection\(item\.label as AdminPage\)\}/,'Sidebar controls must navigate to their selected page');
+has(admin,/onClick=\{\(\)[\s\S]{0,240}?setActiveSection\(item\.label as AdminPage\)/,'Sidebar controls must navigate to their selected page');
 has(controlCenter,/contentTab === 'Story placement' && <AdminStoryCataloguePanel \/>/,'Story placement must open its own page');
 has(controlCenter,/activeSection === 'Analytics & Reports' && \(/,'Analytics must open its own dedicated page');
 has(controlCenter,/<AdminAnalyticsSuite \/>/,'Analytics page must render the platform analytics suite');
