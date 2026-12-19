@@ -22,6 +22,7 @@ const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.t
 const supportQueue = read('apps/inkrealm-read-create/src/components/SupportQueuePanel.tsx');
 const helpFns = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
 const ciWorkflow = read('.github/workflows/ci.yml');
+const readinessDoc = read('docs/RELEASE_READINESS.md');
 const homeRoute = read('apps/inkrealm-read-create/src/routes/index.tsx');
 const chapterRoute = read('apps/inkrealm-read-create/src/routes/chapter.$chapterId.tsx');
 const readerPrefs = read('apps/inkrealm-read-create/src/lib/reader-preferences.ts');
@@ -152,6 +153,14 @@ has(homeRoute, /pendingComponent: HomePending/, 'home route shows a skeleton whi
 has(homeRoute, /errorComponent: HomeLoadError/, 'home route offers a retryable error screen');
 has(homeRoute, /inkrealm-shelf-view/, 'shelf row/grid view preference persists across visits');
 has(chapterRoute, /Auto-scroll speed/, 'chapter page exposes the auto-scroll speed control');
+
+console.log('\n#18 platform readiness');
+has(readinessDoc, /Release Readiness/, 'release readiness checklist exists and documents the gates');
+has(homeRoute, /Continue · Chapter/, 'story detail offers to resume where the reader left off');
+has(homeRoute, /Start from beginning/, 'story detail keeps a restart option beside resume');
+has(homeRoute, /Show more \(/, 'grid view paginates with an explicit Show more control');
+has(homeRoute, /\{s\.list\.length\}/, 'home tabs display live shelf counts');
+has(serviceWorker, /offline\.html/, 'service worker falls back to the offline page for navigations');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);
