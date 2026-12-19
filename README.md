@@ -9,7 +9,7 @@ protected Owner/Admin/Moderator staff portals. It runs on the Zite runtime
 
 | Path | What it is |
 | --- | --- |
-| `apps/inkrealm-read-create` | The main app: reader catalogue, chapter reading, Guild Hall, Writer's Studio bridge, admin/staff portals, invites, support, announcements. |
+| `apps/inkrealm-read-create` | The main app: reader catalogue, chapter reading, Taverns (tavern-style community), Writer's Studio bridge, admin/staff portals, invites, support, announcements. |
 | `apps/inkrealm-writer-s-studio` | Writer's Studio app: novel workspace, chapter publishing/scheduling, manuscript upload, EPUB export, studio analytics. |
 | `automations/inkrealm-scheduled-chapter-publishing` | Scheduled automation: publishes due scheduled chapters, expires account restrictions and announcements. |
 | `packages/components` | Shared UI kit, theme, charts, markdown renderer, and the pure platform logic modules (`platform/permissions.ts`, `platform/guilds.ts`, `platform/inkdrops.ts`, `platform/member-id.ts`, `genres/catalogue.ts`, …). |

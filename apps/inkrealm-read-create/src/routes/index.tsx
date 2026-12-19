@@ -67,7 +67,7 @@ const primaryLinks = [
   { label: 'Offline Reading', icon: Download, key: 'offline' },
   { label: 'Reader Collections', icon: Library, key: 'collections' },
   { label: 'Authors I Follow', icon: Users, key: 'authors' },
-  { label: 'Guild Hall', icon: Users, key: 'guild' },
+  { label: 'Taverns', icon: Flame, key: 'guild' },
   { label: 'Rankings', icon: TrendingUp, key: 'rankings' },
   { label: 'Top Authors', icon: Users, key: 'authors-featured' },
   { label: 'Achievements', icon: Star, key: 'achievements' },
@@ -356,7 +356,7 @@ function InkRealmHome() {
   const sectionMessage: Record<string,string> = {
     library:'Your personal shelves, followed novels and saved stories are available in My Library.',
     continue:'Resume the latest chapter you read, with your saved reading position.',
-    guild:'Join reader clubs, author Q&A, story discussions and community events.',
+    guild:'Pull up a chair in the INKREALM taverns — reader circles, author salons and story talk around the hearth.',
     creator:'Switch into the creator experience. Your reader account and author tools share one profile.',
     studio:'Create stories, manage drafts, chapters, series, releases and readers.',
     storyvault:'Story Vault opens the standalone StoryVault writing platform in this browser tab. The published StoryVault URL must be configured by the owner.',
