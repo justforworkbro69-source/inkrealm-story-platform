@@ -1,5 +1,4 @@
 import { createTableClient } from 'zitejs/runtime';
-import {AUDIENCE_RATING_LABELS} from '@project/components/platform/story-catalogs';
 import { purgeStory, purgeChapterRecords, refreshStoryStats, syncFirstChapterApproval } from './story-lifecycle.server';
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
@@ -380,7 +379,7 @@ export const createStorySubmission = signedInFn({
   firstChapterTitle: z.string().trim().min(1).max(180),
   firstChapterBody: z.string().trim().min(50, { error: 'Your first chapter needs at least 50 characters.' }).max(100000),
   rightsConfirmed: z.literal(true),
-  audienceRating: z.enum(AUDIENCE_RATING_LABELS as [string,...string[]]).default('General Audience'),
+  audienceRating: z.string().trim().max(60).default('General Audience').default('General Audience'),
   contentWarnings: z.array(z.string().max(60)).max(40).default([]),
   language: z.string().trim().min(2).max(40).default('English'),
   aiAssisted: z.boolean().default(false),
@@ -550,7 +549,7 @@ export const saveChapterDraft = signedInFn({
   title: z.string().trim().min(1).max(180),
   body: z.string().max(100000),
   preserveVersion: z.boolean().default(true),
-  audienceRating: z.enum(AUDIENCE_RATING_LABELS as [string,...string[]]).default('General Audience'),
+  audienceRating: z.string().trim().max(60).default('General Audience').default('General Audience'),
   contentWarnings: z.array(z.string().max(60)).max(40).default([]),
 }))
 .handler(async ({ data, context }) => {
@@ -2293,7 +2292,7 @@ export const updateMyKnowledgeHubPage = signedInFn({
 
 
 
-export const createAuthorStoryProject=signedInFn({method:'POST',description:'Creates an author-owned story project in the shared INKREALM writing workspace'}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([]),seriesId:z.string().optional(),seriesOrder:z.number().int().min(1).max(10000).optional(),audienceRating:z.enum(AUDIENCE_RATING_LABELS as [string,...string[]]).default('General Audience'),contentWarnings:z.array(z.string().max(60)).max(40).default([]),language:z.string().trim().min(2).max(40).default('English'),aiAssisted:z.boolean().default(false),aiDisclosure:z.string().trim().max(2000).default('')})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);await requireAuthorFeature('writer_studio');if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide an AI-assistance disclosure before creating this story');let nextOrder:number|null=null;if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Choose a series in your own author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records;nextOrder=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}const created=await zite.stories.create({record:{storyTitle:data.title,author:publicAccountName(context.user.name,'INKREALM Author'),synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id,seriesId:data.seriesId??null,seriesOrder:nextOrder,audienceRating:data.audienceRating,contentWarnings:data.contentWarnings,language:data.language,aiAssisted:data.aiAssisted,aiDisclosure:data.aiAssisted?data.aiDisclosure:'',storyId:null,homepageSections:[],homepageRecommendedBy:null,homepageRecommendedAt:null}});return{created:true,id:created.id};});
+export const createAuthorStoryProject=signedInFn({method:'POST',description:'Creates an author-owned story project in the shared INKREALM writing workspace'}).validator(z.object({title:z.string().trim().min(2).max(160),synopsis:z.string().trim().max(6000).default(''),genres:z.array(z.string()).max(5).default([]),seriesId:z.string().optional(),seriesOrder:z.number().int().min(1).max(10000).optional(),audienceRating:z.string().trim().max(60).default('General Audience').default('General Audience'),contentWarnings:z.array(z.string().max(60)).max(40).default([]),language:z.string().trim().min(2).max(40).default('English'),aiAssisted:z.boolean().default(false),aiDisclosure:z.string().trim().max(2000).default('')})).handler(async({data,context})=>{await requireAccountNotRestricted(context.user.id);await requireAuthorFeature('writer_studio');if(data.aiAssisted&&data.aiDisclosure.trim().length<10)throw new ZiteError('BAD_REQUEST','Provide an AI-assistance disclosure before creating this story');let nextOrder:number|null=null;if(data.seriesId){const series=await zite.authorSeries.findOne({id:data.seriesId});if(!series||series.ownerUserId!==context.user.id||series.seriesStatus==='Archived')throw new ZiteError('FORBIDDEN','Choose a series in your own author workspace');const existing=(await zite.stories.findAll({filters:{ownerUserId:context.user.id,seriesId:data.seriesId},limit:2000})).records;nextOrder=data.seriesOrder??(existing.reduce((max,n)=>Math.max(max,n.seriesOrder??0),0)+1);}const created=await zite.stories.create({record:{storyTitle:data.title,author:publicAccountName(context.user.name,'INKREALM Author'),synopsis:data.synopsis,coverImage:null,genres:data.genres,tags:[],storyStatus:'Draft',publicationType:'Ongoing',rating:0,chapterCount:0,totalChapterOpens:0,ownerUserId:context.user.id,seriesId:data.seriesId??null,seriesOrder:nextOrder,audienceRating:data.audienceRating,contentWarnings:data.contentWarnings,language:data.language,aiAssisted:data.aiAssisted,aiDisclosure:data.aiAssisted?data.aiDisclosure:'',storyId:null,homepageSections:[],homepageRecommendedBy:null,homepageRecommendedAt:null}});return{created:true,id:created.id};});
 
 export const listMySeries = signedInFn({method:'GET',description:'Lists series created by the signed-in author'}).handler(async({context})=>{
  await requireAccountNotRestricted(context.user.id);
