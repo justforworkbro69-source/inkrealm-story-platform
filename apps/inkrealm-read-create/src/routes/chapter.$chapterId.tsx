@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate, useRouteContext } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { Markdown } from '@project/components/markdown';
+import ChapterPoll from '../components/ChapterPoll';
 import { getPublishedChapterPage, listPublishedChapters, listMyReadingHistory, recordPublishedChapterOpen, saveReaderProgress, getMyReaderPreferences, saveMyReaderPreferences } from '../lib/stories.functions';
 import { READER_PALETTES, DEFAULT_READER_SETTINGS, type ReaderSettings, type ReaderTheme, type ReaderTypeface, loadLocalReaderSettings, saveLocalReaderSettings, readerFontFamily } from '../lib/reader-preferences';
 
@@ -156,6 +157,7 @@ function PublicChapterPage() {
         <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#d4af37] bg-[#2b2052] text-[#f5e4b4]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
       </div>
       {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.preNote}</aside>}
+      {chapter.pollPosition==='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
       <div
         className="reader-copy mx-auto mt-8 whitespace-pre-wrap rounded-xl border p-[clamp(1.25rem,4vw,2.25rem)]"
         style={{
@@ -170,6 +172,7 @@ function PublicChapterPage() {
         }}
       ><Markdown>{chapter.body || 'This chapter has no manuscript text yet.'}</Markdown></div>
       {chapter.postNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.postNote}</aside>}
+      {chapter.pollPosition!=='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
       <nav aria-label="Chapter navigation" className="mt-10 flex items-center justify-between gap-3 border-t border-[#49356f] pt-5">
         {previous?<Link to="/chapter/$chapterId" params={{chapterId:previous.id}} title="Previous chapter (← arrow key)" className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">← Previous</Link>:<span/>}
         {next?<Link to="/chapter/$chapterId" params={{chapterId:next.id}} title="Next chapter (→ arrow key)" className="rounded-xl bg-[#5D3FD3] px-4 py-3 text-sm font-bold text-white">Next chapter →</Link>:<Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">Story details</Link>}
