@@ -124,7 +124,7 @@ async function ensureMyProfile(userId: string, email: string, name: string) {
 /** Generates a globally unique Member ID (retry on collision). */
 async function issueMemberId(): Promise<string> {
   return generateUniqueMemberId(async candidate => {
-    const existing = await zite.readerProfiles.findAll({ filters: { memberId: candidate }, limit: 1 }).catch(() => ({ records: [] as any[] }));
+    const existing = await zite.readerProfiles.findAll({ filters: { memberId: candidate } as any, limit: 1 }).catch(() => ({ records: [] as any[] }));
     return existing.records.length > 0;
   });
 }
@@ -138,7 +138,7 @@ async function ensureMemberIdForProfile(profile: any): Promise<{ memberId: strin
   if (isValidMemberId(profile?.memberId)) return { memberId: profile.memberId, issued: false, synced: true };
   try {
     const memberId = await issueMemberId();
-    await zite.readerProfiles.update({ id: profile.id, record: { memberId } });
+    await zite.readerProfiles.update({ id: profile.id, record: { memberId } as any });
     return { memberId, issued: true, synced: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -152,7 +152,7 @@ async function ensureMemberIdForProfile(profile: any): Promise<{ memberId: strin
 async function touchLastActive(profile: any) {
   if (!profile?.id) return;
   try {
-    await zite.readerProfiles.update({ id: profile.id, record: { lastActiveAt: nowIso() } });
+    await zite.readerProfiles.update({ id: profile.id, record: { lastActiveAt: nowIso() } as any });
   } catch {
     // lastActiveAt is forward-declared; ignore until synced.
   }
@@ -339,7 +339,7 @@ export const adminMergeGenres = signedInFn({
     if (!changed) continue;
     const primary = story.primaryGenre ? (resolveGenreKey(String(story.primaryGenre), buildCatalogue()) === data.sourceKey ? data.targetKey : String(story.primaryGenre)) : undefined;
     try {
-      await zite.stories.update({ id: story.id, record: primary ? { genres: deduped, primaryGenre: primary } : { genres: deduped } });
+      await zite.stories.update({ id: story.id, record: (primary ? { genres: deduped, primaryGenre: primary } : { genres: deduped }) as any });
       remapped++;
     } catch {
       await zite.stories.update({ id: story.id, record: { genres: deduped } });
@@ -444,7 +444,7 @@ export const getPublicMemberProfile = publicFn({
   let accountId = data.userId ?? data.authorId ?? '';
   if (data.memberId) {
     if (!isValidMemberId(data.memberId)) throw new ZiteError('BAD_REQUEST', 'That Member ID is not in the INKREALM format (INK-XXXXXXXXXX).');
-    profile = (await zite.readerProfiles.findAll({ filters: { memberId: data.memberId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
+    profile = (await zite.readerProfiles.findAll({ filters: { memberId: data.memberId } as any, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
     if (!profile) {
       // Give a specific, honest error when the Member ID field cannot be queried yet.
       return { found: false, schemaSyncRequired: true, message: 'Member IDs are assigned once the platform schema sync has run.' };

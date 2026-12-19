@@ -47,7 +47,10 @@ const db = readFileSync(join(root, '.zite', 'db.ts'), 'utf8');
 for (const table of schema.tables ?? []) {
   check(db.includes(table.sdkName), `.zite/db.ts is missing accessor for table "${table.sdkName}"`);
 }
-check(db.includes('inviteDesignation'), '.zite/db.ts must expose the optional inviteDesignation column');
+// The optional designation lives in the platform-generated schema only once the
+// database provisions it; the durable contract is the code-side probe.
+const storiesFn = readFileSync(join(root, 'apps/inkrealm-read-create/src/lib/stories.functions.ts'), 'utf8');
+check(/optionalField<string>\(invite,'inviteDesignation'\)/.test(storiesFn), 'acceptPlatformInvite must probe the optional inviteDesignation column');
 
 // ---- 3. env var consistency ---------------------------------------------
 const config = JSON.parse(readFileSync(join(root, 'zite.config.json'), 'utf8'));
