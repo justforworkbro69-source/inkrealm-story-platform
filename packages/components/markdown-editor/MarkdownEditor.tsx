@@ -10,6 +10,10 @@ import { TableKit } from '@tiptap/extension-table';
 
 import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
+import Paragraph from '@tiptap/extension-paragraph';
+import Heading from '@tiptap/extension-heading';
+import { getHTMLFromFragment } from '@tiptap/core';
+import { Fragment } from '@tiptap/pm/model';
 import { Markdown, type MarkdownStorage } from 'tiptap-markdown';
 import { cn } from '../lib/utils';
 import { MarkdownEditorToolbar } from './MarkdownEditorToolbar';
@@ -21,6 +25,66 @@ declare module '@tiptap/core' {
     markdown: MarkdownStorage;
   }
 }
+
+/** Single-line HTML block so markdown-it keeps the element as one raw block. */
+function compactHtml(html: string): string {
+  return html.replace(/\s*\n\s*/g, ' ').trim();
+}
+
+/** Serializes a block node as raw HTML, preserving attributes markdown cannot express. */
+function writeNodeHtml(state: any, node: any) {
+  const html = getHTMLFromFragment(Fragment.from(node), node.type.schema);
+  state.write(compactHtml(html));
+  state.closeBlock(node);
+}
+
+/**
+ * Fidelity paragraph serializer.
+ *
+ * Two things a plain markdown paragraph cannot carry, both required for
+ * "publish exactly what the author wrote":
+ *  - an empty paragraph (a spacer line) → `<p></p>`;
+ *  - text alignment → raw HTML with the style attribute.
+ * Everything else keeps the standard markdown serialization.
+ */
+const FidelityParagraph = Paragraph.extend({
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: any, node: any) {
+          const align = node.attrs?.textAlign;
+          if (align && align !== 'left') return writeNodeHtml(state, node);
+          if (node.childCount === 0) {
+            state.write('<p></p>');
+            state.closeBlock(node);
+            return;
+          }
+          state.renderInline(node);
+          state.closeBlock(node);
+        },
+        parse: {},
+      },
+    } as any;
+  },
+});
+
+/** Fidelity heading serializer — aligned headings serialize as styled HTML. */
+const FidelityHeading = Heading.extend({
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: any, node: any) {
+          const align = node.attrs?.textAlign;
+          if (align && align !== 'left') return writeNodeHtml(state, node);
+          state.write('#'.repeat(node.attrs.level) + ' ');
+          state.renderInline(node);
+          state.closeBlock(node);
+        },
+        parse: {},
+      },
+    } as any;
+  },
+});
 
 export interface MarkdownEditorProps {
   /** Initial markdown content to populate the editor with. */
@@ -131,7 +195,7 @@ export function MarkdownEditor({
   const editor = useEditor({
     // The first page can render on the server, where tiptap won't build an editor.
     immediatelyRender: false,
-    extensions: [StarterKit, Highlight, Typography, Image, Underline, TextAlign.configure({ types: ['paragraph', 'heading'] }), TableKit.configure({ table: { resizable: true } }), Markdown],
+    extensions: [StarterKit.configure({ paragraph: false, heading: false }), FidelityParagraph, FidelityHeading, Highlight, Typography, Image, Underline, TextAlign.configure({ types: ['paragraph', 'heading'] }), TableKit.configure({ table: { resizable: true } }), Markdown.configure({ html: true, breaks: true })],
     content,
     editable,
     editorProps: {
