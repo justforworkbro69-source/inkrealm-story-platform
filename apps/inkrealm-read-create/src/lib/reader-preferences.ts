@@ -19,6 +19,18 @@ export const READER_PALETTES = {
 export type ReaderTheme = keyof typeof READER_PALETTES;
 export type ReaderTypeface = 'atkinson' | 'sans' | 'serif';
 
+export type SpeechTone = 'balanced' | 'warm' | 'bright' | 'calm' | 'deep' | 'lively';
+
+/** Narration tone presets for "Listen to Chapter" (speechSynthesis rate/pitch). */
+export const SPEECH_TONES: { id: SpeechTone; label: string; rate: number; pitch: number; hint: string }[] = [
+  { id: 'balanced', label: 'Balanced', rate: 1, pitch: 1, hint: 'Natural default narration' },
+  { id: 'warm', label: 'Warm', rate: 0.92, pitch: 0.9, hint: 'Soft, gentle storyteller' },
+  { id: 'bright', label: 'Bright', rate: 1.04, pitch: 1.15, hint: 'Clear and lifted' },
+  { id: 'calm', label: 'Calm', rate: 0.85, pitch: 0.97, hint: 'Slow and soothing' },
+  { id: 'deep', label: 'Deep', rate: 0.92, pitch: 0.75, hint: 'Low and dramatic' },
+  { id: 'lively', label: 'Lively', rate: 1.15, pitch: 1.08, hint: 'Energetic pace' },
+];
+
 export interface ReaderSettings {
   fontSize: number;
   typeface: ReaderTypeface;
@@ -28,6 +40,10 @@ export interface ReaderSettings {
   theme: ReaderTheme;
   /** Auto-scroll speed 1..5 (shared with the cross-device preferences record). */
   scrollSpeed: number;
+  /** Narration tone preset for Listen to Chapter (device-local). */
+  speechTone?: SpeechTone;
+  /** Preferred system voice URI for Listen to Chapter (device-local). */
+  speechVoice?: string;
 }
 
 export const READER_SETTINGS_STORAGE_KEY = 'inkrealm-reader-settings';
@@ -40,6 +56,8 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   widePage: false,
   theme: 'parchment',
   scrollSpeed: 2,
+  speechTone: 'balanced',
+  speechVoice: '',
 };
 
 /** Font-family CSS for a reader typeface choice. */
@@ -66,6 +84,8 @@ export function loadLocalReaderSettings(): ReaderSettings {
       widePage: Boolean(parsed.widePage),
       scrollSpeed: clamp(Math.round(Number(parsed.scrollSpeed) || fallback.scrollSpeed), 1, 5),
       theme: Object.prototype.hasOwnProperty.call(READER_PALETTES, parsed.theme ?? '') ? (parsed.theme as ReaderTheme) : fallback.theme,
+      speechTone: SPEECH_TONES.some(t => t.id === parsed.speechTone) ? (parsed.speechTone as SpeechTone) : fallback.speechTone ?? 'balanced',
+      speechVoice: typeof parsed.speechVoice === 'string' ? parsed.speechVoice.slice(0, 200) : fallback.speechVoice,
     };
   } catch {
     return fallback;
