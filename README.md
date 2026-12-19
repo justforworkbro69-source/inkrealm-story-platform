@@ -49,6 +49,8 @@ node scripts/verify-phase-2-author-workflow.mjs      # author submission workflo
 node scripts/verify-platform-upgrade-logic.mjs       # pure-logic suite (permissions, guilds, InkDrops, member IDs, genres, announcements) — run this after changing packages/components/platform
 node scripts/verify-server-imports.mjs               # guards *.functions.ts against server-only imports leaking into client bundles
 node scripts/verify-critical-handlers.mjs             # regression locks for the security/scaling fixes (URL safety, pagination, claim races, invite handling)
+node scripts/verify-zite-sync.mjs                     # Zite sync invariants (schema integrity, generated accessors, env vars, unique RPC names)
+npx zitejs generate && git diff --exit-code -- zite.schema.json .zite/   # generated files must match the schema exactly
 npm run lint                                          # ESLint: errors fail CI; warnings ratchet existing style debt
 ```
 
