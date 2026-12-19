@@ -24,6 +24,8 @@ const helpFns = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
 const ciWorkflow = read('.github/workflows/ci.yml');
 const readinessDoc = read('docs/RELEASE_READINESS.md');
 const studioIndex = read('apps/inkrealm-writer-s-studio/src/routes/index.tsx');
+const notFoundRoute = read('apps/inkrealm-read-create/src/routes/$.tsx');
+const studioNotFound = read('apps/inkrealm-writer-s-studio/src/routes/$.tsx');
 const studioWorkspace = read('apps/inkrealm-writer-s-studio/src/routes/novel.$storyId.tsx');
 const adminCenter = read('apps/inkrealm-read-create/src/components/AdminControlCenter.tsx');
 const staffWorkspace = read('apps/inkrealm-read-create/src/components/StaffWorkspace.tsx');
@@ -179,6 +181,14 @@ has(adminCenter, /StaffManagementPanel/, 'admin centre embeds staff management')
 has(adminCenter, /SupportQueuePanel/, 'admin centre embeds the support inbox');
 has(staffWorkspace, /'supermoderator'/, 'staff workspace ships per-role dashboards');
 has(staffWorkspace, /'secondary-admin'/, 'staff workspace covers the secondary admin role');
+
+console.log('\n#20 discovery fixes and polish');
+has(notFoundRoute, /404 · Page not found/, 'reader app ships a themed 404 catch-all');
+has(studioNotFound, /404 · Page not found/, 'studio ships a themed 404 catch-all');
+has(notFoundRoute, /\?q=/, '404 search feeds the home search via the q parameter');
+has(homeRoute, /URLSearchParams\(window\.location\.search\)\.get\('q'\)/, 'home pre-fills search from the q parameter');
+check(!/export const listPublishedStories(?:(?!export const)[\s\S])*limit:\s*\d+/.test(stories), 'public catalogue is fully paged (no silent row caps)');
+has(homeRoute, /isNew=\(story:Story\)/, 'shelf cards badge recently updated stories');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);
