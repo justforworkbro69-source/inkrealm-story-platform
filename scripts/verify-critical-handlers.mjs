@@ -135,6 +135,13 @@ has(stories, /Batch delivery failed[\s\S]{0,400}Email\.send\(/, 'announcement ba
 has(stories, /for\(let i=0;i<progress\.length;i\+=25\)/, 'listMyReadingHistory batches its chapter/story lookups');
 has(stories, /listAuthUsers\(\)\.then\(records=>\(\{records,total:records\.length\}\)\)/, 'owner dashboard account total comes from the full paged directory');
 has(stories, /findAllRows<any>\(zite\.libraryAndFollows/, 'listMyLibrary pages the full saved-items list (no 1000 cap)');
+has(homeRoute, /const \[homeShelf,setHomeShelf\]=useState/, 'home page keeps the compact tabbed shelf switcher (one shelf at a time)');
+has(homeRoute, /Surprise me/, 'home shelf bar keeps the Surprise me discovery action');
+check((() => {
+  const block = homeRoute.slice(homeRoute.indexOf('{(()=>{const rec='), homeRoute.indexOf('</>;})()}', homeRoute.indexOf('{(()=>{const rec=')));
+  // Exactly two mutually exclusive shelves: search results OR the active tab.
+  return (block.match(/<StoryShelf /g) || []).length === 2;
+})(), 'home shelf block renders one active shelf (search or tab), not a stacked wall of shelves');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);
