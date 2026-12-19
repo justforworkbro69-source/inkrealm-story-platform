@@ -21,6 +21,7 @@ const assetUrls = read('packages/components/platform/asset-urls.ts');
 const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.tsx');
 const supportQueue = read('apps/inkrealm-read-create/src/components/SupportQueuePanel.tsx');
 const helpFns = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
+const ciWorkflow = read('.github/workflows/ci.yml');
 const homeRoute = read('apps/inkrealm-read-create/src/routes/index.tsx');
 const chapterRoute = read('apps/inkrealm-read-create/src/routes/chapter.$chapterId.tsx');
 const readerPrefs = read('apps/inkrealm-read-create/src/lib/reader-preferences.ts');
@@ -142,6 +143,15 @@ check((() => {
   // Exactly two mutually exclusive shelves: search results OR the active tab.
   return (block.match(/<StoryShelf /g) || []).length === 2;
 })(), 'home shelf block renders one active shelf (search or tab), not a stacked wall of shelves');
+
+console.log('\n#17 sync guards and home experience');
+has(ciWorkflow, /branches: \[main, '\*\*\/arena\*\*'\]|'arena\/\*\*'/, 'CI runs the full pipeline on arena branch pushes');
+has(ciWorkflow, /verify-zite-sync\.mjs/, 'CI enforces the zite sync invariants');
+has(ciWorkflow, /git diff --exit-code -- zite\.schema\.json \.zite\//, 'CI fails on zite generate drift');
+has(homeRoute, /pendingComponent: HomePending/, 'home route shows a skeleton while the catalogue loads');
+has(homeRoute, /errorComponent: HomeLoadError/, 'home route offers a retryable error screen');
+has(homeRoute, /inkrealm-shelf-view/, 'shelf row/grid view preference persists across visits');
+has(chapterRoute, /Auto-scroll speed/, 'chapter page exposes the auto-scroll speed control');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);

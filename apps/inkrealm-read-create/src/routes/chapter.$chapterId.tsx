@@ -149,6 +149,9 @@ function PublicChapterPage() {
         <label className="flex items-center gap-1">Spacing
           <input type="range" min={13} max={26} value={Math.round(settings.lineSpacing*10)} onChange={e=>updateSettings({lineSpacing:Number(e.target.value)/10})} className="w-24" aria-label="Line spacing" />
         </label>
+        <label className="flex items-center gap-1">Scroll speed
+          <input type="range" min={1} max={5} value={settings.scrollSpeed} onChange={e=>updateSettings({scrollSpeed:Number(e.target.value)})} className="w-20" aria-label="Auto-scroll speed" />
+        </label>
         <button onClick={()=>updateSettings({widePage:!settings.widePage})} aria-pressed={settings.widePage} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{settings.widePage?'Standard margins':'Wider page'}</button>
         <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#d4af37] bg-[#2b2052] text-[#f5e4b4]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
       </div>
