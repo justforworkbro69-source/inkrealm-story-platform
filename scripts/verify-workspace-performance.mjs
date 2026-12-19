@@ -14,13 +14,14 @@ assert.match(reader, /unavailable: true/, 'Reader preview should degrade gracefu
 assert.match(reader, /Live story catalogue is not connected in this preview/, 'Unavailable live data should be disclosed, never fabricated');
 assert.match(reader, /ChapterDiscussion=lazy\(/, 'Chapter discussions should load on demand');
 assert.match(reader, /GuildHallPanel=lazy\(/, 'Guild Hall should load on demand');
-assert.match(reader, /OwnerOperationsPanel, \{ AnnouncementStrip \}/, 'Announcement strip must remain available in the shell');
+assert.match(reader, /OwnerOperationsPanel/, 'Owner operations must remain available');
+assert.match(reader, /AnnouncementStrip/, 'Announcement strip must remain available in the shell');
 assert.match(reader, /const MarkdownEditor = lazy\(/, 'Reader rich-text editing should load on demand');
 assert.match(reader, /const Markdown = lazy\(/, 'Reader Markdown renderer should load on demand');
-const homeOrder = ['<ContinueReadingPanel', 'title="Discover Stories"', 'title="New Voices"', 'title="Trending Now"'].map(token => reader.indexOf(token));
+const homeOrder = ['<ContinueReadingPanel', "title:'Discover Stories'", "title:'Trending Now'", "title:'New Voices'"].map(token => reader.indexOf(token));
 assert.ok(homeOrder.every(index => index >= 0), 'All priority home sections should be present');
-assert.deepEqual(homeOrder, [...homeOrder].sort((a, b) => a - b), 'Homepage should prioritize Continue, Discover, New Voices, then Trending');
-assert.match(reader, /\.slice\(0,8\)/, 'Homepage shelves should be capped at eight cards');
+assert.ok(reader.indexOf('<ContinueReadingPanel') < reader.indexOf('key={active.key}'), 'Continue Reading must render before the active shelf');
+assert.match(reader, /\.slice\(0,12\)/, 'Homepage shelves should be capped at twelve cards (tabbed shelf design)');
 assert.match(shelf, /loading="lazy"/, 'Story cover art should be lazy-loaded');
 assert.match(studioHome, /StudioAnalyticsPanel=lazy\(/, 'Studio analytics should be deferred');
 assert.match(studioHome, /StudioInsightsPanel=lazy\(/, 'Studio insights should be deferred');

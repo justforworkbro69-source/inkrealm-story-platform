@@ -46,14 +46,10 @@ export function MemberIdChip({ memberId, size = 'md' }: { memberId: string | nul
       /* clipboard unavailable */
     }
   };
-  const canonical = memberId.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const readableId = canonical.startsWith('INK') && canonical.length === 13
-    ? `INK-${canonical.slice(3, 8)}-${canonical.slice(8)}`
-    : memberId;
   return (
-    <button type="button" onClick={copy} title={`Copy Member ID ${memberId}`} aria-label={`Copy Member ID ${readableId}`} className={`inline-flex min-h-8 items-center gap-2 rounded-full border border-violet-400/70 bg-violet-500/10 px-3 ${size === 'sm' ? 'py-1 text-sm' : 'py-1.5 text-base'} font-black tracking-[.08em] text-violet-800 shadow-sm`}>
-      <span className="font-mono">{readableId}</span>
-      {copied ? <><Check size={14} aria-hidden /><span className="text-[10px] tracking-normal">Copied</span></> : <><Copy size={14} aria-hidden /><span className="text-[10px] tracking-normal">Copy ID</span></>}
+    <button type="button" onClick={copy} title="Copy Member ID" aria-label={`Copy Member ID ${memberId}`} className={`inline-flex items-center gap-1.5 rounded-full border border-violet-400/60 bg-violet-500/10 px-2.5 ${size === 'sm' ? 'py-0.5 text-[11px]' : 'py-1 text-xs'} font-black tracking-wide text-violet-700`}>
+      <span className="font-mono">{memberId}</span>
+      {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
     </button>
   );
 }

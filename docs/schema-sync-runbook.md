@@ -4,7 +4,7 @@
 
 - `zite.schema.json` declares **53 tables**: the original 47 plus 6 new tables (`Guilds`, `Guild Members`, `Guild Moderators`, `Guild Post Reactions`, `Genre Catalogue`, `InkDrops Transactions`) and additive fields on existing tables (`Reader Profiles`, `Platform Announcements`, `Guild Hall Posts`, `Platform Reports`, `Stories`).
 - `.zite/db.ts` and each app's `.zite/` typings are regenerated from that schema (`npx zitejs generate`).
-- **The remote database has not been synced.** `zitejs sync` requires the schema sync token, which is not available in this environment. No new table or field has been written to the live database, and no JSON-document fallback is written into existing tables.
+- **Sync status is per-environment and changes over time.** At the time this runbook was written, `zitejs sync` had not been run against the live database (it requires the schema sync token). Do not rely on this line as current state — the authoritative check is the runtime probe `hasCapability('<name>')` in `apps/inkrealm-read-create/src/lib/platform-core.server.ts`, and every dependent UI reports an honest "Schema sync required" state until the tables exist. No JSON-document fallback is written into existing tables.
 
 ## How the code behaves before sync
 

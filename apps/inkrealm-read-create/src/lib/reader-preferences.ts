@@ -1,0 +1,92 @@
+/**
+ * Shared reader appearance preferences for INKREALM reading surfaces (the
+ * in-app reader on the home route and the standalone chapter page). Keeping
+ * one definition means both surfaces show the same themes and typography and
+ * both persist settings under the same localStorage key.
+ */
+export const READER_PALETTES = {
+ parchment:{background:'#F7F0E3',ink:'#342D27',shell:'#EDE3D2',panel:'#F8F2E8',border:'#D8CBB6',accent:'#8A6735'},
+ white:{background:'#F1F0EC',ink:'#292A2D',shell:'#E8E7E2',panel:'#F6F5F1',border:'#D3D2CC',accent:'#6256C7'},
+ 'warm-gray':{background:'#E9E8E4',ink:'#303238',shell:'#DEDED9',panel:'#F1F0EC',border:'#C9C9C2',accent:'#6256C7'},
+ 'soft-green':{background:'#E7EEE8',ink:'#29382F',shell:'#DCE7DE',panel:'#F0F5F0',border:'#C7D6C9',accent:'#47785D'},
+ sepia:{background:'#F0E2C8',ink:'#493A27',shell:'#E5D4B6',panel:'#F7EBD5',border:'#D3BE99',accent:'#8B6533'},
+ slate:{background:'#26313D',ink:'#E8EDF3',shell:'#202A35',panel:'#2D3946',border:'#465462',accent:'#8D9FEA'},
+ night:{background:'#171B24',ink:'#EEF0F4',shell:'#1D2430',panel:'#232B38',border:'#394454',accent:'#9C8BEA'},
+ lavender:{background:'#F0ECF6',ink:'#342D3E',shell:'#E5DDEC',panel:'#F7F3FA',border:'#D3C7DE',accent:'#7651B8'},
+ inkstone:{background:'#E7F0F3',ink:'#20343D',shell:'#DCE9ED',panel:'#F1F7F8',border:'#C2D7DE',accent:'#176783'}
+} as const;
+
+export type ReaderTheme = keyof typeof READER_PALETTES;
+export type ReaderTypeface = 'atkinson' | 'sans' | 'serif';
+
+export interface ReaderSettings {
+  fontSize: number;
+  typeface: ReaderTypeface;
+  lineSpacing: number;
+  width: number;
+  widePage: boolean;
+  theme: ReaderTheme;
+  /** Auto-scroll speed 1..5 (shared with the cross-device preferences record). */
+  scrollSpeed: number;
+}
+
+export const READER_SETTINGS_STORAGE_KEY = 'inkrealm-reader-settings';
+
+export const DEFAULT_READER_SETTINGS: ReaderSettings = {
+  fontSize: 18,
+  typeface: 'sans',
+  lineSpacing: 1.7,
+  width: 760,
+  widePage: false,
+  theme: 'parchment',
+  scrollSpeed: 2,
+};
+
+/** Font-family CSS for a reader typeface choice. */
+export function readerFontFamily(typeface: ReaderTypeface): string {
+  return typeface === 'atkinson' ? 'Atkinson Hyperlegible, Arial, sans-serif' : typeface === 'serif' ? 'Georgia, Times New Roman, serif' : 'Inter, Helvetica Neue, sans-serif';
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Loads locally stored reader settings, clamped to the supported ranges. */
+export function loadLocalReaderSettings(): ReaderSettings {
+  const fallback = { ...DEFAULT_READER_SETTINGS };
+  try {
+    const raw = window.localStorage.getItem(READER_SETTINGS_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<ReaderSettings>;
+    return {
+      fontSize: clamp(Number(parsed.fontSize) || fallback.fontSize, 15, 30),
+      typeface: (['atkinson', 'sans', 'serif'] as const).includes(parsed.typeface as ReaderTypeface) ? (parsed.typeface as ReaderTypeface) : fallback.typeface,
+      lineSpacing: clamp(Number(parsed.lineSpacing) || fallback.lineSpacing, 1.3, 2.6),
+      width: clamp(Number(parsed.width) || fallback.width, 480, 1100),
+      widePage: Boolean(parsed.widePage),
+      scrollSpeed: clamp(Math.round(Number(parsed.scrollSpeed) || fallback.scrollSpeed), 1, 5),
+      theme: Object.prototype.hasOwnProperty.call(READER_PALETTES, parsed.theme ?? '') ? (parsed.theme as ReaderTheme) : fallback.theme,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+/** Persists reader settings to localStorage (client only). */
+export function saveLocalReaderSettings(settings: ReaderSettings): void {
+  try {
+    window.localStorage.setItem(READER_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Storage may be unavailable (private mode); reading still works for this session.
+  }
+}
+
+/**
+ * Chapter progress 0..100 from the page scroll position. Returns 100 when the
+ * page cannot scroll (short chapters are finished once opened).
+ */
+export function computeReaderProgressPercent(): number {
+  const doc = document.documentElement;
+  const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+  return Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100)));
+}

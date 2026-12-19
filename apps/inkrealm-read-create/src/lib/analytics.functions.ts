@@ -19,6 +19,7 @@ import {
   findAllRows,
   hasCapability,
   listActiveRoles,
+  listAuthUsers,
   requireNotRestricted,
   requirePlatformRole,
   tableClient,
@@ -114,7 +115,7 @@ export const getAdminAnalyticsSuite = signedInFn({
     findAllRows(zite.readerProfiles, { limit: 2000 }).catch(() => [] as any[]),
     findAllRows(zite.reviewsAndComments, { limit: 4000 }).catch(() => [] as any[]),
     findAllRows(zite.platformRoles, { filters: { active: true }, limit: 2000 }).catch(() => [] as any[]),
-    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }).then(result => result.records as any[]).catch(() => [] as any[]),
+    listAuthUsers(),
   ]);
 
   const publishedStories = (stories as any[]).filter(story => story.storyStatus === 'Published');
@@ -436,7 +437,7 @@ export const getMyReaderAnalytics = signedInFn({
 
   // Followed authors.
   const followedAuthorIds = follows.map(row => String(row.targetId ?? '')).filter(Boolean);
-  const authorUsers = followedAuthorIds.length ? await zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }).then(result => result.records as any[]).catch(() => [] as any[]) : [];
+  const authorUsers = followedAuthorIds.length ? await listAuthUsers() : [];
   const authorNameById = new Map(authorUsers.map(user => [String(user.id), [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || String(user.name ?? 'INKREALM Author')]));
   const followedAuthors = followedAuthorIds.map(id => ({ id, name: authorNameById.get(id) ?? 'INKREALM Author' }));
 

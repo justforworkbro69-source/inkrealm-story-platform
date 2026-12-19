@@ -1,9 +1,20 @@
-import { createTableClient, tickets, ticketMessages, reports, copyrightComplaints, counterNotices, policies, acceptances, notifications, userSafetyControls, plagiarismInvestigations, repeatInfringerRecords } from './help-tables.server';
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
+import { createTableClient } from 'zitejs/runtime';
 import { zite } from 'zitejs/db';
 import { effectiveRoles, isPendingStaffRow } from '@project/components/platform/permissions';
+import { findAuthUser, listAuthUsers } from './platform-core.server';
+import { isSafeAssetUrl, UNSAFE_ASSET_URL_MESSAGE } from '@project/components/platform/asset-urls';
+const safeAsset = () => z.string().url().max(2000).refine(isSafeAssetUrl, { error: UNSAFE_ASSET_URL_MESSAGE });
 
+const tickets = createTableClient<any, any>('SupportTickets');
+const ticketMessages = createTableClient<any, any>('SupportTicketMessages');
+const reports = createTableClient<any, any>('PlatformReports');
+const copyrightComplaints = createTableClient<any, any>('CopyrightComplaints');
+const counterNotices = createTableClient<any, any>('CopyrightCounterNotices');
+const policies = createTableClient<any, any>('PolicyDocuments');
+const acceptances = createTableClient<any, any>('PolicyAcceptances');
+const notifications = createTableClient<any, any>('PlatformNotifications');
 
 async function staffRole(userId: string) {
   const { records } = await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 30 });
@@ -89,7 +100,7 @@ export const listSupportQueueV2 = signedInFn({ method: 'GET', description: 'List
 export const listSupportStaffDirectory = signedInFn({ method: 'GET', description: 'Lists only staff names and roles eligible for support-ticket assignment' }).handler(async ({ context }) => {
   await staffRole(context.user.id);
   const [users, roles] = await Promise.all([
-    zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 2000 }),
+    listAuthUsers().then(records=>({records})),
     zite.platformRoles.findAll({ filters: { active: true }, limit: 2000 }),
   ]);
   const staffRoles = roles.records.filter(r => !isPendingStaffRow(r) && ['Owner', 'Co-owner', 'Admin', 'Moderator'].includes(r.role ?? ''));
@@ -119,7 +130,7 @@ export const updateSupportTicket = signedInFn({ method: 'POST', description: 'Up
 });
 
 export const submitPlatformReport = signedInFn({ method: 'POST', description: 'Submits a private report about content or account conduct' })
-.validator(z.object({ category: reportCategory, targetType: z.enum(['Story', 'Chapter', 'Comment', 'Review', 'User', 'Profile', 'Artwork', 'Other']), targetId: z.string().max(200).default(''), targetUrl: z.string().url().max(2000).or(z.literal('')).default(''), reportedUserId: z.string().max(200).default(''), description: z.string().trim().min(20).max(6000), evidenceUrls: z.string().max(4000).default('') }))
+.validator(z.object({ category: reportCategory, targetType: z.enum(['Story', 'Chapter', 'Comment', 'Review', 'User', 'Profile', 'Artwork', 'Other']), targetId: z.string().max(200).default(''), targetUrl: safeAsset().or(z.literal('')).default(''), reportedUserId: z.string().max(200).default(''), description: z.string().trim().min(20).max(6000), evidenceUrls: z.string().max(4000).default('').refine(value=>String(value).split(/\r?\n/).map(line=>line.trim()).filter(Boolean).every(isSafeAssetUrl),{error:'Every evidence link must be an https:// URL or an app path starting with /.'}) }))
 .handler(async ({ data, context }) => {
   const recent = await reports.findAll({ filters: { reporterUserId: context.user.id }, limit: 50 });
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -154,7 +165,7 @@ export const updatePlatformReport = signedInFn({ method: 'POST', description: 'U
 });
 
 export const submitCopyrightComplaint = publicFn({ method: 'POST', description: 'Receives a private copyright complaint with required identifying details and declarations' })
-.validator(z.object({ fullName: z.string().trim().min(2).max(180), email: z.string().email().max(254), mailingAddress: z.string().trim().min(5).max(1200), authority: z.enum(['Copyright owner', 'Authorized representative']), originalWork: z.string().trim().min(20).max(6000), ownershipEvidence: z.string().trim().min(10).max(6000), infringingUrl: z.string().url().max(2000), explanation: z.string().trim().min(20).max(6000), goodFaith: z.literal(true), legalDeclaration: z.literal(true), signature: z.string().trim().min(2).max(180) }))
+.validator(z.object({ fullName: z.string().trim().min(2).max(180), email: z.string().email().max(254), mailingAddress: z.string().trim().min(5).max(1200), authority: z.enum(['Copyright owner', 'Authorized representative']), originalWork: z.string().trim().min(20).max(6000), ownershipEvidence: z.string().trim().min(10).max(6000), infringingUrl: safeAsset(), explanation: z.string().trim().min(20).max(6000), goodFaith: z.literal(true), legalDeclaration: z.literal(true), signature: z.string().trim().min(2).max(180) }))
 .handler(async ({ data }) => {
   const recent = await copyrightComplaints.findAll({ filters: { contactEmail: data.email }, limit: 30 });
   const hourAgo = Date.now() - 60 * 60 * 1000;
@@ -192,7 +203,7 @@ export const updateCopyrightComplaint = signedInFn({ method: 'POST', description
 });
 
 export const submitCopyrightCounterNotice = signedInFn({ method: 'POST', description: 'Submits a private counter-notice for review by authorized copyright staff' })
-.validator(z.object({ complaintReference: z.string().trim().min(5).max(80), email: z.string().email().max(254), mailingAddress: z.string().trim().min(5).max(1200), materialUrl: z.string().url().max(2000), explanation: z.string().trim().min(30).max(6000), goodFaith: z.literal(true), declaration: z.literal(true), signature: z.string().trim().min(2).max(180) }))
+.validator(z.object({ complaintReference: z.string().trim().min(5).max(80), email: z.string().email().max(254), mailingAddress: z.string().trim().min(5).max(1200), materialUrl: safeAsset(), explanation: z.string().trim().min(30).max(6000), goodFaith: z.literal(true), declaration: z.literal(true), signature: z.string().trim().min(2).max(180) }))
 .handler(async ({ data, context }) => {
   const { records } = await copyrightComplaints.findAll({ filters: { complaintReference: data.complaintReference }, limit: 1 });
   if (!records[0] || records[0].affectedUserId !== context.user.id || records[0].infringingUrl !== data.materialUrl) throw new ZiteError('NOT_FOUND', 'No matching copyright case and material URL assigned to this account was found. Contact support if you believe you are the affected publisher.');
@@ -342,6 +353,7 @@ export const updateCopyrightCounterNotice = signedInFn({ method:'POST', descript
 });
 
 
+const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
 
 export const listMyUserSafetyControls = signedInFn({method:'GET',description:'Lists only the signed-in user’s block and mute controls'}).handler(async({context})=>{
  const {records}=await userSafetyControls.findAll({filters:{ownerUserId:context.user.id},sort:[{field:'createdAt',direction:'desc'}],limit:500});
@@ -350,8 +362,8 @@ export const listMyUserSafetyControls = signedInFn({method:'GET',description:'Li
 
 export const setMyUserSafetyControl = signedInFn({method:'POST',description:'Creates a block or mute preference for another existing INKREALM account'}).validator(z.object({targetUserId:z.string().trim().min(1),type:z.enum(['Block','Mute']),reason:z.string().max(1000).default('')})).handler(async({data,context})=>{
  if(data.targetUserId===context.user.id)throw new ZiteError('BAD_REQUEST','You cannot block or mute your own account');
- const users=await zite.auth.findAllUsers({appIds:['9rjvb9rssf'],limit:2000});
- if(!users.records.some(u=>u.id===data.targetUserId))throw new ZiteError('NOT_FOUND','That INKREALM account could not be found');
+ const targetAccount=await findAuthUser(data.targetUserId);
+ if(!targetAccount)throw new ZiteError('NOT_FOUND','That INKREALM account could not be found');
  const existing=await userSafetyControls.findAll({filters:{ownerUserId:context.user.id,targetUserId:data.targetUserId,controlType:data.type},limit:10});
  if(existing.records.length)return {saved:true,existing:true};
  await userSafetyControls.create({record:{ownerUserId:context.user.id,targetUserId:data.targetUserId,controlType:data.type,reason:data.reason,createdAt:new Date().toISOString()}});
@@ -366,6 +378,8 @@ export const removeMyUserSafetyControl = signedInFn({method:'POST',description:'
 });
 
 
+const plagiarismInvestigations = createTableClient<any, any>('PlagiarismInvestigations');
+const repeatInfringerRecords = createTableClient<any, any>('RepeatInfringerRecords');
 
 const makeFiveWordShingles = (body:string) => {
  const words=body.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>2);

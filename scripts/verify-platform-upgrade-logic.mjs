@@ -24,6 +24,7 @@ const modules = [
   'packages/components/genres/catalogue.ts',
   'packages/components/platform/genre-catalogue.ts',
   'packages/components/platform/permissions.ts',
+  'packages/components/platform/asset-urls.ts',
 ];
 
 let failures = 0;
@@ -151,6 +152,11 @@ try {
   check('left member cannot post', guilds.canPostInGuild(actor({ guildMemberships: [{ guildId: 'g9', role: 'Member', status: 'Left' }] }), 'g9') === false);
   check('plain reader cannot post', guilds.canPostInGuild(actor({ userId: 'u5' }), 'g9') === false);
   check('only platform supervisors create official guilds', guilds.canCreateOfficialGuild(['Admin']) === true && guilds.canCreateOfficialGuild(['Reader']) === false);
+  check('creator can transfer guild leadership', guilds.canTransferGuildLeadership(creator, { creatorUserId: 'u1' }, 'g1') === true);
+  check('active Leader can transfer guild leadership', guilds.canTransferGuildLeadership(actor({ guildMemberships: [{ guildId: 'g1', role: 'Leader', status: 'Active' }] }), {}, 'g1') === true);
+  check('guild moderator cannot transfer guild leadership', guilds.canTransferGuildLeadership(actor({ userId: 'u3', moderatorGuildIds: ['g1'] }), { creatorUserId: 'u1' }, 'g1') === false);
+  check('platform supervisor can transfer guild leadership', guilds.canTransferGuildLeadership(actor({ roles: ['Admin'] }), { creatorUserId: 'u1' }, 'g1') === true);
+  check('plain member cannot transfer guild leadership', guilds.canTransferGuildLeadership(actor({ userId: 'u2', guildMemberships: [{ guildId: 'g1', role: 'Member', status: 'Active' }] }), { creatorUserId: 'u1' }, 'g1') === false);
 
   // ---- Genre catalogue ---------------------------------------------------
   const cat = await load('packages/components/genres/catalogue.ts');
@@ -305,6 +311,22 @@ try {
 
   const pc = await load('packages/components/platform/genre-catalogue.ts');
   check('platform genre-catalogue re-exports filter forms', typeof pc.genreFilterForms === 'function');
+
+  // ---- Asset URL safety --------------------------------------------------
+  const asset = await load('packages/components/platform/asset-urls.ts');
+  check('accepts https asset URL', asset.isSafeAssetUrl('https://cdn.example.com/cover.png') === true);
+  check('accepts root-relative app path', asset.isSafeAssetUrl('/uploads/cover.png') === true);
+  check('accepts localhost http for development', asset.isSafeAssetUrl('http://localhost:3000/x.png') === true);
+  check('rejects javascript: URLs', asset.isSafeAssetUrl('javascript:alert(1)') === false);
+  check('rejects data: URLs', asset.isSafeAssetUrl('data:image/svg+xml,<svg/>') === false);
+  check('rejects file: URLs', asset.isSafeAssetUrl('file:///etc/passwd') === false);
+  check('rejects blob: URLs', asset.isSafeAssetUrl('blob:https://example.com/uuid') === false);
+  check('rejects ftp: URLs', asset.isSafeAssetUrl('ftp://example.com/x') === false);
+  check('rejects protocol-relative URLs', asset.isSafeAssetUrl('//evil.example.com/x') === false);
+  check('rejects bare relative strings', asset.isSafeAssetUrl('x.png') === false);
+  check('rejects embedded credentials', asset.isSafeAssetUrl('https://user:pass@example.com/x') === false);
+  check('rejects empty and non-strings', asset.isSafeAssetUrl('') === false && asset.isSafeAssetUrl(null) === false);
+  check('rejects overlong URLs', asset.isSafeAssetUrl('https://example.com/' + 'a'.repeat(2100)) === false);
 
   console.log(`\n${checks - failures}/${checks} checks passed across ${modules.length} modules.`);
 } finally {
