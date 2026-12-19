@@ -62,7 +62,7 @@ function walk(dir) {
     const source = readFileSync(full, 'utf8');
     // Only real environment reads count (comment mentions of names such as
     // ZITE_TAILWIND_THEME in the zite toolchain do not create an env contract).
-    for (const m of source.matchAll(/process\.env(?:\.\s*|\[\s*['"])(ZITE_[A-Z0-9_]+)/g)) used.add(m[1]);
+    for (const m of source.matchAll(/(?:process|import\.meta)\.env(?:\??\.\s*|\[\s*['"])(ZITE_[A-Z0-9_]+)/g)) used.add(m[1]);
   }
 }
 for (const dir of ['apps', 'packages', 'automations', 'scripts']) {
