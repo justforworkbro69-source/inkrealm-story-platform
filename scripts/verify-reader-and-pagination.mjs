@@ -9,7 +9,7 @@ const offlineReader = read('../apps/inkrealm-read-create/src/components/OfflineR
 const sw = read('../apps/inkrealm-read-create/public/inkrealm-sw.js');
 const stories = read('../apps/inkrealm-read-create/src/lib/stories.functions.ts');
 
-assert.match(css, /\.reader-copy \.prose p[\s\S]*?margin-bottom: 0\.7em/, 'reader paragraphs must have reduced, consistent spacing');
+assert.match(css, /\.reader-copy \.prose p[\s\S]*?margin-top: 1\.25em[\s\S]*?margin-bottom: 1\.25em/, 'reader paragraphs must preserve Writer Studio paragraph spacing');
 assert.match(readerRoute, /reader-copy/, 'online standalone chapter page must use the reader typography');
 assert.match(offlineReader, /reader-copy/, 'offline reading must use the same reader typography');
 assert.match(sw, /MAX_CACHE_ENTRIES=150/, 'service-worker cache must have a hard entry cap');
