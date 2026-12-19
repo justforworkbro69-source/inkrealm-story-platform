@@ -130,7 +130,7 @@ export const updateSupportTicket = signedInFn({ method: 'POST', description: 'Up
 });
 
 export const submitPlatformReport = signedInFn({ method: 'POST', description: 'Submits a private report about content or account conduct' })
-.validator(z.object({ category: reportCategory, targetType: z.enum(['Story', 'Chapter', 'Comment', 'Review', 'User', 'Profile', 'Artwork', 'Other']), targetId: z.string().max(200).default(''), targetUrl: safeAsset().or(z.literal('')).default(''), reportedUserId: z.string().max(200).default(''), description: z.string().trim().min(20).max(6000), evidenceUrls: z.string().max(4000).default('') }))
+.validator(z.object({ category: reportCategory, targetType: z.enum(['Story', 'Chapter', 'Comment', 'Review', 'User', 'Profile', 'Artwork', 'Other']), targetId: z.string().max(200).default(''), targetUrl: safeAsset().or(z.literal('')).default(''), reportedUserId: z.string().max(200).default(''), description: z.string().trim().min(20).max(6000), evidenceUrls: z.string().max(4000).default('').refine(value=>String(value).split(/\r?\n/).map(line=>line.trim()).filter(Boolean).every(isSafeAssetUrl),{error:'Every evidence link must be an https:// URL or an app path starting with /.'}) }))
 .handler(async ({ data, context }) => {
   const recent = await reports.findAll({ filters: { reporterUserId: context.user.id }, limit: 50 });
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;

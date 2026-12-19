@@ -19,6 +19,8 @@ const platformCore = read('apps/inkrealm-read-create/src/lib/platform-core.serve
 const sharedGuilds = read('packages/components/platform/guilds.ts');
 const assetUrls = read('packages/components/platform/asset-urls.ts');
 const invitePanel = read('apps/inkrealm-read-create/src/components/InvitePanel.tsx');
+const supportQueue = read('apps/inkrealm-read-create/src/components/SupportQueuePanel.tsx');
+const helpFns = read('apps/inkrealm-read-create/src/lib/help.functions.ts');
 const homeRoute = read('apps/inkrealm-read-create/src/routes/index.tsx');
 const chapterRoute = read('apps/inkrealm-read-create/src/routes/chapter.$chapterId.tsx');
 const readerPrefs = read('apps/inkrealm-read-create/src/lib/reader-preferences.ts');
@@ -122,6 +124,16 @@ has(stories, /Duplicate Owner claim rolled back/, 'duplicate Owner claims roll b
 has(stories, /Duplicate Co-owner claim rolled back/, 'duplicate Co-owner claims roll back deterministically');
 has(stories, /durationSeconds: TOTAL seconds/, 'saveReaderProgress documents the cumulative durationSeconds contract');
 has(stories, /deprecated misspelled alias kept only for/, 'the COONWER env typo alias is documented as deprecated');
+
+console.log('\n#16 fourth-pass improvements');
+check(!homeRoute.includes('7fafazqo5n'), 'no hardcoded deployment host in the home route (same-origin paths only)');
+has(supportQueue, /safeLink\(r\.targetUrl\)/, 'staff report links are gated through isSafeAssetUrl before rendering as href');
+has(supportQueue, /safeLink\(c\.url\)/, 'staff copyright-case links are gated through isSafeAssetUrl');
+has(supportQueue, /safeLink\(n\.url\)/, 'staff counter-notice links are gated through isSafeAssetUrl');
+has(helpFns, /every\(isSafeAssetUrl\)/, 'evidence links are validated per line against the asset URL rules');
+has(stories, /Batch delivery failed[\s\S]{0,400}Email\.send\(/, 'announcement batch failures fall back to per-recipient Email.send');
+has(stories, /for\(let i=0;i<progress\.length;i\+=25\)/, 'listMyReadingHistory batches its chapter/story lookups');
+has(stories, /listAuthUsers\(\)\.then\(records=>\(\{records,total:records\.length\}\)\)/, 'owner dashboard account total comes from the full paged directory');
 
 console.log('\n-------------------------------------------');
 console.log(`Result: ${passed}/${passed + failed} checks passed.`);
