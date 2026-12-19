@@ -1,0 +1,13 @@
+import { createTableClient } from 'zitejs/runtime';
+export { createTableClient };
+export const chapterOpenEvents = createTableClient<any, any>('ChapterOpenEvents');
+export const chapterReadingSignals = createTableClient<any, any>('ChapterReadingSignals');
+export const readerCollections = createTableClient<any, any>('ReaderCollections');
+export const readerCollectionStories = createTableClient<any, any>('ReaderCollectionStories');
+export const platformInvitations = createTableClient<any, any>('PlatformInvitations');
+export const userSafetyControls = createTableClient<any, any>('UserSafetyControls');
+export const authorRightsDeclarations = createTableClient<any, any>('AuthorRightsDeclarations');
+export const platformNotifications = createTableClient<any, any>('PlatformNotifications');
+export const chapterPollVotesTable = createTableClient<any, any>('ChapterPollVotes');
+export const guildPosts = createTableClient<any, any>('GuildHallPosts');
+export const guildReplies = createTableClient<any, any>('GuildHallReplies');

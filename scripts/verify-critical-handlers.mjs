@@ -80,8 +80,11 @@ has(guilds, /COALESCE\("inkDropsBalance", 0\) = \$2/, 'debit uses a compare-and-
 has(guilds, /async function refundInkDrops|function refundInkDrops/, 'guild module defines refundInkDrops');
 
 console.log('\n#6 invite token handling and designation');
-has(invitePanel, /replaceState\(\{\},'',window\.location\.pathname\+window\.location\.hash\)/, 'invite token is scrubbed from the URL with replaceState');
-has(invitePanel, /if\(user\)window\.history\.replaceState/, 'scrub only runs once a user is present (redirect-safe)');
+has(invitePanel, /url\.searchParams\.delete\('invite'\)/, 'legacy invite query token is scrubbed from the URL');
+has(invitePanel, /url\.hash='invites'/, 'invite fragment token is scrubbed from the URL');
+has(invitePanel, /if\(user\)\{url\.searchParams\.delete/, 'scrub only runs once a user is present (redirect-safe)');
+has(stories, /#invite=/, 'new invitation links use URL fragments (never sent to servers)');
+check(!/ZITE_APP_URL[^\n]*\?invite=/.test(stories), 'invitation links no longer leak tokens through query strings');
 check(!/localStorage\.setItem\([^)]*[tT]oken/.test(invitePanel) && !/sessionStorage/.test(invitePanel), 'invite token is never persisted to web storage');
 has(schema, /"sdkName": "inviteDesignation"/, 'PlatformInvitations has the inviteDesignation column in the schema');
 has(stories, /optionalField<string>\(invite,'inviteDesignation'\)/, 'acceptPlatformInvite reads the designation column with audit-regex fallback');

@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=moderate
       - name: Verify Owner and Co-owner dashboard pages and analytics
         run: node scripts/verify-owner-dashboard-pages.mjs
       - name: Verify platform authority and invitation security
@@ -48,6 +50,21 @@ jobs:
       - name: Verify Zite sync invariants
         if: always()
         run: node scripts/verify-zite-sync.mjs
+      - name: Verify reader spacing, cache and pagination guards
+        if: always()
+        run: node scripts/verify-reader-and-pagination.mjs
+      - name: Verify route-level code splitting and homepage priority
+        if: always()
+        run: node scripts/verify-workspace-performance.mjs
+      - name: Verify data-integrity safety guards
+        if: always()
+        run: node scripts/verify-data-integrity-guards.mjs
+      - name: Verify invitation token URL safety
+        if: always()
+        run: node scripts/verify-invite-token-url.mjs
+      - name: Verify published-story search bindings
+        if: always()
+        run: node scripts/verify-published-story-search.mjs
       - name: Verify generated Zite files match the schema
         if: always()
         run: |
@@ -74,3 +91,6 @@ jobs:
       - name: Build Writer's Studio
         if: always()
         run: npm run build --workspace=@project/inkrealm-writer-s-studio
+      - name: Build scheduled publishing
+        if: always()
+        run: npm run build --workspace=@project/inkrealm-scheduled-chapter-publishing

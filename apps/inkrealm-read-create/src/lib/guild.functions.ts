@@ -875,6 +875,9 @@ export const manageGuildMember = signedInFn({
     throw new ZiteError('FORBIDDEN', 'The guild creator cannot be suspended or removed.');
   }
   const memberUserId = String(membership.memberUserId ?? '');
+  if (data.action === 'MakeLeader' && String(membership.memberStatus ?? '') !== 'Active') {
+    throw new ZiteError('FORBIDDEN', 'Only an active guild member can become Leader.');
+  }
   if (data.action === 'Suspend') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Suspended' } });
   if (data.action === 'Restore') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Active' } });
   if (data.action === 'Remove') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Removed', memberRole: 'Member' } });

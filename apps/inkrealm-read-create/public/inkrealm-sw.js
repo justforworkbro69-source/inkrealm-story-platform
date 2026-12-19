@@ -4,7 +4,7 @@ const CACHE='inkrealm-shell-v2';
 const SHELL=['/offline.html','/manifest.webmanifest','/inkrealm-icon.svg'];
 // The cache is bounded: network-first caching adds every visited page and asset,
 // so entries beyond MAX_CACHE_ENTRIES are trimmed oldest-first after each put.
-const MAX_CACHE_ENTRIES=300;
+const MAX_CACHE_ENTRIES=150;
 const putBounded=(cache,request,response)=>cache.put(request,response).then(async()=>{
  const keys=await cache.keys();
  if(keys.length>MAX_CACHE_ENTRIES){

@@ -20,6 +20,7 @@ function InkRealmAdminRoute() {
   const [error, setError] = useState('');
   const [activeSection, setActiveSection] = useState<AdminPage>('Overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [restriction, setRestriction] = useState<Awaited<ReturnType<typeof listActiveAccountRestriction>> | null>(null);
 
   useEffect(() => {
@@ -55,7 +56,9 @@ function InkRealmAdminRoute() {
         </section>
       ) : (
         <div className="flex min-h-screen w-full flex-col md:flex-row">
-          <aside className={`z-20 flex w-full shrink-0 flex-col border-b border-[#292d3a] bg-[#171717] text-[#e8eaf2] md:sticky md:top-0 md:h-screen ${sidebarCollapsed ? 'md:w-16' : 'md:w-[250px]'} md:border-b-0 md:border-r md:border-[#303030]`}>
+          {mobileNavOpen && <button type="button" className="admin-nav-scrim" aria-label="Close administration navigation" onClick={() => setMobileNavOpen(false)} />}
+          <button type="button" className="admin-mobile-menu md:hidden" onClick={() => setMobileNavOpen(true)} aria-label="Open administration navigation">☰</button>
+          <aside className={`z-20 flex w-full shrink-0 flex-col border-b border-[#292d3a] bg-[#171717] text-[#e8eaf2] md:sticky md:top-0 md:h-screen ${sidebarCollapsed ? 'md:w-16' : 'md:w-[250px]'} md:border-b-0 md:border-r md:border-[#303030] ${mobileNavOpen ? 'mobile-admin-nav-open' : ''}`}>
             <button type="button" onClick={() => setSidebarCollapsed(v => !v)} aria-label={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} className="flex h-12 w-full items-center justify-center border-b border-[#303030] text-xl text-[#f3d58a]">☰</button>
             <div className={`border-b border-[#303030] px-5 py-5 ${sidebarCollapsed ? 'hidden' : ''}`}>
               <a href="/" className="text-lg font-black tracking-[.16em] text-[#f3d58a]">♛ INKREALM</a>
@@ -70,7 +73,7 @@ function InkRealmAdminRoute() {
                 <button
                   key={item.label}
                   type="button"
-                  onClick={() => setActiveSection(item.label as AdminPage)}
+                  onClick={() => { if (window.matchMedia('(max-width: 767px)').matches) setMobileNavOpen(false); setActiveSection(item.label as AdminPage); }}
                   aria-current={activeSection === item.label ? 'page' : undefined}
                   title={item.label}
                   className={`w-full shrink-0 rounded-md ${sidebarCollapsed ? 'px-1 text-center' : 'px-3 text-left'} py-2.5 text-[13px] font-semibold transition-colors md:text-sm ${activeSection === item.label ? 'bg-[#303030] text-white shadow-inner' : 'text-[#c3c3c3] hover:bg-[#252525] hover:text-white'}`}
