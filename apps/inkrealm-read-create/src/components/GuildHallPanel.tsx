@@ -22,9 +22,9 @@ import {
 } from '../lib/guild.functions';
 import { MemberIdChip } from './MemberProfilePanel';
 
-// INKREALM Taverns — the community rebuilt around the tavern metaphor for
-// novel culture: a warm common room with a chat bar, notice boards, table
-// talk and regulars. NOT a social-group feed. Server contracts (guild
+// INKREALM Inkwells — the community rebuilt around the inkwell metaphor for
+// novel culture: the Margin where readers talk, flyleaf notices and
+// marginalia threads. NOT a social-group feed. Server contracts (guild
 // tables, role values, post categories) are untouched for zite sync safety;
 // only the experience changes.
 
@@ -33,7 +33,7 @@ type GuildDetail = Awaited<ReturnType<typeof getGuildHall>>;
 
 const CATEGORIES = ['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General'] as const;
 const INTEREST_QUESTIONS: Record<string, string[]> = {
-  Fantasy: ['Which fantasy subgenres do you read most?', 'Do you write fantasy?', 'What brings you to the tavern?'],
+  Fantasy: ['Which fantasy subgenres do you read most?', 'Do you write fantasy?', 'What brings you to this Inkwell?'],
   'Science Fiction': ['Which sci-fi subgenres interest you?', 'Hard or soft science fiction?', 'What draws you here?'],
   Romance: ['Which romance subgenres do you love?', 'Slow burn or fast burn?', 'What are you hoping to find?'],
   'Mystery & Detective': ['Cozy mysteries or dark thrillers?', 'Reader or writer?', 'Favourite mystery trope?'],
@@ -41,26 +41,26 @@ const INTEREST_QUESTIONS: Record<string, string[]> = {
   'Action & Adventure': ['What adventure excites you most?', 'Survival or espionage?', 'What will you contribute?'],
   'Historical Fiction': ['Which eras fascinate you?', 'How strict on accuracy?', 'Do you write historical fiction?'],
   'Cultivation & Martial Arts': ['Cultivation or wuxia?', 'Favourite power systems?', 'Reading, writing or both?'],
-  General: ['What genres do you read most?', 'Do you write?', 'What brings you to this tavern?'],
+  General: ['What genres do you read most?', 'Do you write?', 'What brings you to this Inkwell?'],
 };
 
 // Server-side post categories keep their exact stored values; only the labels
-// become tavern language.
+// become Inkwell language.
 const POST_CATEGORY_LABELS: Record<string, string> = {
-  'Guild Discussion': 'Chatter',
-  'Guild Question': 'Ask the room',
-  'Guild Announcement': 'Innkeeper notice',
-  'Guild Event': 'Tavern event',
-  'Featured Story': 'Story on the table',
+  'Guild Discussion': 'Quick note',
+  'Guild Question': 'Ask the Inkfolk',
+  'Guild Announcement': 'Inkkeeper note',
+  'Guild Event': 'Inkwell gathering',
+  'Featured Story': 'Story in focus',
 };
 const CHAT_CATEGORY = 'Guild Discussion';
 
 const woodBg = 'bg-gradient-to-br from-[#2b1a0e] via-[#3a2413] to-[#241407]';
 const goldRing = 'border-[#d9a34c]/60';
 
-type TavernCardGuild = { id: string; name: string; category: string; description?: string; rules?: string; banner?: string; emblem?: string; official?: boolean; status?: string; memberCount: number; membership?: { role: string; status: string } | null; placeholder?: boolean };
+type InkwellCardGuild = { id: string; name: string; category: string; description?: string; rules?: string; banner?: string; emblem?: string; official?: boolean; status?: string; memberCount: number; membership?: { role: string; status: string } | null; placeholder?: boolean };
 
-function TavernCard({ guild, onOpen }: { guild: TavernCardGuild; onOpen: (id: string) => void }) {
+function InkwellCard({ guild, onOpen }: { guild: InkwellCardGuild; onOpen: (id: string) => void }) {
   const joined = guild.membership?.status === 'Active';
   return (
     <article className={`flex flex-col overflow-hidden rounded-2xl border ${goldRing} shadow-[0_10px_30px_rgba(30,16,5,0.35)]`}>
@@ -78,14 +78,14 @@ function TavernCard({ guild, onOpen }: { guild: TavernCardGuild; onOpen: (id: st
           <h3 className="text-base font-black leading-tight">{guild.name}</h3>
           <span className="shrink-0 rounded-full bg-[#d9a34c]/25 px-2 py-0.5 text-[11px] font-bold text-[#6b4312]">{guild.category}</span>
         </div>
-        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-[#4b331c]">{guild.description || guild.rules || 'A new tavern on the INKREALM street.'}</p>
+        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-[#4b331c]">{guild.description || guild.rules || 'A new Inkwell waiting to be discovered.'}</p>
         <div className="mt-3 flex items-center justify-between gap-2 text-xs font-bold text-[#6b4312]">
-          <span className="inline-flex items-center gap-1"><Users size={13} aria-hidden /> {guild.memberCount} regular{guild.memberCount === 1 ? '' : 's'}</span>
-          {joined && <span className="rounded-full bg-[#5e7248]/20 px-2 py-0.5 text-[#3f5230]">You have a seat</span>}
+          <span className="inline-flex items-center gap-1"><Users size={13} aria-hidden /> {guild.memberCount} inkfolk</span>
+          {joined && <span className="rounded-full bg-[#5e7248]/20 px-2 py-0.5 text-[#3f5230]">You are in</span>}
           {guild.status && guild.status !== 'Active' && <span className="rounded-full bg-[#a3442c]/15 px-2 py-0.5 text-[#a3442c]">{guild.status}</span>}
         </div>
         <button type="button" onClick={() => onOpen(guild.id)} className="mt-3 w-full rounded-xl bg-[#3a2413] px-4 py-2.5 text-sm font-extrabold text-[#f7ecd7] transition hover:bg-[#57381d]">
-          {guild.placeholder ? 'View circle' : joined ? 'Enter the tavern' : 'View & pull up a chair'}
+          {guild.placeholder ? 'View circle' : joined ? 'Enter the Inkwell' : 'View & dip in'}
         </button>
       </div>
     </article>
@@ -133,7 +133,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
     try {
       setList(await listGuildHallGuilds());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The tavern street could not load.');
+      setError(e instanceof Error ? e.message : 'The Inkwells could not load.');
     } finally {
       setLoading(false);
     }
@@ -146,7 +146,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
       const d = await getGuildHall({ data: { guildId, search: searchTerm || undefined } });
       setDetail(d);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'That tavern could not load.');
+      setError(e instanceof Error ? e.message : 'That Inkwell could not load.');
     } finally {
       setLoading(false);
     }
@@ -176,7 +176,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
 
   const openGuild = (id: string) => { setDetail(null); setTab('bar'); setOpenPost(null); void loadDetail(id); };
 
-  const join = async (guild: TavernCardGuild) => {
+  const join = async (guild: InkwellCardGuild) => {
     if (!user) { loginWithRedirect(); return; }
     setBusy(true); setMessage('');
     try {
@@ -185,23 +185,23 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
       const answerList = questions.map(q => ({ question: q, answer: (answers[q] ?? '').trim() })).filter(a => a.answer);
       await joinGuild({ data: { guildId: guild.id, answers: answerList, preferences: { notifications: true, genres: [guild.category] } } });
       setJoining(false); setAnswers({});
-      setMessage(`You pulled up a chair at ${guild.name}. Welcome, regular!`);
+      setMessage(`You dipped into ${guild.name}. Welcome, Inkfolk!`);
       await loadDetail(guild.id);
       await loadList();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Could not take a seat here.');
+      setMessage(e instanceof Error ? e.message : 'Could not dip in here.');
     } finally { setBusy(false); }
   };
 
   const leave = async (guildId: string) => {
-    if (!window.confirm('Slip out of this tavern? You can take a seat again later unless you are its innkeeper.')) return;
+    if (!window.confirm('Step out of this Inkwell? You can dip in again later unless you are its Inkkeeper.')) return;
     setBusy(true); setMessage('');
     try {
       await leaveGuild({ data: { guildId } });
-      setMessage('You slipped out of the tavern.');
+      setMessage('You stepped out of the Inkwell.');
       await loadDetail(guildId);
       await loadList();
-    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not leave the tavern.'); }
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not leave the Inkwell.'); }
     finally { setBusy(false); }
   };
 
@@ -212,11 +212,11 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
     try {
       const result = await createMemberGuild({ data: { name: newName, category: newCategory, description: newDescription, rules: newRules, requestKey } });
       setShowCreate(false);
-      setMessage(result.idempotentReplay ? 'Your tavern was already opened — no additional InkDrops were charged.' : `Tavern opened! ${result.charged} InkDrops were deducted. Your balance is now ${result.balance} InkDrops.`);
+      setMessage(result.idempotentReplay ? 'Your Inkwell was already opened — no additional InkDrops were charged.' : `Inkwell opened! ${result.charged} InkDrops were deducted. Your balance is now ${result.balance} InkDrops.`);
       setNewName(''); setNewDescription(''); setNewRules('');
       await loadList();
       if (result.guildId) void loadDetail(result.guildId);
-    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not open the tavern.'); }
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not open the Inkwell.'); }
     finally { setBusy(false); }
   };
 
@@ -232,8 +232,8 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
       await createGuildFeedPost({ data: { guildId: detail.guild.id, title: derived.length >= 2 ? derived : 'Chatter', content, category: postCategory as any, image: postImage || '' } });
       setPostTitle(''); setPostContent(''); setPostImage(''); setShowTableTalk(false);
       await loadDetail(detail.guild.id);
-      setMessage('Your words are on the bar.');
-    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not share that at the bar.'); }
+      setMessage('Your words are in the margin.');
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not write that in the margin.'); }
     finally { setBusy(false); }
   };
 
@@ -272,7 +272,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
   };
 
   const removePost = async (postId: string) => {
-    if (!window.confirm('Clear these words from the tavern permanently?')) return;
+    if (!window.confirm('Clear these words from the Inkwell permanently?')) return;
     if (!detail?.found) return;
     try { await deleteGuildFeedPost({ data: { postId } }); await loadDetail(detail.guild.id); }
     catch (e) { setMessage(e instanceof Error ? e.message : 'Could not clear that.'); }
@@ -280,11 +280,11 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
 
   const report = async (targetId: string, targetType: 'Guild' | 'Guild Post' | 'Guild Reply') => {
     if (!user) { loginWithRedirect(); return; }
-    const description = window.prompt('Tell the barkeep what went wrong:');
+    const description = window.prompt('Tell a Scribe what went wrong:');
     if (!description || description.trim().length < 5) return;
     if (!detail?.found) return;
-    try { await reportGuildContent({ data: { guildId: detail.guild.id, targetId, targetType, category: 'Other', description } }); setMessage('The barkeep has been called.'); }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Could not call the barkeep.'); }
+    try { await reportGuildContent({ data: { guildId: detail.guild.id, targetId, targetType, category: 'Other', description } }); setMessage('A Scribe has been called.'); }
+    catch (e) { setMessage(e instanceof Error ? e.message : 'Could not call a Scribe.'); }
   };
 
   const saveGuildSettings = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -300,9 +300,9 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
         description: String(fd.get('description') ?? ''),
         rules: String(fd.get('rules') ?? ''),
       } });
-      setMessage('Tavern settings saved.');
+      setMessage('Inkwell settings saved.');
       await loadDetail(detail.guild.id);
-    } catch (err) { setMessage(err instanceof Error ? err.message : 'Could not save the tavern settings.'); }
+    } catch (err) { setMessage(err instanceof Error ? err.message : 'Could not save the Inkwell settings.'); }
     finally { setBusy(false); }
   };
 
@@ -310,7 +310,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
     if (!detail?.found) return;
     setBusy(true);
     try { await manageGuildMember({ data: { guildId: detail.guild.id, membershipId, action } }); await loadDetail(detail.guild.id); }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Could not update that regular.'); }
+    catch (e) { setMessage(e instanceof Error ? e.message : 'Could not update that Inkfolk.'); }
     finally { setBusy(false); }
   };
 
@@ -322,13 +322,13 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
     finally { setBusy(false); }
   };
 
-  // ---- inside the tavern ----
+  // ---- inside the Inkwell ----
   if (detail) {
     if (!detail.found) {
       return (
         <section className="rounded-2xl border border-[#d9a34c]/50 bg-[#f7ecd7] p-6 text-[#2c1a0b]">
-          <button onClick={() => { setDetail(null); void loadList(); }} className="text-sm font-bold text-[#6b4312]">← Back to the tavern street</button>
-          <p className="mt-4 text-sm opacity-80">{detail.message || 'This tavern is not open yet.'}</p>
+          <button onClick={() => { setDetail(null); void loadList(); }} className="text-sm font-bold text-[#6b4312]">← Back to the Inkwells</button>
+          <p className="mt-4 text-sm opacity-80">{detail.message || 'This Inkwell is not open yet.'}</p>
         </section>
       );
     }
@@ -342,8 +342,8 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
           <div className={`relative h-36 ${woodBg} sm:h-48`}>
             {g.banner && <img src={g.banner} alt={`${g.name} banner`} className="h-full w-full object-cover opacity-80" />}
             <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#1c0f05] to-transparent" />
-            <button onClick={() => { setDetail(null); void loadList(); }} className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-lg bg-black/50 px-3 py-1.5 text-xs font-bold text-[#f7ecd7]"><ArrowLeft size={14} aria-hidden /> All taverns</button>
-            <p className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#d9a34c] px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] text-[#241407]"><Flame size={11} aria-hidden /> {g.official ? 'Chartered tavern' : 'Tavern'}</p>
+            <button onClick={() => { setDetail(null); void loadList(); }} className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-lg bg-black/50 px-3 py-1.5 text-xs font-bold text-[#f7ecd7]"><ArrowLeft size={14} aria-hidden /> All Inkwells</button>
+            <p className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#d9a34c] px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] text-[#241407]"><Flame size={11} aria-hidden /> {g.official ? 'Chartered Inkwell' : 'Inkwell'}</p>
           </div>
           <div className="bg-[#f7ecd7] px-4 pb-5 text-[#2c1a0b] sm:px-6">
             <div className="-mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -355,31 +355,31 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                   <h1 className="text-2xl font-black sm:text-3xl">{g.name}</h1>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold text-[#6b4312]">
                     <span className="rounded-full bg-[#d9a34c]/25 px-2 py-0.5">{g.category}</span>
-                    <span className="inline-flex items-center gap-1"><Users size={12} aria-hidden /> {g.memberCount} regular{g.memberCount === 1 ? '' : 's'}</span>
+                    <span className="inline-flex items-center gap-1"><Users size={12} aria-hidden /> {g.memberCount} inkfolk</span>
                     {g.status !== 'Active' && <span className="rounded-full bg-[#a3442c]/15 px-2 py-0.5 text-[#a3442c]">{g.status}</span>}
                   </div>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {!isMember && <button onClick={() => join(g)} disabled={busy} className="rounded-xl bg-[#3a2413] px-5 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50">{busy ? 'Working…' : 'Pull up a chair'}</button>}
-                {isMember && <button onClick={() => leave(g.id)} disabled={busy} className="rounded-xl border border-[#8a6a3d] px-4 py-2.5 text-sm font-bold text-[#6b4312] disabled:opacity-50">Slip out</button>}
+                {!isMember && <button onClick={() => join(g)} disabled={busy} className="rounded-xl bg-[#3a2413] px-5 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50">{busy ? 'Working…' : 'Dip in'}</button>}
+                {isMember && <button onClick={() => leave(g.id)} disabled={busy} className="rounded-xl border border-[#8a6a3d] px-4 py-2.5 text-sm font-bold text-[#6b4312] disabled:opacity-50">Step out</button>}
               </div>
             </div>
 
             {joining && !isMember && (
               <div className="mt-4 rounded-xl border border-[#d9a34c]/60 bg-[#efe0c1] p-4">
-                <h2 className="text-sm font-black">A few questions from the innkeeper</h2>
+                <h2 className="text-sm font-black">A few questions from the Inkkeeper</h2>
                 {(INTEREST_QUESTIONS[g.category] ?? INTEREST_QUESTIONS.General).map(q => (
                   <label key={q} className="mt-2 block text-xs font-bold text-[#4b331c]">{q}
                     <input value={answers[q] ?? ''} onChange={e => setAnswers(a => ({ ...a, [q]: e.target.value }))} className="mt-1 w-full rounded-lg border border-[#c8a86e] bg-[#f7ecd7] px-3 py-2 text-sm" maxLength={400} />
                   </label>
                 ))}
-                <button onClick={() => join(g)} disabled={busy} className="mt-3 rounded-xl bg-[#3a2413] px-4 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50">{busy ? 'Taking your seat…' : 'Take my seat'}</button>
+                <button onClick={() => join(g)} disabled={busy} className="mt-3 rounded-xl bg-[#3a2413] px-4 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50">{busy ? 'Dipping in…' : 'Dip in'}</button>
               </div>
             )}
 
-            <nav aria-label="Tavern rooms" className="mt-5 flex flex-wrap gap-2 border-b border-[#d9a34c]/40 pb-2">
-              {([['bar', 'The Bar'], ['regulars', 'Regulars'], ['rules', 'House Rules'], ...((detail.viewer.isModerator || detail.viewer.isSupervisor) ? [['backroom', 'Back Room']] : []), ...(detail.viewer.isAdmin ? [['cellar', 'Cellar']] : [])] as const).map(([key, label]) => (
+            <nav aria-label="Inkwell rooms" className="mt-5 flex flex-wrap gap-2 border-b border-[#d9a34c]/40 pb-2">
+              {([['bar', 'The Margin'], ['regulars', 'Inkfolk'], ['rules', 'House Rules'], ...((detail.viewer.isModerator || detail.viewer.isSupervisor) ? [['backroom', 'Back Room']] : []), ...(detail.viewer.isAdmin ? [['cellar', 'The Desk']] : [])] as const).map(([key, label]) => (
                 <button key={key} onClick={() => setTab(key as any)} aria-current={tab === key ? 'page' : undefined} className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${tab === key ? 'bg-[#3a2413] text-[#f7ecd7]' : 'bg-[#e5d2ac] text-[#6b4312] hover:bg-[#d9c193]'}`}>{label}</button>
               ))}
             </nav>
@@ -390,7 +390,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
           <div className="space-y-4">
             {notices.length > 0 && (
               <div className={`rounded-2xl border ${goldRing} bg-[#efe0c1] p-4`}>
-                <h2 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[.18em] text-[#6b4312]"><Megaphone size={13} aria-hidden /> On the notice board</h2>
+                <h2 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[.18em] text-[#6b4312]"><Megaphone size={13} aria-hidden /> On the flyleaf</h2>
                 {notices.map(p => (
                   <div key={p.id} className="mt-2 rounded-xl border border-[#d9a34c]/50 bg-[#f7ecd7] p-3">
                     <p className="text-sm font-black text-[#2c1a0b]">{p.title}</p>
@@ -403,8 +403,8 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
             {detail.feed.length === 0 ? (
               <div className={`rounded-2xl border border-dashed border-[#c8a86e] bg-[#f7ecd7]/70 p-8 text-center text-[#4b331c]`}>
                 <Flame className="mx-auto text-[#d9a34c]" size={30} />
-                <h3 className="mt-2 font-black">The room is quiet</h3>
-                <p className="mt-1 text-sm opacity-75">{canPost ? 'Say the first word at the bar.' : 'Pull up a chair to join the conversation.'}</p>
+                <h3 className="mt-2 font-black">The margin is quiet</h3>
+                <p className="mt-1 text-sm opacity-75">{canPost ? 'Be the first to write in the margin.' : 'Dip in to join the conversation.'}</p>
               </div>
             ) : (
               <div className={`space-y-3 rounded-2xl border ${goldRing} bg-[#f7ecd7] p-4`}>
@@ -425,7 +425,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold">
                         <button onClick={() => react(p.id)} className="rounded-full border border-[#c8a86e] px-2.5 py-1 text-[#6b4312] hover:bg-[#d9c193]">👍 Like</button>
                         <button onClick={() => loadReplies(p.id)} className="inline-flex items-center gap-1 rounded-full border border-[#c8a86e] px-2.5 py-1 text-[#6b4312] hover:bg-[#d9c193]"><MessageCircle size={11} aria-hidden /> {openPost === p.id ? `Hide answers${(replies[p.id]?.length ?? 0) ? ` · ${replies[p.id]!.length}` : ''}` : 'Answer'}</button>
-                        <button onClick={() => report(p.id, 'Guild Post')} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#a3442c] hover:underline"><Flag size={11} aria-hidden /> Call the barkeep</button>
+                        <button onClick={() => report(p.id, 'Guild Post')} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#a3442c] hover:underline"><Flag size={11} aria-hidden /> Call a Scribe</button>
                         {(detail.viewer.isModerator || p.authorId === user?.id) && <button onClick={() => pin(p.id, !!p.pinned)} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#6b4312] hover:underline">{p.pinned ? <PinOff size={11} aria-hidden /> : <Pin size={11} aria-hidden />} {p.pinned ? 'Unpin' : 'Pin to board'}</button>}
                         {(detail.viewer.isModerator || p.authorId === user?.id) && <button onClick={() => removePost(p.id)} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#a3442c] hover:underline"><Trash2 size={11} aria-hidden /> Clear</button>}
                       </div>
@@ -440,7 +440,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                           {(replies[p.id] ?? []).length === 0 && <p className="text-xs opacity-70">No answers yet.</p>}
                           {canPost && (
                             <div className="flex gap-2">
-                              <textarea rows={2} maxLength={4000} value={replyText[p.id] ?? ''} onChange={e => setReplyText(prev => ({ ...prev, [p.id]: e.target.value }))} placeholder="Answer at the table…" className="flex-1 rounded-lg border border-[#c8a86e] bg-[#f7ecd7] px-3 py-2 text-sm" />
+                              <textarea rows={2} maxLength={4000} value={replyText[p.id] ?? ''} onChange={e => setReplyText(prev => ({ ...prev, [p.id]: e.target.value }))} placeholder="Add to the thread…" className="flex-1 rounded-lg border border-[#c8a86e] bg-[#f7ecd7] px-3 py-2 text-sm" />
                               <button onClick={() => postReply(p.id)} disabled={busy || !(replyText[p.id] ?? '').trim()} className="rounded-lg bg-[#3a2413] px-3 py-2 text-xs font-extrabold text-[#f7ecd7] disabled:opacity-50">Send</button>
                             </div>
                           )}
@@ -457,29 +457,29 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
               <form onSubmit={submitPost} className={`rounded-2xl border ${goldRing} bg-[#f7ecd7] p-4`}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Send size={15} className="text-[#6b4312]" aria-hidden />
-                  <h3 className="text-sm font-black text-[#2c1a0b]">Say something at the bar</h3>
-                  <button type="button" onClick={() => setShowTableTalk(v => !v)} className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#c8a86e] px-2.5 py-1 text-[11px] font-bold text-[#6b4312]"><ScrollText size={11} aria-hidden /> {showTableTalk ? 'Quick chatter' : 'Table talk (title, topic, image)'}</button>
+                  <h3 className="text-sm font-black text-[#2c1a0b]">Write in the margin</h3>
+                  <button type="button" onClick={() => setShowTableTalk(v => !v)} className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#c8a86e] px-2.5 py-1 text-[11px] font-bold text-[#6b4312]"><ScrollText size={11} aria-hidden /> {showTableTalk ? 'Quick chatter' : 'Marginalia (title, topic, image)'}</button>
                 </div>
                 {showTableTalk && (
                   <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_190px]">
-                    <input maxLength={180} value={postTitle} onChange={e => setPostTitle(e.target.value)} placeholder="Table talk title" className="rounded-xl border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm" />
+                    <input maxLength={180} value={postTitle} onChange={e => setPostTitle(e.target.value)} placeholder="Marginalia title" className="rounded-xl border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm" />
                     <select value={postCategory} onChange={e => setPostCategory(e.target.value)} className="rounded-xl border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm" disabled={!detail.viewer.isModerator}>
                       {['Guild Discussion', 'Guild Question', ...(detail.viewer.isModerator ? ['Guild Announcement', 'Guild Event', 'Featured Story'] : [])].map(c => <option key={c} value={c}>{POST_CATEGORY_LABELS[c] ?? c}</option>)}
                     </select>
                   </div>
                 )}
-                <textarea required minLength={1} maxLength={8000} rows={showTableTalk ? 5 : 2} value={postContent} onChange={e => setPostContent(e.target.value)} placeholder={showTableTalk ? 'Pull a chair to the table and talk…' : 'A word, a thought, a cheer for tonight’s chapter…'} className="mt-2 w-full rounded-xl border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm" />
+                <textarea required minLength={1} maxLength={8000} rows={showTableTalk ? 5 : 2} value={postContent} onChange={e => setPostContent(e.target.value)} placeholder={showTableTalk ? 'Start a thread of marginalia…' : 'A word, a thought, a cheer for tonight’s chapter…'} className="mt-2 w-full rounded-xl border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm" />
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#c8a86e] px-3 py-2 text-xs font-bold text-[#6b4312]">
                     {isUploading ? 'Uploading…' : postImage ? 'Image attached' : 'Attach image'}
                     <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={isUploading} onChange={async e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 5 * 1024 * 1024) { setMessage('Images must be 5 MB or smaller.'); return; } try { const r = await upload(f); setPostImage(r.url); } catch { setMessage('Could not upload the image.'); } }} />
                   </label>
                   {postImage && <button type="button" onClick={() => setPostImage('')} className="text-xs font-bold underline text-[#6b4312]">Remove image</button>}
-                  <button disabled={busy || isUploading || !postContent.trim()} className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#3a2413] px-5 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50"><Send size={14} aria-hidden /> {busy ? 'Sending…' : 'Speak'}</button>
+                  <button disabled={busy || isUploading || !postContent.trim()} className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#3a2413] px-5 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50"><Send size={14} aria-hidden /> {busy ? 'Sending…' : 'Write'}</button>
                 </div>
               </form>
             )}
-            {!canPost && !isMember && <p className="rounded-xl border border-dashed border-[#c8a86e] bg-[#f7ecd7]/70 p-4 text-sm text-[#4b331c]">Pull up a chair to speak, answer and react at the bar.</p>}
+            {!canPost && !isMember && <p className="rounded-xl border border-dashed border-[#c8a86e] bg-[#f7ecd7]/70 p-4 text-sm text-[#4b331c]">Dip in to write, answer and react in the margin.</p>}
             {message && <p role="status" className="rounded-xl border border-[#d9a34c]/60 bg-[#efe0c1] p-3 text-sm font-bold text-[#6b4312]">{message}</p>}
           </div>
         )}
@@ -487,8 +487,8 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
         {tab === 'regulars' && (
           <div className={`rounded-2xl border ${goldRing} bg-[#f7ecd7] p-4 text-[#2c1a0b]`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-black"><Users size={15} aria-hidden /> The regulars</h2>
-              <input value={guildSearch} onChange={e => setGuildSearch(e.target.value)} placeholder="Find a regular…" className="rounded-lg border border-[#c8a86e] bg-transparent px-3 py-1.5 text-xs" />
+              <h2 className="flex items-center gap-1.5 text-sm font-black"><Users size={15} aria-hidden /> The Inkfolk</h2>
+              <input value={guildSearch} onChange={e => setGuildSearch(e.target.value)} placeholder="Find a reader…" className="rounded-lg border border-[#c8a86e] bg-transparent px-3 py-1.5 text-xs" />
             </div>
             <div className="mt-3 space-y-2">
               {(detail.members ?? []).filter(m => !guildSearch.trim() || (m.name ?? '').toLowerCase().includes(guildSearch.trim().toLowerCase())).map(m => (
@@ -497,21 +497,21 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                     <button onClick={() => onOpenProfile?.(m.userId)} className="truncate text-sm font-black underline-offset-2 hover:underline">{m.name}</button>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1">
                       {m.memberId && <MemberIdChip memberId={m.memberId} size="sm" />}
-                      <span className="rounded-full bg-[#d9a34c]/25 px-2 py-0.5 text-[10px] font-bold text-[#6b4312]">{m.role === 'Owner' ? 'Innkeeper' : m.role === 'Admin' ? 'Barkeep' : m.role === 'Moderator' ? 'Barkeep' : 'Regular'}</span>
+                      <span className="rounded-full bg-[#d9a34c]/25 px-2 py-0.5 text-[10px] font-bold text-[#6b4312]">{m.role === 'Owner' ? 'Inkkeeper' : m.role === 'Admin' ? 'Scribe' : m.role === 'Moderator' ? 'Scribe' : 'Inkfolk'}</span>
                       {m.status && m.status !== 'Active' && <span className="rounded-full bg-[#a3442c]/15 px-2 py-0.5 text-[10px] font-bold text-[#a3442c]">{m.status}</span>}
                     </div>
                   </div>
                   {detail.viewer.isAdmin && m.role !== 'Owner' && (
                     <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                      {m.status === 'Active' ? <button onClick={() => manageMember(m.membershipId!, 'Suspend')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">86 for now</button> : <button onClick={() => manageMember(m.membershipId!, 'Restore')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">Welcome back</button>}
-                      <button onClick={() => manageMember(m.membershipId!, m.role === 'Moderator' ? 'RemoveModerator' : 'MakeModerator')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">{m.role === 'Moderator' ? 'Barkeep no more' : 'Make a barkeep'}</button>
+                      {m.status === 'Active' ? <button onClick={() => manageMember(m.membershipId!, 'Suspend')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">Suspend for now</button> : <button onClick={() => manageMember(m.membershipId!, 'Restore')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">Welcome back</button>}
+                      <button onClick={() => manageMember(m.membershipId!, m.role === 'Moderator' ? 'RemoveModerator' : 'MakeModerator')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">{m.role === 'Moderator' ? 'Scribe no more' : 'Make a Scribe'}</button>
                       <button onClick={() => manageMember(m.membershipId!, 'Remove')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#a3442c]">Ask to leave</button>
-                      <button onClick={() => manageMember(m.membershipId!, 'MakeLeader')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">Hand over the keys</button>
+                      <button onClick={() => manageMember(m.membershipId!, 'MakeLeader')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">Hand over the quill</button>
                     </div>
                   )}
                 </div>
               ))}
-              {(detail.members ?? []).length === 0 && <p className="py-4 text-sm opacity-70">No regulars found.</p>}
+              {(detail.members ?? []).length === 0 && <p className="py-4 text-sm opacity-70">No inkfolk found.</p>}
             </div>
           </div>
         )}
@@ -519,9 +519,9 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
         {tab === 'rules' && (
           <div className={`rounded-2xl border ${goldRing} bg-[#f7ecd7] p-5 text-[#2c1a0b]`}>
             <h2 className="flex items-center gap-1.5 text-sm font-black"><ScrollText size={15} aria-hidden /> House rules</h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#3a2413]">{g.description || 'This tavern has no description yet.'}</p>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#3a2413]">{g.description || 'This Inkwell has no description yet.'}</p>
             {g.rules && <>
-              <h3 className="mt-5 text-xs font-black uppercase tracking-[.18em] text-[#6b4312]">Pinned above the bar</h3>
+              <h3 className="mt-5 text-xs font-black uppercase tracking-[.18em] text-[#6b4312]">Pinned on the flyleaf</h3>
               <p className="mt-2 whitespace-pre-wrap rounded-xl border border-[#d9a34c]/50 bg-[#efe0c1] p-4 text-sm leading-7 text-[#3a2413]">{g.rules}</p>
             </>}
           </div>
@@ -541,30 +541,30 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                   </div>}
                 </div>
               ))}
-              {(detail.reports ?? []).length === 0 && <p className="py-4 text-sm opacity-70">Nothing on the slate. All calm tonight.</p>}
+              {(detail.reports ?? []).length === 0 && <p className="py-4 text-sm opacity-70">Nothing on the blotter. All calm.</p>}
             </div>
           </div>
         )}
 
         {tab === 'cellar' && detail.viewer.isAdmin && (
           <form onSubmit={saveGuildSettings} className={`rounded-2xl border ${goldRing} bg-[#f7ecd7] p-5 text-[#2c1a0b]`}>
-            <h2 className="flex items-center gap-1.5 text-sm font-black"><Lock size={15} aria-hidden /> The cellar · tavern settings</h2>
+            <h2 className="flex items-center gap-1.5 text-sm font-black"><Lock size={15} aria-hidden /> The desk · Inkwell settings</h2>
             <div className="mt-3 grid gap-3">
-              <label className="text-xs font-bold text-[#6b4312]">Tavern name
+              <label className="text-xs font-bold text-[#6b4312]">Inkwell name
                 <input name="name" defaultValue={g.name} required maxLength={80} className="mt-1 w-full rounded-lg border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm text-[#2c1a0b]" />
               </label>
-              <label className="text-xs font-bold text-[#6b4312]">What pours here
+              <label className="text-xs font-bold text-[#6b4312]">What flows here
                 <select name="category" defaultValue={g.category} className="mt-1 w-full rounded-lg border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm text-[#2c1a0b]">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-bold text-[#6b4312]">About the tavern
+              <label className="text-xs font-bold text-[#6b4312]">About the Inkwell
                 <textarea name="description" defaultValue={g.description ?? ''} rows={3} maxLength={2000} className="mt-1 w-full rounded-lg border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm text-[#2c1a0b]" />
               </label>
               <label className="text-xs font-bold text-[#6b4312]">House rules
                 <textarea name="rules" defaultValue={g.rules ?? ''} rows={3} maxLength={2000} className="mt-1 w-full rounded-lg border border-[#c8a86e] bg-transparent px-3 py-2.5 text-sm text-[#2c1a0b]" />
               </label>
-              <button disabled={busy} className="justify-self-start rounded-xl bg-[#3a2413] px-5 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50">{busy ? 'Saving…' : 'Save tavern settings'}</button>
+              <button disabled={busy} className="justify-self-start rounded-xl bg-[#3a2413] px-5 py-2.5 text-sm font-extrabold text-[#f7ecd7] disabled:opacity-50">{busy ? 'Saving…' : 'Save Inkwell settings'}</button>
             </div>
           </form>
         )}
@@ -572,38 +572,38 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
     );
   }
 
-  // ---- the tavern street (hub) ----
+  // ---- the Inkwell shelf (hub) ----
   return (
     <section className="space-y-5">
       <div className={`relative overflow-hidden rounded-2xl border ${goldRing} ${woodBg} p-6 text-[#f7ecd7] shadow-[0_14px_40px_rgba(30,16,5,0.35)]`}>
         <Flame className="absolute -right-4 -top-4 text-[#d9a34c]/30" size={120} aria-hidden />
-        <p className="text-[11px] font-black uppercase tracking-[.22em] text-[#d9a34c]">INKREALM · The Taverns</p>
-        <h1 className="mt-1 text-3xl font-black">Pull up a chair</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#e8d5b0]">Reader circles, author salons and story talk around the hearth. No group walls, no feeds — just good company and better books.</p>
+        <p className="text-[11px] font-black uppercase tracking-[.22em] text-[#d9a34c]">INKREALM · Inkwells</p>
+        <h1 className="mt-1 text-3xl font-black">The Inkwells</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#e8d5b0]">Story circles for novel culture. No group walls, no feeds — just good company, sharp marginalia and better books.</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button onClick={() => setShowCreate(v => !v)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#d9a34c] px-4 py-2.5 text-sm font-extrabold text-[#241407]"><Plus size={15} aria-hidden /> Open a Tavern</button>
-          {quote && <span className="text-xs font-bold text-[#e8d5b0]">Opening a tavern costs {quote.cost} InkDrops · your balance: {quote.hasBalance ? quote.balance : '—'}{quote.canAfford ? '' : ' · not enough yet'}</span>}
+          <button onClick={() => setShowCreate(v => !v)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#d9a34c] px-4 py-2.5 text-sm font-extrabold text-[#241407]"><Plus size={15} aria-hidden /> Open an Inkwell</button>
+          {quote && <span className="text-xs font-bold text-[#e8d5b0]">Opening an Inkwell costs {quote.cost} InkDrops · your balance: {quote.hasBalance ? quote.balance : '—'}{quote.canAfford ? '' : ' · not enough yet'}</span>}
         </div>
         {showCreate && (
           <form onSubmit={createGuild} className="mt-4 rounded-xl border border-[#d9a34c]/50 bg-[#241407]/80 p-4">
-            <h2 className="text-sm font-black">Open a tavern of your own</h2>
+            <h2 className="text-sm font-black">Open an Inkwell of your own</h2>
             <div className="mt-3 grid gap-3">
-              <label className="text-xs font-bold text-[#e8d5b0]">Tavern name
+              <label className="text-xs font-bold text-[#e8d5b0]">Inkwell name
                 <input required minLength={2} maxLength={80} value={newName} onChange={e => setNewName(e.target.value)} className="mt-1 w-full rounded-lg border border-[#8a6a3d] bg-transparent px-3 py-2.5 text-sm text-[#f7ecd7]" placeholder="The Gilded Quill" />
               </label>
-              <label className="text-xs font-bold text-[#e8d5b0]">What pours here
+              <label className="text-xs font-bold text-[#e8d5b0]">What flows here
                 <select value={newCategory} onChange={e => setNewCategory(e.target.value as any)} className="mt-1 w-full rounded-lg border border-[#8a6a3d] bg-transparent px-3 py-2.5 text-sm text-[#f7ecd7]">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-bold text-[#e8d5b0]">What’s your tavern about?
+              <label className="text-xs font-bold text-[#e8d5b0]">What’s your Inkwell about?
                 <textarea value={newDescription} onChange={e => setNewDescription(e.target.value)} rows={2} maxLength={2000} className="mt-1 w-full rounded-lg border border-[#8a6a3d] bg-transparent px-3 py-2.5 text-sm text-[#f7ecd7]" />
               </label>
               <label className="text-xs font-bold text-[#e8d5b0]">House rules
                 <textarea value={newRules} onChange={e => setNewRules(e.target.value)} rows={2} maxLength={2000} className="mt-1 w-full rounded-lg border border-[#8a6a3d] bg-transparent px-3 py-2.5 text-sm text-[#f7ecd7]" />
               </label>
               <div className="flex gap-2">
-                <button disabled={busy} className="rounded-xl bg-[#d9a34c] px-4 py-2.5 text-sm font-extrabold text-[#241407] disabled:opacity-50">{busy ? 'Opening…' : 'Open the doors'}</button>
+                <button disabled={busy} className="rounded-xl bg-[#d9a34c] px-4 py-2.5 text-sm font-extrabold text-[#241407] disabled:opacity-50">{busy ? 'Opening…' : 'Uncap it'}</button>
                 <button type="button" onClick={() => setShowCreate(false)} className="rounded-xl border border-[#8a6a3d] px-4 py-2.5 text-sm font-bold text-[#e8d5b0]">Never mind</button>
               </div>
             </div>
@@ -614,7 +614,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-52 flex-1 items-center gap-2 rounded-xl border border-[#c8a86e] bg-[#f7ecd7] px-3 py-2">
           <Search size={15} className="text-[#6b4312]" aria-hidden />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search taverns…" aria-label="Search taverns" className="w-full bg-transparent text-sm text-[#2c1a0b] outline-none" />
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search Inkwells…" aria-label="Search Inkwells" className="w-full bg-transparent text-sm text-[#2c1a0b] outline-none" />
         </div>
         <div className="flex flex-wrap gap-1.5">
           {categories.map(c => (
@@ -627,17 +627,17 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
       {error && <p role="alert" className="rounded-xl border border-[#a3442c]/50 bg-[#a3442c]/10 p-3 text-sm font-bold text-[#a3442c]">{error}</p>}
 
       {loading ? (
-        <p className="flex items-center gap-2 py-8 text-sm font-bold text-[#6b4312]"><Loader2 size={16} className="animate-spin" aria-hidden /> Lighting the lanterns…</p>
+        <p className="flex items-center gap-2 py-8 text-sm font-bold text-[#6b4312]"><Loader2 size={16} className="animate-spin" aria-hidden /> Uncapping the ink…</p>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#c8a86e] bg-[#f7ecd7]/70 p-10 text-center text-[#4b331c]">
           <Flame className="mx-auto text-[#d9a34c]" size={32} />
-          <h3 className="mt-3 text-lg font-black">The street is quiet</h3>
-          <p className="mt-1 text-sm opacity-75">{query || category !== 'All' ? 'No taverns match that. Try another lantern.' : 'Be the first to open a tavern on this street.'}</p>
-          {!query && category === 'All' && <button onClick={() => setShowCreate(true)} className="mt-4 rounded-xl bg-[#3a2413] px-4 py-2.5 text-sm font-extrabold text-[#f7ecd7]">Open a Tavern</button>}
+          <h3 className="mt-3 text-lg font-black">No Inkwells yet</h3>
+          <p className="mt-1 text-sm opacity-75">{query || category !== 'All' ? 'No Inkwells match that. Try another search.' : 'Be the first to open an Inkwell.'}</p>
+          {!query && category === 'All' && <button onClick={() => setShowCreate(true)} className="mt-4 rounded-xl bg-[#3a2413] px-4 py-2.5 text-sm font-extrabold text-[#f7ecd7]">Open an Inkwell</button>}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map(g => <TavernCard key={g.id} guild={g} onOpen={openGuild} />)}
+          {filtered.map(g => <InkwellCard key={g.id} guild={g} onOpen={openGuild} />)}
         </div>
       )}
     </section>
