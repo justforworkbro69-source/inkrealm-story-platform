@@ -99,8 +99,8 @@ export function GenrePicker({
             return (
               <span key={key} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${isPrimary ? 'border-violet-500 bg-violet-500/15' : 'border-[var(--line,#d8cbb6)]'}`}>
                 {genreDisplayName(key, flat)}
-                {isPrimary ? <span className="ml-1 rounded-full bg-violet-600 px-1.5 py-0.5 text-[10px] text-white">Primary</span> : (
-                  <button type="button" onClick={() => onChange({ genres: value, primary: key })} className="ml-1 text-[10px] underline opacity-80">Make primary</button>
+                {isPrimary ? <span className="ml-1 rounded-full bg-violet-600 px-1.5 py-0.5 text-[12px] text-white">Primary</span> : (
+                  <button type="button" onClick={() => onChange({ genres: value, primary: key })} className="ml-1 text-[12px] underline opacity-80">Make primary</button>
                 )}
                 <button type="button" aria-label={`Remove ${genreDisplayName(key, flat)}`} onClick={() => toggle(key)} className="ml-1 text-sm leading-none opacity-70 hover:opacity-100">×</button>
               </span>
@@ -152,7 +152,7 @@ export function GenreChips({ genres, primary, className = '' }: { genres: string
   return (
     <div className={`flex flex-wrap gap-1.5 ${className}`}>
       {genres.map(g => (
-        <span key={g} className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${normaliseGenreKey(g) === primaryKey ? 'bg-violet-600 text-white' : 'bg-violet-500/10 text-violet-700'}`}>
+        <span key={g} className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${normaliseGenreKey(g) === primaryKey ? 'bg-violet-600 text-white' : 'bg-violet-500/10 text-violet-700'}`}>
           {genreDisplayName(g)}
         </span>
       ))}

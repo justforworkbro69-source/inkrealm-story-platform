@@ -84,13 +84,13 @@ function InkwellCard({ guild, onOpen }: { guild: InkwellCardGuild; onOpen: (id: 
         <div className={`absolute -bottom-5 left-4 grid h-14 w-14 place-items-center overflow-hidden rounded-xl border-2 border-[#f7ecd7] bg-[#57381d] text-lg font-black text-[#f7ecd7] shadow-lg`}>
           {guild.emblem ? <img src={guild.emblem} alt={`${guild.name} emblem`} className="h-full w-full object-cover" /> : guild.name.slice(0, 1).toUpperCase()}
         </div>
-        {guild.official && <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#d9a34c] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#241407]"><Flame size={10} aria-hidden /> Chartered</span>}
-        {guild.placeholder && <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#f7ecd7]">Opening soon</span>}
+        {guild.official && <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#d9a34c] px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-[#241407]"><Flame size={10} aria-hidden /> Chartered</span>}
+        {guild.placeholder && <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-[#f7ecd7]">Opening soon</span>}
       </div>
       <div className={`flex flex-1 flex-col bg-[#f7ecd7] px-4 pb-4 pt-7 text-[#2c1a0b]`}>
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-base font-black leading-tight">{guild.name}</h3>
-          <span className="shrink-0 rounded-full bg-[#d9a34c]/25 px-2 py-0.5 text-[11px] font-bold text-[#6b4312]">{guild.category}</span>
+          <span className="shrink-0 rounded-full bg-[#d9a34c]/25 px-2 py-0.5 text-[13px] font-bold text-[#6b4312]">{guild.category}</span>
         </div>
         <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-[#4b331c]">{guild.description || guild.rules || 'A new Inkwell waiting to be discovered.'}</p>
         <div className="mt-3 flex items-center justify-between gap-2 text-xs font-bold text-[#6b4312]">
@@ -357,7 +357,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
             {g.banner && <img src={g.banner} alt={`${g.name} banner`} className="h-full w-full object-cover opacity-80" />}
             <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#1c0f05] to-transparent" />
             <button onClick={() => { setDetail(null); void loadList(); }} className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-lg bg-black/50 px-3 py-1.5 text-xs font-bold text-[#f7ecd7]"><ArrowLeft size={14} aria-hidden /> All Inkwells</button>
-            <p className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#d9a34c] px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] text-[#241407]"><Flame size={11} aria-hidden /> {g.official ? 'Chartered Inkwell' : 'Inkwell'}</p>
+            <p className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#d9a34c] px-3 py-1 text-[12px] font-black uppercase tracking-[.18em] text-[#241407]"><Flame size={11} aria-hidden /> {g.official ? 'Chartered Inkwell' : 'Inkwell'}</p>
           </div>
           <div className="bg-[#f7ecd7] px-4 pb-5 text-[#2c1a0b] sm:px-6">
             <div className="-mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -426,17 +426,17 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                   const meaningfulTitle = p.title && p.title !== p.content.slice(0, 60);
                   return (
                     <article key={p.id} className={meaningfulTitle || p.content.length > 280 || p.image ? 'rounded-xl border border-[#d9a34c]/50 bg-[#efe0c1] p-4' : 'rounded-xl bg-[#e5d2ac]/50 p-3'}>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#6b4312]">
+                      <div className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-[#6b4312]">
                         <button onClick={() => onOpenProfile?.(p.authorId)} className="font-black text-[#2c1a0b] underline-offset-2 hover:underline">{p.author}</button>
                         {p.authorMemberId ? <MemberIdChip memberId={p.authorMemberId} size="sm" /> : null}
                         <span className="opacity-70">{p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}</span>
                         <span className="rounded-full bg-[#d9a34c]/25 px-2 py-0.5">{POST_CATEGORY_LABELS[p.category] ?? p.category}</span>
-                        {p.pinned && <span className="inline-flex items-center gap-1 rounded-full bg-[#d9a34c]/40 px-2 py-0.5 text-[10px] font-black text-[#6b4312]"><Pin size={10} aria-hidden /> Notice</span>}
+                        {p.pinned && <span className="inline-flex items-center gap-1 rounded-full bg-[#d9a34c]/40 px-2 py-0.5 text-[12px] font-black text-[#6b4312]"><Pin size={10} aria-hidden /> Notice</span>}
                       </div>
                       {meaningfulTitle && <h3 className="mt-1.5 text-base font-black text-[#2c1a0b]">{p.title}</h3>}
                       <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-[#3a2413]">{p.content}</p>
                       {p.image && <img src={p.image} alt="" className="mt-2 max-h-80 rounded-lg border border-[#c8a86e]" loading="lazy" decoding="async" />}
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-bold">
                         <button onClick={() => react(p.id)} className="rounded-full border border-[#c8a86e] px-2.5 py-1 text-[#6b4312] hover:bg-[#d9c193]">👍 Like</button>
                         <button onClick={() => loadReplies(p.id)} className="inline-flex items-center gap-1 rounded-full border border-[#c8a86e] px-2.5 py-1 text-[#6b4312] hover:bg-[#d9c193]"><MessageCircle size={11} aria-hidden /> {openPost === p.id ? `Hide answers${(replies[p.id]?.length ?? 0) ? ` · ${replies[p.id]!.length}` : ''}` : 'Answer'}</button>
                         <button onClick={() => report(p.id, 'Guild Post')} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#a3442c] hover:underline"><Flag size={11} aria-hidden /> Call a Scribe</button>
@@ -447,7 +447,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                         <div className="mt-3 space-y-2 border-l-2 border-[#d9a34c]/60 pl-3">
                           {(replies[p.id] ?? []).map(r => (
                             <div key={r.id} className="rounded-lg bg-[#f7ecd7] p-2.5">
-                              <p className="text-[11px] font-bold text-[#6b4312]">{r.author} · {r.createdAt ? new Date(r.createdAt).toLocaleString() : ''}</p>
+                              <p className="text-[13px] font-bold text-[#6b4312]">{r.author} · {r.createdAt ? new Date(r.createdAt).toLocaleString() : ''}</p>
                               <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#3a2413]">{r.content}</p>
                             </div>
                           ))}
@@ -472,7 +472,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                 <div className="flex flex-wrap items-center gap-2">
                   <Send size={15} className="text-[#6b4312]" aria-hidden />
                   <h3 className="text-sm font-black text-[#2c1a0b]">Write in the margin</h3>
-                  <button type="button" onClick={() => setShowTableTalk(v => !v)} className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#c8a86e] px-2.5 py-1 text-[11px] font-bold text-[#6b4312]"><ScrollText size={11} aria-hidden /> {showTableTalk ? 'Quick chatter' : 'Marginalia (title, topic, image)'}</button>
+                  <button type="button" onClick={() => setShowTableTalk(v => !v)} className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#c8a86e] px-2.5 py-1 text-[13px] font-bold text-[#6b4312]"><ScrollText size={11} aria-hidden /> {showTableTalk ? 'Quick chatter' : 'Marginalia (title, topic, image)'}</button>
                 </div>
                 {showTableTalk && (
                   <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_190px]">
@@ -511,12 +511,12 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
                     <button onClick={() => onOpenProfile?.(m.userId)} className="truncate text-sm font-black underline-offset-2 hover:underline">{m.name}</button>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1">
                       {m.memberId && <MemberIdChip memberId={m.memberId} size="sm" />}
-                      <span className="rounded-full bg-[#d9a34c]/25 px-2 py-0.5 text-[10px] font-bold text-[#6b4312]">{m.role === 'Owner' ? 'Inkkeeper' : m.role === 'Admin' ? 'Scribe' : m.role === 'Moderator' ? 'Scribe' : 'Inkfolk'}</span>
-                      {m.status && m.status !== 'Active' && <span className="rounded-full bg-[#a3442c]/15 px-2 py-0.5 text-[10px] font-bold text-[#a3442c]">{m.status}</span>}
+                      <span className="rounded-full bg-[#d9a34c]/25 px-2 py-0.5 text-[12px] font-bold text-[#6b4312]">{m.role === 'Owner' ? 'Inkkeeper' : m.role === 'Admin' ? 'Scribe' : m.role === 'Moderator' ? 'Scribe' : 'Inkfolk'}</span>
+                      {m.status && m.status !== 'Active' && <span className="rounded-full bg-[#a3442c]/15 px-2 py-0.5 text-[12px] font-bold text-[#a3442c]">{m.status}</span>}
                     </div>
                   </div>
                   {detail.viewer.isAdmin && m.role !== 'Owner' && (
-                    <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                    <div className="flex flex-wrap gap-1.5 text-[13px] font-bold">
                       {m.status === 'Active' ? <button onClick={() => manageMember(m.membershipId!, 'Suspend')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">Suspend for now</button> : <button onClick={() => manageMember(m.membershipId!, 'Restore')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">Welcome back</button>}
                       <button onClick={() => manageMember(m.membershipId!, m.role === 'Moderator' ? 'RemoveModerator' : 'MakeModerator')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#6b4312]">{m.role === 'Moderator' ? 'Scribe no more' : 'Make a Scribe'}</button>
                       <button onClick={() => manageMember(m.membershipId!, 'Remove')} className="rounded-lg border border-[#c8a86e] px-2.5 py-1 text-[#a3442c]">Ask to leave</button>
@@ -591,7 +591,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
     <section className="space-y-5">
       <div className={`relative overflow-hidden rounded-2xl border ${goldRing} ${woodBg} p-6 text-[#f7ecd7] shadow-[0_14px_40px_rgba(30,16,5,0.35)]`}>
         <InkwellGlyph className="absolute -right-2 -top-2 opacity-25" size={140} />
-        <p className="text-[11px] font-black uppercase tracking-[.22em] text-[#d9a34c]">INKREALM · Inkwells</p>
+        <p className="text-[13px] font-black uppercase tracking-[.22em] text-[#d9a34c]">INKREALM · Inkwells</p>
         <h1 className="mt-1 text-3xl font-black">The Inkwells</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[#e8d5b0]">Story circles for novel culture. No group walls, no feeds — just good company, sharp marginalia and better books.</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -632,7 +632,7 @@ export default function GuildHallPanel({ user, onOpenProfile }: { user: any; onO
         </div>
         <div className="flex flex-wrap gap-1.5">
           {categories.map(c => (
-            <button key={c} onClick={() => setCategory(c)} aria-pressed={category === c} className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${category === c ? 'bg-[#3a2413] text-[#f7ecd7]' : 'bg-[#e5d2ac] text-[#6b4312] hover:bg-[#d9c193]'}`}>{c}</button>
+            <button key={c} onClick={() => setCategory(c)} aria-pressed={category === c} className={`rounded-full px-3 py-1.5 text-[13px] font-extrabold transition ${category === c ? 'bg-[#3a2413] text-[#f7ecd7]' : 'bg-[#e5d2ac] text-[#6b4312] hover:bg-[#d9c193]'}`}>{c}</button>
           ))}
         </div>
       </div>

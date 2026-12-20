@@ -220,14 +220,14 @@ export default function AnnouncementManager({ timeZone = 'UTC' }: { timeZone?: s
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black ${STATUS_STYLES[a.status] ?? 'bg-slate-500/20'}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-black ${STATUS_STYLES[a.status] ?? 'bg-slate-500/20'}`}>
                     {a.status === 'Scheduled' ? <Clock3 size={11} aria-hidden /> : a.status === 'Paused' ? <Pause size={11} aria-hidden /> : a.status === 'Active' ? <CheckCircle2 size={11} aria-hidden /> : a.status === 'Expired' ? <XCircle size={11} aria-hidden /> : null}
                     {a.status}
                   </span>
-                  {a.pinned && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-200"><Pin size={10} aria-hidden /> Pinned</span>}
-                  <span className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[11px] font-bold">{a.category}</span>
-                  <span className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[11px] font-bold">Priority: {a.priority}</span>
-                  <span className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[11px] font-bold">{a.audience}</span>
+                  {a.pinned && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[12px] font-black text-amber-200"><Pin size={10} aria-hidden /> Pinned</span>}
+                  <span className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[13px] font-bold">{a.category}</span>
+                  <span className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[13px] font-bold">Priority: {a.priority}</span>
+                  <span className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[13px] font-bold">{a.audience}</span>
                 </div>
                 <h3 className="mt-2 text-base font-black">{a.title}</h3>
                 <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-[#b8bfd0]">{a.body}</p>
