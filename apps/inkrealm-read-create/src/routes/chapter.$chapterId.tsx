@@ -41,12 +41,14 @@ function PublicChapterPage() {
   useEffect(() => { setSettings(loadLocalReaderSettings()); }, []);
   const [speechActive,setSpeechActive]=useState(false);
   const [speechPaused,setSpeechPaused]=useState(false);
+  const [speechNotice,setSpeechNotice]=useState('');
   const speechCancelRef=useRef<null|(()=>void)>(null);
   const speechVoice=()=>{const voices=typeof window!=='undefined'&&'speechSynthesis' in window?window.speechSynthesis.getVoices():[];return voices.find(v=>v.voiceURI===settings.speechVoice)??voices.find(v=>String(v.lang||'').toLowerCase().startsWith('en'))??voices[0];};
   const startSpeech=()=>{
-    if(typeof window==='undefined'||!('speechSynthesis' in window)){alert('Text-to-speech is not supported in this browser.');return;}
+    if(typeof window==='undefined'||!('speechSynthesis' in window)){setSpeechNotice('Text-to-speech is not supported in this browser.');return;}
     const text=stripMarkdownForSpeech(chapter.body);if(!text)return;
     const tone=SPEECH_TONES.find(t=>t.id===settings.speechTone)??SPEECH_TONES[0];
+    setSpeechNotice('');
     speechCancelRef.current=speakWithTone({text,rate:tone.rate,pitch:tone.pitch,volume:tone.volume,voiceFamily:tone.family,voice:settings.speechVoice?speechVoice():null,onEnd:()=>{setSpeechActive(false);setSpeechPaused(false);},onError:()=>{setSpeechActive(false);setSpeechPaused(false);}});
     setSpeechActive(true);setSpeechPaused(false);
   };
@@ -69,13 +71,18 @@ function PublicChapterPage() {
       }));
     }).catch(() => {});
   }, [user?.id]);
+  const prefsSaveTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (prefsSaveTimer.current) window.clearTimeout(prefsSaveTimer.current); }, []);
   const updateSettings = (patch: Partial<ReaderSettings>) => {
-    setSettings(prev => {
-      const next = { ...prev, ...patch };
-      saveLocalReaderSettings(next);
-      if (user) saveMyReaderPreferences({ data: { theme: next.theme, typeface: next.typeface, fontSize: next.fontSize, lineSpacing: next.lineSpacing, width: next.width, widePage: next.widePage, scrollSpeed: next.scrollSpeed } }).catch(() => {});
-      return next;
-    });
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    saveLocalReaderSettings(next);
+    if (user) {
+      if (prefsSaveTimer.current) window.clearTimeout(prefsSaveTimer.current);
+      prefsSaveTimer.current = window.setTimeout(() => {
+        saveMyReaderPreferences({ data: { theme: next.theme, typeface: next.typeface, fontSize: next.fontSize, lineSpacing: next.lineSpacing, width: next.width, widePage: next.widePage, scrollSpeed: next.scrollSpeed } }).catch(() => {});
+      }, 900);
+    }
   };
 
   // Reading progress: saves the page scroll offset (the unit Continue Reading
@@ -176,6 +183,7 @@ function PublicChapterPage() {
         <button onClick={()=>updateSettings({widePage:!settings.widePage})} aria-pressed={settings.widePage} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{settings.widePage?'Standard margins':'Wider page'}</button>
         <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#d4af37] bg-[#2b2052] text-[#f5e4b4]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
       </div>
+      {speechNotice&&<p role="status" className="mt-3 rounded-xl bg-[#2b2052] p-3 text-sm font-bold text-[#f5e4b4]">{speechNotice}</p>}
       {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.preNote}</aside>}
       {chapter.pollPosition==='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
       <div
