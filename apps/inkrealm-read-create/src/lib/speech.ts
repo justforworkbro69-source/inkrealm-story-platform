@@ -68,10 +68,44 @@ export function splitSpeechText(raw: string, maxLen = 160): string[] {
   return chunks;
 }
 
+/** Voice family used to route tones to audibly different voices. */
+export type ToneVoiceFamily = 'deep' | 'high' | 'neutral';
+
+const DEEP_VOICE_HINTS = /\b(daniel|david|male|guy|george|fred|alex|thomas|richard|mark|james|rishi|aaron|ralph|jorge|diego|ivan|yuri|google\s*uk\s*english\s*male|microsoft\s*david|microsoft\s*mark|natural\s*male|male\s*voice)\b/i;
+const HIGH_VOICE_HINTS = /\b(female|zira|samantha|karen|moira|tessa|victoria|fiona|kate|serena|susan|sallie|nicky|ava|allison|joanna|zoe|catherine|amelie|anna|eva|google\s*uk\s*english\s*female|microsoft\s*zira|natural\s*female|female\s*voice)\b/i;
+
+/** Classifies an installed voice by its name hints. */
+export function classifyVoiceFamily(voice: SpeechSynthesisVoice | null | undefined): ToneVoiceFamily {
+  const name = String(voice?.name ?? '');
+  if (DEEP_VOICE_HINTS.test(name)) return 'deep';
+  if (HIGH_VOICE_HINTS.test(name)) return 'high';
+  return 'neutral';
+}
+
+/**
+ * Picks the best voice for a tone: the reader's explicit choice wins; then a
+ * voice from the tone's family; then any English voice; then the first voice.
+ */
+export function pickToneVoice(voices: readonly SpeechSynthesisVoice[], family: ToneVoiceFamily, preferredURI?: string | null): SpeechSynthesisVoice | null {
+  if (!voices.length) return null;
+  if (preferredURI) {
+    const chosen = voices.find(v => v.voiceURI === preferredURI);
+    if (chosen) return chosen;
+  }
+  const pool = voices.filter(v => classifyVoiceFamily(v) === family);
+  const english = (list: readonly SpeechSynthesisVoice[]) => list.find(v => String(v.lang || '').toLowerCase().startsWith('en')) ?? list[0];
+  return english(pool) ?? english(voices) ?? voices[0];
+}
+
 export interface SpeakOptions {
   text: string;
   rate: number;
   pitch: number;
+  /** 0..1 loudness shaping — another audible tone lever where pitch is ignored. */
+  volume?: number;
+  /** Tone voice family; used when no explicit voice is passed. */
+  voiceFamily?: ToneVoiceFamily;
+  /** Explicit voice (the reader's saved pick) — overrides the family route. */
   voice?: SpeechSynthesisVoice | null;
   onEnd?: () => void;
   onError?: (message: string) => void;
@@ -88,6 +122,7 @@ export function speakWithTone(options: SpeakOptions): () => void {
   }
   const chunks = splitSpeechText(options.text);
   const synth = window.speechSynthesis;
+  const resolvedVoice = options.voice ?? pickToneVoice(synth.getVoices(), options.voiceFamily ?? 'neutral', null);
   synth.cancel();
   if (chunks.length === 0) {
     options.onEnd?.();
@@ -113,7 +148,8 @@ export function speakWithTone(options: SpeakOptions): () => void {
     const u = new SpeechSynthesisUtterance(chunk);
     u.rate = Math.min(2, Math.max(0.1, options.rate || 1));
     u.pitch = Math.min(2, Math.max(0, options.pitch ?? 1));
-    if (options.voice) u.voice = options.voice;
+    if (resolvedVoice) u.voice = resolvedVoice;
+    u.volume = Math.min(1, Math.max(0, options.volume ?? 1));
     if (index === chunks.length - 1) {
       u.onend = () => finish();
       u.onerror = (e) => finish(e.error === 'interrupted' || e.error === 'canceled' ? undefined : (e.error || 'The browser could not play this narration.'));
