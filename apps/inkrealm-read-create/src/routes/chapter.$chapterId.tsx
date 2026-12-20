@@ -42,7 +42,8 @@ function PublicChapterPage() {
     if (!user) return;
     getMyReaderPreferences().then((prefs: any) => {
       if (!prefs) return;
-      setSettings({
+      setSettings(prev => ({
+        ...prev,
         fontSize: Number(prefs.fontSize) || DEFAULT_READER_SETTINGS.fontSize,
         typeface: (prefs.typeface ?? DEFAULT_READER_SETTINGS.typeface) as ReaderTypeface,
         lineSpacing: Number(prefs.lineSpacing) || DEFAULT_READER_SETTINGS.lineSpacing,
@@ -50,7 +51,7 @@ function PublicChapterPage() {
         widePage: Boolean(prefs.widePage),
         scrollSpeed: Math.min(5, Math.max(1, Math.round(Number(prefs.scrollSpeed) || DEFAULT_READER_SETTINGS.scrollSpeed))),
         theme: (prefs.theme ?? DEFAULT_READER_SETTINGS.theme) as ReaderTheme,
-      });
+      }));
     }).catch(() => {});
   }, [user?.id]);
   const updateSettings = (patch: Partial<ReaderSettings>) => {
@@ -159,7 +160,7 @@ function PublicChapterPage() {
       {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.preNote}</aside>}
       {chapter.pollPosition==='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
       <div
-        className="reader-copy mx-auto mt-8 whitespace-pre-wrap rounded-xl border p-[clamp(1.25rem,4vw,2.25rem)]"
+        className="reader-copy mx-auto mt-8 rounded-xl border p-[clamp(1.25rem,4vw,2.25rem)]"
         style={{
           fontSize: settings.fontSize,
           fontFamily: readerFontFamily(settings.typeface),
