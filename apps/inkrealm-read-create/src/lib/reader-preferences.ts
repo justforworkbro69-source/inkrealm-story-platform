@@ -58,7 +58,7 @@ export const READER_SETTINGS_STORAGE_KEY = 'inkrealm-reader-settings';
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   fontSize: 18,
-  typeface: 'sans',
+  typeface: 'atkinson',
   lineSpacing: 1.7,
   width: 760,
   widePage: false,
