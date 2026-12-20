@@ -21,22 +21,25 @@ export type ReaderTypeface = 'atkinson' | 'sans' | 'serif';
 
 export type SpeechTone = 'balanced' | 'warm' | 'bright' | 'calm' | 'deep' | 'lively' | 'horror' | 'scifi' | 'fantasy' | 'mystery' | 'romance' | 'adventure' | 'drama' | 'comedy';
 
-/** Narration tone presets for "Listen to Chapter" (speechSynthesis rate/pitch). */
-export const SPEECH_TONES: { id: SpeechTone; label: string; rate: number; pitch: number; hint: string }[] = [
-  { id: 'balanced', label: 'Balanced', rate: 1, pitch: 1, hint: 'Natural default narration' },
-  { id: 'warm', label: 'Warm', rate: 0.92, pitch: 0.9, hint: 'Soft, gentle storyteller' },
-  { id: 'bright', label: 'Bright', rate: 1.04, pitch: 1.15, hint: 'Clear and lifted' },
-  { id: 'calm', label: 'Calm', rate: 0.85, pitch: 0.97, hint: 'Slow and soothing' },
-  { id: 'deep', label: 'Deep', rate: 0.92, pitch: 0.75, hint: 'Low and dramatic' },
-  { id: 'lively', label: 'Lively', rate: 1.15, pitch: 1.08, hint: 'Energetic pace' },
-  { id: 'horror', label: 'Horror', rate: 0.82, pitch: 0.72, hint: 'Eerie dread · slow and low' },
-  { id: 'scifi', label: 'Sci-Fi', rate: 0.95, pitch: 0.88, hint: 'Cool, measured futurism' },
-  { id: 'fantasy', label: 'Fantasy', rate: 0.9, pitch: 0.85, hint: 'Grand epic storyteller' },
-  { id: 'mystery', label: 'Mystery', rate: 0.86, pitch: 0.82, hint: 'Hushed suspense' },
-  { id: 'romance', label: 'Romance', rate: 0.88, pitch: 1.06, hint: 'Soft and intimate' },
-  { id: 'adventure', label: 'Adventure', rate: 1.12, pitch: 0.92, hint: 'Bold and daring' },
-  { id: 'drama', label: 'Drama', rate: 0.88, pitch: 0.8, hint: 'Somber and emotional' },
-  { id: 'comedy', label: 'Comedy', rate: 1.16, pitch: 1.2, hint: 'Light and bouncy' },
+/** Voice family an engine routes a tone toward when the reader has not picked a voice. */
+export type SpeechToneVoiceFamily = 'deep' | 'high' | 'neutral';
+
+/** Narration tone presets for "Listen to Chapter". Each tone shapes voice family, rate, pitch and volume so tones sound distinctly different on every platform (some ignore pitch entirely, so voice + rate + volume carry the difference there). */
+export const SPEECH_TONES: { id: SpeechTone; label: string; rate: number; pitch: number; volume: number; family: SpeechToneVoiceFamily; hint: string }[] = [
+  { id: 'balanced', label: 'Balanced', rate: 1, pitch: 1, volume: 1, family: 'neutral', hint: 'Natural default narration' },
+  { id: 'warm', label: 'Warm', rate: 0.88, pitch: 0.82, volume: 0.95, family: 'high', hint: 'Soft, gentle storyteller' },
+  { id: 'bright', label: 'Bright', rate: 1.06, pitch: 1.35, volume: 1, family: 'high', hint: 'Clear and lifted' },
+  { id: 'calm', label: 'Calm', rate: 0.8, pitch: 0.9, volume: 0.85, family: 'neutral', hint: 'Slow and soothing' },
+  { id: 'deep', label: 'Deep', rate: 0.85, pitch: 0.55, volume: 1, family: 'deep', hint: 'Low and dramatic' },
+  { id: 'lively', label: 'Lively', rate: 1.25, pitch: 1.25, volume: 1, family: 'high', hint: 'Energetic pace' },
+  { id: 'horror', label: 'Horror', rate: 0.7, pitch: 0.5, volume: 0.8, family: 'deep', hint: 'Eerie dread \u00b7 slow and low' },
+  { id: 'scifi', label: 'Sci-Fi', rate: 0.95, pitch: 0.75, volume: 0.95, family: 'neutral', hint: 'Cool, measured futurism' },
+  { id: 'fantasy', label: 'Fantasy', rate: 0.82, pitch: 0.62, volume: 1, family: 'deep', hint: 'Grand epic storyteller' },
+  { id: 'mystery', label: 'Mystery', rate: 0.78, pitch: 0.6, volume: 0.85, family: 'deep', hint: 'Hushed suspense' },
+  { id: 'romance', label: 'Romance', rate: 0.85, pitch: 1.25, volume: 0.95, family: 'high', hint: 'Soft and intimate' },
+  { id: 'adventure', label: 'Adventure', rate: 1.18, pitch: 0.85, volume: 1.05, family: 'deep', hint: 'Bold and daring' },
+  { id: 'drama', label: 'Drama', rate: 0.82, pitch: 0.6, volume: 0.95, family: 'deep', hint: 'Somber and emotional' },
+  { id: 'comedy', label: 'Comedy', rate: 1.3, pitch: 1.45, volume: 1.05, family: 'high', hint: 'Light and bouncy' },
 ];
 
 export interface ReaderSettings {

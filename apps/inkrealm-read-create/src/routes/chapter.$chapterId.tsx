@@ -47,7 +47,7 @@ function PublicChapterPage() {
     if(typeof window==='undefined'||!('speechSynthesis' in window)){alert('Text-to-speech is not supported in this browser.');return;}
     const text=stripMarkdownForSpeech(chapter.body);if(!text)return;
     const tone=SPEECH_TONES.find(t=>t.id===settings.speechTone)??SPEECH_TONES[0];
-    speechCancelRef.current=speakWithTone({text,rate:tone.rate,pitch:tone.pitch,voice:speechVoice(),onEnd:()=>{setSpeechActive(false);setSpeechPaused(false);},onError:()=>{setSpeechActive(false);setSpeechPaused(false);}});
+    speechCancelRef.current=speakWithTone({text,rate:tone.rate,pitch:tone.pitch,volume:tone.volume,voiceFamily:tone.family,voice:settings.speechVoice?speechVoice():null,onEnd:()=>{setSpeechActive(false);setSpeechPaused(false);},onError:()=>{setSpeechActive(false);setSpeechPaused(false);}});
     setSpeechActive(true);setSpeechPaused(false);
   };
   const toggleSpeech=()=>{if(typeof window==='undefined'||!('speechSynthesis' in window))return;if(speechPaused){window.speechSynthesis.resume();setSpeechPaused(false);}else{window.speechSynthesis.pause();setSpeechPaused(true);}};
