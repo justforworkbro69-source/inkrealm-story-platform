@@ -4,6 +4,7 @@ import { Markdown } from '@project/components/markdown';
 import ChapterPoll from '../components/ChapterPoll';
 import { getPublishedChapterPage, listPublishedChapters, listMyReadingHistory, recordPublishedChapterOpen, saveReaderProgress, getMyReaderPreferences, saveMyReaderPreferences } from '../lib/stories.functions';
 import { READER_PALETTES, DEFAULT_READER_SETTINGS, SPEECH_TONES, type ReaderSettings, type ReaderTheme, type ReaderTypeface, loadLocalReaderSettings, saveLocalReaderSettings, readerFontFamily } from '../lib/reader-preferences';
+import { speakWithTone, stripMarkdownForSpeech } from '../lib/speech';
 
 export const Route = createFileRoute('/chapter/$chapterId')({
   loader: async ({ params }) => {
@@ -40,22 +41,18 @@ function PublicChapterPage() {
   useEffect(() => { setSettings(loadLocalReaderSettings()); }, []);
   const [speechActive,setSpeechActive]=useState(false);
   const [speechPaused,setSpeechPaused]=useState(false);
-  const speechText=(raw:string)=>raw.replace(/```[\s\S]*?```/g,' ').replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^[#>]+\s*/gm,'').replace(/[*_~`]+/g,' ').replace(/\s+/g,' ').trim();
+  const speechCancelRef=useRef<null|(()=>void)>(null);
   const speechVoice=()=>{const voices=typeof window!=='undefined'&&'speechSynthesis' in window?window.speechSynthesis.getVoices():[];return voices.find(v=>v.voiceURI===settings.speechVoice)??voices.find(v=>String(v.lang||'').toLowerCase().startsWith('en'))??voices[0];};
   const startSpeech=()=>{
     if(typeof window==='undefined'||!('speechSynthesis' in window)){alert('Text-to-speech is not supported in this browser.');return;}
-    const text=speechText(chapter.body);if(!text)return;
-    window.speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
+    const text=stripMarkdownForSpeech(chapter.body);if(!text)return;
     const tone=SPEECH_TONES.find(t=>t.id===settings.speechTone)??SPEECH_TONES[0];
-    u.rate=tone.rate;u.pitch=tone.pitch;
-    const v=speechVoice();if(v)u.voice=v;
-    u.onend=()=>{setSpeechActive(false);setSpeechPaused(false);};
-    u.onerror=()=>{setSpeechActive(false);setSpeechPaused(false);};
-    window.speechSynthesis.speak(u);setSpeechActive(true);setSpeechPaused(false);
+    speechCancelRef.current=speakWithTone({text,rate:tone.rate,pitch:tone.pitch,voice:speechVoice(),onEnd:()=>{setSpeechActive(false);setSpeechPaused(false);},onError:()=>{setSpeechActive(false);setSpeechPaused(false);}});
+    setSpeechActive(true);setSpeechPaused(false);
   };
   const toggleSpeech=()=>{if(typeof window==='undefined'||!('speechSynthesis' in window))return;if(speechPaused){window.speechSynthesis.resume();setSpeechPaused(false);}else{window.speechSynthesis.pause();setSpeechPaused(true);}};
-  const stopSpeech=()=>{if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();setSpeechActive(false);setSpeechPaused(false);};
+  const stopSpeech=()=>{speechCancelRef.current?.();speechCancelRef.current=null;if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();setSpeechActive(false);setSpeechPaused(false);};
+  useEffect(()=>{return()=>{speechCancelRef.current?.();speechCancelRef.current=null;if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();};},[]);
   useEffect(() => {
     if (!user) return;
     getMyReaderPreferences().then((prefs: any) => {
