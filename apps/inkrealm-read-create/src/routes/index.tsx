@@ -2,6 +2,7 @@ import { createFileRoute, useRouteContext, type ErrorComponentProps } from '@tan
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { loginWithRedirect, logout } from 'zitejs/auth';
 import { READER_PALETTES as readerPalettes, SPEECH_TONES, DEFAULT_READER_SETTINGS, loadLocalReaderSettings, saveLocalReaderSettings, readerFontFamily, type SpeechTone } from '../lib/reader-preferences';
+import { speakWithTone, stripMarkdownForSpeech } from '../lib/speech';
 const ChapterDiscussion=lazy(()=>import('../components/ChapterDiscussion'));
 import ChapterPoll from '../components/ChapterPoll';
 import { genreDisplayName } from '@project/components/genres/catalogue';
@@ -257,27 +258,20 @@ function InkRealmHome() {
   },[user?.id,readerPreferencesLoadedFor,readerTheme,readerTypeface,readerFontSize,readerLineSpacing,readerWidth,readerWidePage,scrollSpeed]);
 
   useEffect(()=>{setSpeechActive(false);setSpeechPaused(false);return()=>{if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();};},[selectedChapter?.id]);
-  const chapterSpeechText=(raw:string)=>raw.replace(/```[\s\S]*?```/g,' ').replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^[#>]+\s*/gm,'').replace(/[*_~`]+/g,' ').replace(/\s+/g,' ').trim();
+  const speechCancelRef=useRef<null|(()=>void)>(null);
   const speechVoice=()=>speechVoices.find(v=>v.voiceURI===speechVoiceURI)??speechVoices.find(v=>String(v.lang||'').toLowerCase().startsWith('en'))??speechVoices[0];
   const previewSpeechTone=()=>{
     if(typeof window==='undefined'||!('speechSynthesis' in window)){setReaderNotice('Text-to-speech is not supported in this browser.');return;}
-    setSpeechActive(false);setSpeechPaused(false);window.speechSynthesis.cancel();
+    setSpeechActive(false);setSpeechPaused(false);
     const tone=SPEECH_TONES.find(t=>t.id===speechTone)??SPEECH_TONES[0];
-    const u=new SpeechSynthesisUtterance('This is how your chapters will sound with the '+tone.label+' tone.');
-    u.rate=tone.rate;u.pitch=tone.pitch;const v=speechVoice();if(v)u.voice=v;
-    window.speechSynthesis.speak(u);
+    speechCancelRef.current=speakWithTone({text:'This is how your chapters will sound with the '+tone.label+' tone.',rate:tone.rate,pitch:tone.pitch,voice:speechVoice(),onError:(m)=>setReaderNotice(m)});
   };
   const startChapterSpeech=()=>{
     if(typeof window==='undefined'||!('speechSynthesis' in window)){setReaderNotice('Text-to-speech is not supported in this browser.');return;}
-    const text=chapterSpeechText(selectedChapter?.body??'');if(!text){setReaderNotice('Wait for the chapter text to finish loading before listening.');return;}
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(text);
+    const text=stripMarkdownForSpeech(selectedChapter?.body??'');if(!text){setReaderNotice('Wait for the chapter text to finish loading before listening.');return;}
     const tone=SPEECH_TONES.find(t=>t.id===speechTone)??SPEECH_TONES[0];
-    utterance.rate=tone.rate;utterance.pitch=tone.pitch;
-    const voice=speechVoice();if(voice)utterance.voice=voice;
-    utterance.onend=()=>{setSpeechActive(false);setSpeechPaused(false);};
-    utterance.onerror=()=>{setSpeechActive(false);setSpeechPaused(false);setReaderNotice('The browser could not play this chapter aloud.');};
-    window.speechSynthesis.speak(utterance);setSpeechActive(true);setSpeechPaused(false);
+    speechCancelRef.current=speakWithTone({text,rate:tone.rate,pitch:tone.pitch,voice:speechVoice(),onEnd:()=>{setSpeechActive(false);setSpeechPaused(false);},onError:(m)=>{setSpeechActive(false);setSpeechPaused(false);setReaderNotice(m);}});
+    setSpeechActive(true);setSpeechPaused(false);
   };
   const toggleChapterSpeech=()=>{
     if(typeof window==='undefined'||!('speechSynthesis' in window))return;
@@ -285,9 +279,12 @@ function InkRealmHome() {
     else{window.speechSynthesis.pause();setSpeechPaused(true);}
   };
   const stopChapterSpeech=()=>{
+    speechCancelRef.current?.();speechCancelRef.current=null;
     if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();
     setSpeechActive(false);setSpeechPaused(false);
   };
+  useEffect(()=>{return()=>{speechCancelRef.current?.();speechCancelRef.current=null;if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();};},[]);
+  useEffect(()=>{speechCancelRef.current?.();speechCancelRef.current=null;if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();setSpeechActive(false);setSpeechPaused(false);},[selectedChapter?.id]);
   useEffect(()=>{if(!selectedChapter||!autoScroll)return;const timer=window.setInterval(()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-8){setAutoScroll(false);return;}window.scrollBy({top:scrollSpeed*2.5,behavior:'auto'});},100);return()=>window.clearInterval(timer);},[selectedChapter?.id,autoScroll,scrollSpeed]);
   useEffect(()=>{
     const root=document.documentElement;
