@@ -364,13 +364,14 @@ export const getMyMemberProfile = signedInFn({
   await requireNotRestricted(context.user.id);
   const email = String((context.user as any).email ?? '').trim();
   const profile = await ensureMyProfile(context.user.id, email, context.user.name ?? '');
-  if (!profile) return { profile: null, memberId: null, memberIdSynced: false, privacy: DEFAULT_PROFILE_PRIVACY };
+  if (!profile) return { profile: null, memberId: null, memberIdSynced: false, roles: [] as string[], privacy: DEFAULT_PROFILE_PRIVACY };
   const member = await ensureMemberIdForProfile(profile);
   await touchLastActive(profile);
   const refreshed = member.issued ? await zite.readerProfiles.findOne({ id: profile.id }).catch(() => profile) : profile;
   const current = refreshed ?? profile;
   return {
     userId: context.user.id,
+    roles: await listActiveRoles(context.user.id).catch(() => [] as string[]),
     profile: {
       id: current.id,
       displayName: current.displayName ?? '',
@@ -488,6 +489,7 @@ export const getPublicMemberProfile = publicFn({
     found: true,
     schemaSyncRequired: false,
     id: accountId,
+    roles: accountId ? await listActiveRoles(accountId).catch(() => [] as string[]) : [] as string[],
     memberId: profile?.memberId ?? null,
     displayName: rawName,
     image: profile?.profilePicture?.[0]?.url ?? user?.image ?? '',

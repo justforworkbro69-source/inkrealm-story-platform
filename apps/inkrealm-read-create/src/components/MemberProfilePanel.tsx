@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loginWithRedirect } from 'zitejs/auth';
 import { useUpload } from 'zitejs/upload';
-import { Check, Copy, Edit3, Heart, Loader2, MapPin, ShieldCheck, UserPlus, UserMinus, Users } from 'lucide-react';
+import { Check, Copy, Crown, Edit3, Heart, Loader2, MapPin, PenLine, ShieldCheck, UserPlus, UserMinus, Users } from 'lucide-react';
 import { CopyableId, copyText } from './CopyableId';
 import {
   getMemberProfileTabs,
@@ -137,6 +137,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
         bio: selfProfile?.bio ?? bio,
         joinDate: selfProfile?.joinDate ?? 'Join date unavailable',
         isOwner: true,
+        roles: (mine as any)?.roles ?? [] as string[],
       }
     : {
         displayName: (profile as any)?.displayName || tabs?.displayName || 'INKREALM Member',
@@ -147,6 +148,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
         bio: (profile as any)?.bio ?? tabs?.overview?.bio ?? '',
         joinDate: (profile as any)?.joinDate ?? tabs?.overview?.joinDate ?? 'Join date unavailable',
         isOwner: Boolean((profile as any)?.isOwner),
+        roles: ((profile as any)?.roles ?? (tabs as any)?.overview?.roles ?? []) as string[],
       };
 
   const ownerView = isSelfView || header.isOwner;
@@ -230,7 +232,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
           </label>
         )}
       </div>
-      <div className="px-4 pb-5 sm:px-6">
+      <div className="px-5 pb-7 sm:px-8 lg:px-10">
         <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-4">
             <div className="relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-[#131127] bg-[#2c2352] text-2xl font-black text-[#d9c9ff] shadow-lg sm:h-28 sm:w-28">
@@ -244,6 +246,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
             </div>
             <div className="min-w-0 pb-1">
               <h1 className="truncate text-2xl font-black sm:text-3xl">{header.displayName}</h1>
+              {header.roles.length>0&&<div className="mt-1.5 flex flex-wrap items-center gap-1.5">{header.roles.slice(0,5).map(r=>{const style=r==='Owner'?'bg-gradient-to-r from-amber-300 to-yellow-500 text-[#3b2c00] ring-2 ring-amber-200/70 shadow-lg shadow-amber-500/25':r==='Co-owner'?'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white ring-2 ring-violet-300/60 shadow-lg shadow-violet-500/25':['Admin','Moderator','Editor'].includes(r)?'border border-sky-400/50 bg-sky-500/20 text-sky-200':r==='Author'?'border border-emerald-400/50 bg-emerald-500/15 text-emerald-200':'border border-white/20 bg-white/10 text-white/85';const Icon=r==='Owner'?Crown:r==='Co-owner'?Users:r==='Author'?PenLine:ShieldCheck;return <span key={r} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${style}`} title={`${r} on INKREALM`}><Icon size={12} aria-hidden />{r==='Owner'?'Platform Owner':r==='Co-owner'?'Platform Co-Owner':r}</span>;})}</div>}
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 {tabs?.overview?.online !== null && tabs?.overview?.online !== undefined && (
                   <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${tabs.overview.online ? 'bg-emerald-500/15 text-emerald-700' : 'bg-black/5 opacity-70'}`}>
@@ -274,7 +277,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
           </div>
         </div>
 
-        <p className="mt-4 max-w-3xl whitespace-pre-wrap text-sm leading-6">{header.bio || 'This member has not written a bio yet.'}</p>
+        <p className="mt-5 max-w-4xl whitespace-pre-wrap text-sm leading-7">{header.bio || 'This member has not written a bio yet.'}</p>
         <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-semibold opacity-75">
           <span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden /> {header.joinDate}</span>
           <span className="inline-flex items-center gap-1"><Users size={13} aria-hidden /> {tabs?.overview?.followers ?? 0} followers · {tabs?.overview?.following ?? 0} following</span>
@@ -311,7 +314,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
         )}
 
         {/* Tabs */}
-        <div className="mt-5 flex gap-1 overflow-x-auto border-b border-[#3a3255] pb-px" role="tablist" aria-label="Profile sections">
+        <div className="mt-7 flex gap-1.5 overflow-x-auto border-b border-[#3a3255] pb-px" role="tablist" aria-label="Profile sections">
           {TAB_LABELS.map(t => (
             <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`shrink-0 rounded-t-lg px-3 py-2 text-xs font-extrabold sm:text-sm ${tab === t.key ? 'border-b-2 border-violet-400 text-[#d9c9ff]' : 'opacity-70 hover:opacity-100'}`}>{t.label}</button>
           ))}
@@ -319,7 +322,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
 
         <div className="mt-5">
           {tab === 'overview' && (
-            <div className="grid gap-5 lg:grid-cols-3">
+            <div className="grid gap-6 lg:grid-cols-3">
               {ownerView && (
                 <div className="rounded-2xl border border-[#3a3255] p-4 lg:col-span-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
