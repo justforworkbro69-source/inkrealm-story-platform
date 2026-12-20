@@ -171,18 +171,18 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
         />
         {searchOpen && query.trim().length >= 2 && (
           <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-80 overflow-auto rounded-xl border border-[#343847] bg-[#10131c] p-2 shadow-2xl">
-            <div className="flex items-center justify-between px-2 py-1 text-[10px] font-black uppercase tracking-wider text-[#8d9bb7]"><span>Stories ({searchResults.stories.length})</span><button type="button" onClick={() => setSearchOpen(false)} className="underline">Close</button></div>
+            <div className="flex items-center justify-between px-2 py-1 text-[12px] font-black uppercase tracking-wider text-[#8d9bb7]"><span>Stories ({searchResults.stories.length})</span><button type="button" onClick={() => setSearchOpen(false)} className="underline">Close</button></div>
             {searchResults.stories.map(story => (
               <button key={story.id} type="button" onClick={() => { go('Content Management'); setContentTab('Story performance'); setSearchOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-[#1c2130]">
                 <span><b>{story.title}</b> <span className="text-[#8d9bb7]">· {story.author}</span></span>
-                <span className="text-[10px] text-[#8d9bb7]">{story.storyId ? `ID ${story.storyId}` : 'No Story ID'} · {story.status}</span>
+                <span className="text-[12px] text-[#8d9bb7]">{story.storyId ? `ID ${story.storyId}` : 'No Story ID'} · {story.status}</span>
               </button>
             ))}
-            <div className="mt-1 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-[#8d9bb7]">Users ({searchResults.users.length})</div>
+            <div className="mt-1 px-2 py-1 text-[12px] font-black uppercase tracking-wider text-[#8d9bb7]">Users ({searchResults.users.length})</div>
             {searchResults.users.map(account => (
               <button key={account.id} type="button" onClick={() => { go('User Management'); setUserTab('All accounts'); setSearchOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-[#1c2130]">
                 <span><b>{account.name}</b> <span className="text-[#8d9bb7]">· {account.email}</span></span>
-                <span className="text-[10px] text-[#8d9bb7]">{account.roles.join(', ')}</span>
+                <span className="text-[12px] text-[#8d9bb7]">{account.roles.join(', ')}</span>
               </button>
             ))}
             {!searchResults.stories.length && !searchResults.users.length && <p className="px-2 py-3 text-xs text-[#8d9bb7]">No stories or users match that search.</p>}
@@ -214,7 +214,7 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
                 {auditActivity.map(entry => (
                   <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#252a37] p-2">
                     <span><b>{entry.caseType}</b> · {entry.targetType} <span className="text-[#8d9bb7]">{entry.targetId?.toString().slice(0, 10)}…</span></span>
-                    <span className="text-[10px] text-[#8d9bb7]">{entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}</span>
+                    <span className="text-[12px] text-[#8d9bb7]">{entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}</span>
                   </li>
                 ))}
                 {!auditActivity.length && <li className="rounded-lg border border-dashed border-[#343847] p-4 text-center text-[#8d9bb7]">No admin activity recorded yet.</li>}
@@ -226,7 +226,7 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
                 <ul className="mt-2 space-y-1.5 text-xs">
                   {alerts.map(alert => (
                     <li key={alert.label} className={`rounded-lg border p-2 ${alert.tone === 'danger' ? 'border-rose-500/50 text-rose-200' : alert.tone === 'warning' ? 'border-amber-500/50 text-amber-200' : 'border-sky-500/50 text-sky-200'}`}>
-                      <b>{alert.label}</b><span className="block text-[11px] opacity-80">{alert.detail}</span>
+                      <b>{alert.label}</b><span className="block text-[13px] opacity-80">{alert.detail}</span>
                     </li>
                   ))}
                   {!alerts.length && <li className="rounded-lg border border-emerald-500/40 p-2 text-emerald-200">All monitored queues are clear.</li>}
@@ -234,9 +234,9 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
               </section>
               <section className="rounded-2xl border border-[#292d3a] bg-[#141720] p-4">
                 <h3 className="text-sm font-black">Your authority</h3>
-                <p className="mt-2 text-[11px] leading-4 text-[#a4acc1]">Roles: {roles.join(' · ') || '—'}</p>
-                {context && <p className="mt-1 text-[11px] text-[#a4acc1]">Permissions: {context.permissions.length} granted{context.isLeadership ? ' (leadership supervision)' : ''}</p>}
-                <p className="mt-2 text-[11px] leading-4 text-[#a4acc1]">Owner and Co-owner share the operational Control Center. Ownership transfer remains Owner-only.</p>
+                <p className="mt-2 text-[13px] leading-4 text-[#a4acc1]">Roles: {roles.join(' · ') || '—'}</p>
+                {context && <p className="mt-1 text-[13px] text-[#a4acc1]">Permissions: {context.permissions.length} granted{context.isLeadership ? ' (leadership supervision)' : ''}</p>}
+                <p className="mt-2 text-[13px] leading-4 text-[#a4acc1]">Owner and Co-owner share the operational Control Center. Ownership transfer remains Owner-only.</p>
               </section>
             </div>
           </div>
@@ -267,19 +267,19 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
           <section className="rounded-2xl border border-[#292d3a] bg-[#141720] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-black">Accounts, roles & activity</h3>
-              <span className="text-[11px] text-[#8d9bb7]">{filteredDirectory.length} of {directory.length} accounts (use the search box above to filter)</span>
+              <span className="text-[13px] text-[#8d9bb7]">{filteredDirectory.length} of {directory.length} accounts (use the search box above to filter)</span>
             </div>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-xs">
-                <thead className="text-[10px] uppercase tracking-wider text-[#8d9bb7]"><tr><th className="p-2">Member</th><th className="p-2">Roles</th><th className="p-2">Department</th><th className="p-2">Status</th><th className="p-2">Account ID</th></tr></thead>
+                <thead className="text-[12px] uppercase tracking-wider text-[#8d9bb7]"><tr><th className="p-2">Member</th><th className="p-2">Roles</th><th className="p-2">Department</th><th className="p-2">Status</th><th className="p-2">Account ID</th></tr></thead>
                 <tbody>
                   {filteredDirectory.map(account => (
                     <tr key={account.id} className="border-t border-[#252a37]">
-                      <td className="p-2"><b className="block">{account.name}</b><span className="text-[10px] text-[#8d9bb7]">{account.email}</span></td>
+                      <td className="p-2"><b className="block">{account.name}</b><span className="text-[12px] text-[#8d9bb7]">{account.email}</span></td>
                       <td className="p-2"><span className="rounded-full border border-[#343847] px-2 py-0.5">{account.roles.join(', ')}</span></td>
                       <td className="p-2">{account.department}</td>
                       <td className="p-2">{account.status}</td>
-                      <td className="p-2 font-mono text-[10px] text-[#8d9bb7]">{account.id}</td>
+                      <td className="p-2 font-mono text-[12px] text-[#8d9bb7]">{account.id}</td>
                     </tr>
                   ))}
                   {!filteredDirectory.length && <tr><td colSpan={5} className="p-5 text-center text-[#8d9bb7]">No accounts match this filter.</td></tr>}
@@ -321,7 +321,7 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
           <AdminAnalyticsSuite />
           <section className="rounded-2xl border border-[#292d3a] bg-[#141720] p-4">
             <h3 className="text-sm font-black">Owner platform activity dashboard</h3>
-            <p className="mt-1 text-[11px] text-[#8d9bb7]">The original platform engagement view (chapter opens, reading sessions, completions) remains available alongside the new suite.</p>
+            <p className="mt-1 text-[13px] text-[#8d9bb7]">The original platform engagement view (chapter opens, reading sessions, completions) remains available alongside the new suite.</p>
             <div className="mt-4"><OwnerAnalyticsDashboard /></div>
           </section>
         </div>

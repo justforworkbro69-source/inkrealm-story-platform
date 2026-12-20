@@ -37,7 +37,7 @@ const TAB_LABELS: { key: TabKey; label: string }[] = [
 /** Copyable Member ID chip. Purely a handle — never used for authentication. */
 export function MemberIdChip({ memberId, size = 'md' }: { memberId: string | null | undefined; size?: 'sm' | 'md' }) {
   const [copied, setCopied] = useState(false);
-  if (!memberId) return <span className="rounded-full border border-dashed px-2.5 py-0.5 text-[11px] font-bold opacity-70">Member ID pending sync</span>;
+  if (!memberId) return <span className="rounded-full border border-dashed px-2.5 py-0.5 text-[13px] font-bold opacity-70">Member ID pending sync</span>;
   const copy = async () => {
     const result = await copyText(memberId);
     if (result === 'copied') {
@@ -46,7 +46,7 @@ export function MemberIdChip({ memberId, size = 'md' }: { memberId: string | nul
     }
   };
   return (
-    <button type="button" onClick={copy} title="Copy Member ID" aria-label={`Copy Member ID ${memberId}`} className={`inline-flex items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-500/15 px-2.5 ${size === 'sm' ? 'py-0.5 text-[11px]' : 'py-1 text-xs'} font-black tracking-wide text-[#d9c9ff]`}>
+    <button type="button" onClick={copy} title="Copy Member ID" aria-label={`Copy Member ID ${memberId}`} className={`inline-flex items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-500/15 px-2.5 ${size === 'sm' ? 'py-0.5 text-[13px]' : 'py-1 text-xs'} font-black tracking-wide text-[#d9c9ff]`}>
       <span className="select-all font-mono">{memberId}</span>
       {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
     </button>
@@ -56,14 +56,14 @@ export function MemberIdChip({ memberId, size = 'md' }: { memberId: string | nul
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-black uppercase tracking-wider opacity-60">{label}</div>
+      <div className="text-[13px] font-black uppercase tracking-wider opacity-60">{label}</div>
       <div className="mt-0.5 text-sm font-semibold">{children}</div>
     </div>
   );
 }
 
 function PrivacyGate({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
-  if (hidden) return <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold opacity-80"><ShieldCheck size={12} aria-hidden /> Private</span>;
+  if (hidden) return <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[13px] font-bold opacity-80"><ShieldCheck size={12} aria-hidden /> Private</span>;
   return <>{children}</>;
 }
 
@@ -244,7 +244,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
         <div className="absolute inset-0 opacity-25" style={{ backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,.35) 0, transparent 32%), radial-gradient(circle at 82% 70%, rgba(0,0,0,.28) 0, transparent 40%)' }} />
         {header.cover && <img src={header.cover} alt="Profile cover" className="h-full w-full object-cover opacity-90" />}
         {tier==='owner'||tier==='coowner' ? (
-          <div className={`absolute left-0 top-6 flex items-center gap-1.5 rounded-r-full py-1.5 pl-3 pr-5 text-[11px] font-black uppercase tracking-[.22em] text-white shadow-xl ${tier==='owner'?'bg-gradient-to-r from-amber-600 to-amber-400 text-[#3b2c00]':'bg-gradient-to-r from-fuchsia-600 to-violet-500'}`}>
+          <div className={`absolute left-0 top-6 flex items-center gap-1.5 rounded-r-full py-1.5 pl-3 pr-5 text-[13px] font-black uppercase tracking-[.22em] text-white shadow-xl ${tier==='owner'?'bg-gradient-to-r from-amber-600 to-amber-400 text-[#3b2c00]':'bg-gradient-to-r from-fuchsia-600 to-violet-500'}`}>
             <TierIcon size={13} aria-hidden /> Platform Leadership
           </div>
         ) : null}
@@ -267,7 +267,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
                 <TierIcon size={17} aria-hidden />
               </div>
               {ownerView && (
-                <label className="absolute inset-x-0 bottom-0 cursor-pointer rounded-b-full bg-black/55 py-1 text-center text-[10px] font-bold text-white">
+                <label className="absolute inset-x-0 bottom-0 cursor-pointer rounded-b-full bg-black/55 py-1 text-center text-[12px] font-bold text-white">
                   {busy && isUploading ? '\u2026' : 'Change'}
                   <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || isUploading} onChange={e => uploadAvatar(e.target.files?.[0])} />
                 </label>
@@ -279,12 +279,12 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
                 {roleList.length > 0 ? roleList.slice(0, 4).map(r => {
                   const RIcon = r === 'Owner' ? Crown : r === 'Co-owner' ? Users : r === 'Author' ? PenLine : ShieldCheck;
                   const rStyle = r === 'Owner' ? 'bg-gradient-to-r from-amber-300 to-yellow-500 text-[#3b2c00] ring-2 ring-amber-100/80' : r === 'Co-owner' ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white ring-2 ring-fuchsia-100/70' : ['Admin','Moderator','Editor'].includes(r) ? 'border border-sky-400/50 bg-sky-500/20 text-sky-200' : r === 'Author' ? 'border border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border border-white/20 bg-white/10 text-white/85';
-                  return <span key={r} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${rStyle}`} title={`${r} on INKREALM`}><RIcon size={12} aria-hidden />{r === 'Owner' ? 'Platform Owner' : r === 'Co-owner' ? 'Platform Co-Owner' : r}</span>;
-                }) : <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${tierStyle.chip} ${tierStyle.chipRing}`}><TierIcon size={12} aria-hidden />{tierStyle.label}</span>}
+                  return <span key={r} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-black uppercase tracking-wider ${rStyle}`} title={`${r} on INKREALM`}><RIcon size={12} aria-hidden />{r === 'Owner' ? 'Platform Owner' : r === 'Co-owner' ? 'Platform Co-Owner' : r}</span>;
+                }) : <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-black uppercase tracking-wider ${tierStyle.chip} ${tierStyle.chipRing}`}><TierIcon size={12} aria-hidden />{tierStyle.label}</span>}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {tabs?.overview?.online !== null && tabs?.overview?.online !== undefined && (
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${tabs.overview.online ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/70'}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold ${tabs.overview.online ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/70'}`}>
                     <span className={`h-1.5 w-1.5 rounded-full ${tabs.overview.online ? 'bg-emerald-400' : 'bg-gray-500'}`} />{tabs.overview.online ? 'Online now' : tabs.overview.recentlyActive || 'Offline'}
                   </span>
                 )}
@@ -314,7 +314,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
           {stats.map(s => (
             <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3">
               <div className="text-2xl font-black">{Number(s.value).toLocaleString()}</div>
-              <div className="mt-0.5 text-[11px] font-bold uppercase tracking-wider opacity-65">{s.label}</div>
+              <div className="mt-0.5 text-[13px] font-bold uppercase tracking-wider opacity-65">{s.label}</div>
             </div>
           ))}
         </div>
@@ -401,7 +401,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
                   <Field label="Member ID">{header.memberId ? <MemberIdChip memberId={header.memberId} size="sm" /> : <span className="opacity-70">Pending sync</span>}</Field>
                   <Field label="Member since">{header.joinDate}</Field>
                   <Field label="Bio">{header.bio || '—'}</Field>
-                  {tabs?.guilds?.length ? <Field label="Guilds"><div className="flex flex-wrap gap-1.5">{tabs.guilds.map(g => <span key={g.id} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-bold text-violet-700">{g.name}{g.role !== 'Member' ? ` · ${g.role}` : ''}</span>)}</div></Field> : null}
+                  {tabs?.guilds?.length ? <Field label="Guilds"><div className="flex flex-wrap gap-1.5">{tabs.guilds.map(g => <span key={g.id} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[13px] font-bold text-violet-700">{g.name}{g.role !== 'Member' ? ` · ${g.role}` : ''}</span>)}</div></Field> : null}
                 </div>
               </div>
               <div className="rounded-2xl border border-[#3a3255] p-4">
@@ -445,10 +445,10 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
           ) : <p className="text-sm opacity-70">No public favorites yet.</p>)}
 
           {tab === 'collections' && (tabs?.collectionsVisible === false ? <p className="text-sm opacity-70">Collections are private.</p> : tabs?.collections?.length ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{tabs.collections.map(c => <article key={c.id} className="rounded-xl border border-[#3a3255] p-4"><h3 className="text-sm font-black">{c.title}</h3><p className="mt-1 text-xs opacity-70">{c.description || 'No description.'}</p><span className="mt-2 inline-block rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-bold text-violet-700">{c.visibility}</span></article>)}</div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{tabs.collections.map(c => <article key={c.id} className="rounded-xl border border-[#3a3255] p-4"><h3 className="text-sm font-black">{c.title}</h3><p className="mt-1 text-xs opacity-70">{c.description || 'No description.'}</p><span className="mt-2 inline-block rounded-full bg-violet-500/10 px-2 py-0.5 text-[13px] font-bold text-violet-700">{c.visibility}</span></article>)}</div>
           ) : <p className="text-sm opacity-70">No collections visible.</p>)}
 
-          {tab === 'threads' && (tabs?.threads?.length ? <div className="space-y-3">{tabs.threads.map(t => <article key={t.id} className="rounded-xl border border-[#3a3255] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black">{t.title}</h3><span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-bold text-violet-700">{t.guild} · {t.category}</span></div><p className="mt-1 text-xs opacity-70">{new Date(t.createdAt).toLocaleDateString()} · {t.replies} replies</p></article>)}</div> : <p className="text-sm opacity-70">No guild threads yet.</p>)}
+          {tab === 'threads' && (tabs?.threads?.length ? <div className="space-y-3">{tabs.threads.map(t => <article key={t.id} className="rounded-xl border border-[#3a3255] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black">{t.title}</h3><span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[13px] font-bold text-violet-700">{t.guild} · {t.category}</span></div><p className="mt-1 text-xs opacity-70">{new Date(t.createdAt).toLocaleDateString()} · {t.replies} replies</p></article>)}</div> : <p className="text-sm opacity-70">No guild threads yet.</p>)}
 
           {tab === 'posts' && (tabs?.posts?.length ? <div className="space-y-3">{tabs.posts.map(p => <article key={p.id} className="rounded-xl border border-[#3a3255] p-3"><p className="whitespace-pre-wrap text-sm leading-6">{p.content}</p><p className="mt-1 text-xs opacity-70">{new Date(p.createdAt).toLocaleDateString()}</p></article>)}</div> : <p className="text-sm opacity-70">No public replies yet.</p>)}
 

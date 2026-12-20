@@ -32,7 +32,7 @@ function UsageDonut({usage}:{usage:Analytics['usage']}) {
     <circle cx="95" cy="95" r={radius} fill="none" stroke="#25213b" strokeWidth="25"/>
     {usage.map((item,i)=>{const length=total?item.value/total*circumference:0;const dash=`${length} ${circumference-length}`;const current=offset;offset+=length;return <circle key={item.label} cx="95" cy="95" r={radius} fill="none" stroke={item.color} strokeWidth="25" strokeDasharray={dash} strokeDashoffset={-current}/>;})}
    </svg>
-   <div className="absolute inset-0 flex flex-col items-center justify-center"><strong className="text-3xl font-black text-white">{total.toLocaleString()}</strong><span className="text-[10px] uppercase tracking-widest text-[#a5a0bf]">tracked actions</span></div>
+   <div className="absolute inset-0 flex flex-col items-center justify-center"><strong className="text-3xl font-black text-white">{total.toLocaleString()}</strong><span className="text-[12px] uppercase tracking-widest text-[#a5a0bf]">tracked actions</span></div>
   </div>
   <div className="space-y-3">{usage.map((item,i)=><div key={item.label} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm text-[#d1cce3]"><i className="h-3 w-3 rounded-sm" style={{background:palette[i]}}/>{item.label}</span><span className="text-right text-sm font-bold text-white">{item.value.toLocaleString()} <span className="text-xs text-[#9892b1]">{total?((item.value/total)*100).toFixed(1):'0.0'}%</span></span></div>)}</div>
  </div>;

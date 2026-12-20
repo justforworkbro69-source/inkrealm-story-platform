@@ -30,7 +30,7 @@ export const Route = createRootRouteWithContext<ZiteRouterContext>()({
 function RootError({ error, reset }: ErrorComponentProps) {
   return (
     <main id="main-content" role="alert" className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center text-[#efeaff]">
-      <p className="text-[11px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
+      <p className="text-[13px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
       <h1 className="text-2xl font-black">Something interrupted this page</h1>
       <p className="text-sm leading-6 text-[#c9bde8]">Your account and saved work are unaffected. Try again, or return to the home page.</p>
       <details className="w-full rounded-xl border border-[#3a2d63] bg-[#181434] p-3 text-left text-xs text-[#b9a9e6]">
@@ -48,7 +48,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
 function RootNotFound() {
   return (
     <main id="main-content" className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center text-[#efeaff]">
-      <p className="text-[11px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
+      <p className="text-[13px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
       <h1 className="text-2xl font-black">This page is not in the story</h1>
       <p className="text-sm leading-6 text-[#c9bde8]">The page you asked for does not exist or was moved. Discover is the best place to pick up again.</p>
       <a href="/" className="rounded-xl bg-[#5D3FD3] px-4 py-2.5 text-sm font-extrabold text-white">Return to INKREALM</a>

@@ -12,7 +12,7 @@ function NotFoundPage() {
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center text-[#efeaff]">
       <BookOpen size={44} className="text-[#d8bf76]" />
-      <p className="text-[11px] font-black uppercase tracking-[.22em] text-[#d8bf76]">INKREALM</p>
+      <p className="text-[13px] font-black uppercase tracking-[.22em] text-[#d8bf76]">INKREALM</p>
       <h1 className="text-4xl font-black">404 · Page not found</h1>
       <p className="text-sm leading-6 text-[#c9bde8]">
         The page you were looking for does not exist or has moved. The stories are all still here.

@@ -86,7 +86,7 @@ export default function ApprovedStoriesPanel() {
   return <section className="space-y-4 text-[#e8eaf2]">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#d8bf76]">Editorial release · Approved stories</p>
+        <p className="text-[12px] font-black uppercase tracking-[.18em] text-[#d8bf76]">Editorial release · Approved stories</p>
         <h2 className="mt-1 text-xl font-black text-white">Approved stories awaiting publication</h2>
         <p className="mt-1 max-w-3xl text-xs leading-5 text-[#9ca5ba]">Submissions approved through the moderation queue publish automatically. This page lists any story still in the Approved state (for example after an interrupted release) so an Owner, Co-owner or Admin can complete publication. A story can only be published together with its approved first chapter.</p>
       </div>
@@ -107,15 +107,15 @@ export default function ApprovedStoriesPanel() {
           <th className="px-3 py-3">Story</th><th className="px-3 py-3">Story ID</th><th className="px-3 py-3">Author</th><th className="px-3 py-3">First chapter</th><th className="px-3 py-3">Chapter status</th><th className="px-3 py-3">Words</th><th className="px-3 py-3">Release</th>
         </tr></thead>
         <tbody>{filtered.map(row => <tr key={row.id} className="border-t border-[#303747] align-middle">
-          <td className="px-3 py-3"><div className="flex items-center gap-3">{row.cover ? <img src={row.cover} alt={row.title + ' cover'} className="h-16 w-11 rounded object-cover" /> : <span className="grid h-16 w-11 place-items-center rounded border border-dashed border-[#3a4254] text-[9px] text-[#7d879c]">No cover</span>}<span className="font-bold text-white">{row.title}</span></div></td>
+          <td className="px-3 py-3"><div className="flex items-center gap-3">{row.cover ? <img src={row.cover} alt={row.title + ' cover'} className="h-16 w-11 rounded object-cover" /> : <span className="grid h-16 w-11 place-items-center rounded border border-dashed border-[#3a4254] text-[11px] text-[#7d879c]">No cover</span>}<span className="font-bold text-white">{row.title}</span></div></td>
           <td className="px-3 py-3 font-mono text-[#c9d2e3]">{row.storyId || 'ID pending'}</td>
           <td className="px-3 py-3 text-[#c9d2e3]">{row.author}</td>
           <td className="px-3 py-3 text-[#c9d2e3]">{row.firstChapterTitle}</td>
-          <td className="px-3 py-3"><span className="rounded-full bg-[#242b3a] px-2.5 py-1 text-[10px] font-bold text-[#d5dcec]">{row.firstChapterStatus}</span></td>
+          <td className="px-3 py-3"><span className="rounded-full bg-[#242b3a] px-2.5 py-1 text-[12px] font-bold text-[#d5dcec]">{row.firstChapterStatus}</span></td>
           <td className="px-3 py-3 tabular-nums text-[#c9d2e3]">{n(row.firstChapterWords)}</td>
           <td className="px-3 py-3">
             {row.ready ? <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void publish(row)} disabled={busyId === row.id} className="inline-flex items-center gap-1.5 rounded-lg bg-[#256d46] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#2b7d50] disabled:opacity-50"><BookOpen size={13} /> {busyId === row.id ? 'Publishing…' : lastPublishedId === row.id ? 'Published' : 'Publish Story'}</button><button type="button" onClick={() => void recommend(row)} disabled={busyId === row.id} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d8bf76] px-3 py-2 text-xs font-extrabold text-[#f1d78b] hover:bg-[#2a2412] disabled:opacity-50">★ {busyId === row.id ? 'Working…' : lastRecommendedId === row.id ? 'Recommended' : 'Recommend'}</button></div>
-              : <span className="text-[11px] text-amber-300">First chapter must be Approved with a saved title and text before release.</span>}
+              : <span className="text-[13px] text-amber-300">First chapter must be Approved with a saved title and text before release.</span>}
           </td>
         </tr>)}</tbody>
       </table>
