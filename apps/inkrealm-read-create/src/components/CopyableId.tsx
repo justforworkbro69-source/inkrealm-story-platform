@@ -111,7 +111,7 @@ export function CopyableId({
         tone === 'night' ? 'border-[#4a3f79] bg-[#1b1738]' : 'border-[#cdbf9d] bg-[#f4ecd9]'
       }`}
     >
-      <div className={`text-[11px] font-black uppercase tracking-[0.22em] ${tone === 'night' ? 'text-[#bca8e8]' : 'text-[#8a6d2f]'}`}>
+      <div className={`text-[13px] font-black uppercase tracking-[0.22em] ${tone === 'night' ? 'text-[#bca8e8]' : 'text-[#8a6d2f]'}`}>
         {label}
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-3">

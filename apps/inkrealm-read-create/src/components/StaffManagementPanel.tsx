@@ -135,7 +135,7 @@ export default function StaffManagementPanel() {
     <div className="inkrealm-ds space-y-5 text-[#ece9f8]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Owner / Co-owner · Staff Management</p>
+          <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Owner / Co-owner · Staff Management</p>
           <h2 className="mt-1 text-2xl font-black">Staff Management</h2>
           <p className="mt-1 max-w-3xl text-sm text-[#aaa5c0]">Appoint delegated staff, configure least-privilege permissions, assign work areas and guilds, and suspend or remove authority without deleting any account or content. Every change is audited.</p>
         </div>
@@ -159,7 +159,7 @@ export default function StaffManagementPanel() {
               ['Pending invitations', data.totals.pendingInvitations],
             ].map(([label, value]) => (
               <article key={String(label)} className="rounded-2xl border border-[#302752] bg-[#12122b] p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#a6a0be]">{label}</p>
+                <p className="text-[13px] font-bold uppercase tracking-wider text-[#a6a0be]">{label}</p>
                 <p className="mt-1 text-2xl font-black tabular-nums">{Number(value).toLocaleString()}</p>
               </article>
             ))}
@@ -170,7 +170,7 @@ export default function StaffManagementPanel() {
             <div className="mt-3 grid gap-2 sm:grid-cols-4 lg:grid-cols-7">
               {['Owner', 'Co-owner', 'Secondary Admin', 'Chief Editor', 'Editor', 'Supermoderator', 'Moderator'].map(role => (
                 <div key={role} className="rounded-xl border border-[#302752] p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#a6a0be]">{role}</p>
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-[#a6a0be]">{role}</p>
                   <p className="mt-1 text-xl font-black tabular-nums">{data.totalsByRole[role] ?? 0}</p>
                 </div>
               ))}
@@ -222,14 +222,14 @@ export default function StaffManagementPanel() {
                 <div className="mt-2 grid gap-3 md:grid-cols-2">
                   {PERMISSION_GROUPS.map(group => (
                     <fieldset key={group.group} className="rounded-xl border border-[#302752] p-3">
-                      <legend className="px-1 text-[11px] font-black uppercase tracking-wider text-[#d8bf76]">{group.group}</legend>
+                      <legend className="px-1 text-[13px] font-black uppercase tracking-wider text-[#d8bf76]">{group.group}</legend>
                       <div className="space-y-1.5">
                         {group.permissions.map(permission => (
-                          <label key={permission.key} className="flex items-start gap-2 text-[11px] leading-4">
+                          <label key={permission.key} className="flex items-start gap-2 text-[13px] leading-4">
                             <input type="checkbox" checked={form.extraPermissions.includes(permission.key)} onChange={() => togglePermission(permission.key)} className="mt-0.5" />
                             <span>
-                              <b>{permission.label}</b>{SENSITIVE_PERMISSIONS.includes(permission.key) && <span className="ml-1 rounded bg-amber-500/20 px-1 text-[9px] font-black uppercase text-amber-300">sensitive</span>}
-                              <span className="block text-[10px] text-[#a6a0be]">{permission.description}</span>
+                              <b>{permission.label}</b>{SENSITIVE_PERMISSIONS.includes(permission.key) && <span className="ml-1 rounded bg-amber-500/20 px-1 text-[11px] font-black uppercase text-amber-300">sensitive</span>}
+                              <span className="block text-[12px] text-[#a6a0be]">{permission.description}</span>
                             </span>
                           </label>
                         ))}
@@ -240,7 +240,7 @@ export default function StaffManagementPanel() {
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button type="submit" disabled={busy || (!editing && !form.userId)} className="rounded-xl bg-[#5D3FD3] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? 'Saving…' : editing ? 'Apply role change' : 'Appoint staff member'}</button>
-                <p className="text-[11px] text-[#a6a0be]">An invitation notification is sent to the account. Owner/Co-owner roles cannot be granted here — they use the protected claim procedures.</p>
+                <p className="text-[13px] text-[#a6a0be]">An invitation notification is sent to the account. Owner/Co-owner roles cannot be granted here — they use the protected claim procedures.</p>
               </div>
             </form>
           )}
@@ -257,7 +257,7 @@ export default function StaffManagementPanel() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-xs">
-                <thead className="text-[10px] uppercase tracking-wider text-[#a6a0be]">
+                <thead className="text-[12px] uppercase tracking-wider text-[#a6a0be]">
                   <tr><th className="p-2">Staff member</th><th className="p-2">Role</th><th className="p-2">Status</th><th className="p-2">Work area</th><th className="p-2">Permissions</th><th className="p-2">Actions</th></tr>
                 </thead>
                 <tbody>
@@ -265,19 +265,19 @@ export default function StaffManagementPanel() {
                     const senior = ['Owner', 'Co-owner'].includes(member.primaryRole);
                     return (
                       <tr key={member.userId} className="border-t border-[#2a2545]">
-                        <td className="p-2"><b className="block">{member.name}</b><span className="text-[10px] text-[#a6a0be]">{member.email}</span></td>
+                        <td className="p-2"><b className="block">{member.name}</b><span className="text-[12px] text-[#a6a0be]">{member.email}</span></td>
                         <td className="p-2"><span className="rounded-full border border-[#4c3a85] px-2 py-0.5 font-bold">{member.primaryRole}</span></td>
                         <td className="p-2">{member.status}</td>
                         <td className="p-2">{member.department || '—'}</td>
                         <td className="p-2">{senior ? 'All permissions' : `${member.permissions.length} granted${member.extraPermissions.length ? ` · extra: ${member.extraPermissions.map(permissionLabel).join(', ')}` : ''}`}</td>
                         <td className="p-2">
-                          {senior ? <span className="text-[10px] text-[#a6a0be]">Protected role</span> : (
+                          {senior ? <span className="text-[12px] text-[#a6a0be]">Protected role</span> : (
                             <div className="flex flex-wrap gap-1.5">
                               <button type="button" onClick={() => startAppoint(member)} disabled={busy} className="rounded-lg border border-[#4c3a85] px-2 py-1 font-bold">Change</button>
                               {member.status === 'Suspended'
                                 ? <button type="button" onClick={() => void changeStatus(member, 'Restore')} disabled={busy} className="rounded-lg border border-emerald-500/60 px-2 py-1 font-bold text-emerald-300">Restore</button>
                                 : member.status === 'Invited'
-                                  ? <span className="text-[10px] text-[#e9cd7d]" title="Staff access stays locked until the invited account accepts from its Staff Access page.">Awaiting acceptance</span>
+                                  ? <span className="text-[12px] text-[#e9cd7d]" title="Staff access stays locked until the invited account accepts from its Staff Access page.">Awaiting acceptance</span>
                                   : <button type="button" onClick={() => void changeStatus(member, 'Suspend')} disabled={busy} className="rounded-lg border border-amber-500/60 px-2 py-1 font-bold text-amber-300">Suspend</button>}
                               <button type="button" onClick={() => void changeStatus(member, 'Remove')} disabled={busy} className="rounded-lg border border-rose-500/60 px-2 py-1 font-bold text-rose-300">Remove</button>
                             </div>
@@ -290,7 +290,7 @@ export default function StaffManagementPanel() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-[11px] leading-4 text-[#a6a0be]">{data.schemaNote}</p>
+            <p className="mt-3 text-[13px] leading-4 text-[#a6a0be]">{data.schemaNote}</p>
           </section>
 
           {data.pendingInvites.length > 0 && (
@@ -300,19 +300,19 @@ export default function StaffManagementPanel() {
                 {data.pendingInvites.map(invite => (
                   <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2a2545] p-2.5">
                     <span><b>{invite.email}</b> · {invite.role} · expires {invite.expiresAt ? new Date(invite.expiresAt).toLocaleString() : '—'}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${invite.expired ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`}>{invite.expired ? 'Expired' : 'Pending'}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[12px] font-black uppercase ${invite.expired ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`}>{invite.expired ? 'Expired' : 'Pending'}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-[11px] text-[#a6a0be]">Manage invitations (revoke, resend, delete) on the Invitations page; this list is read-only supervision.</p>
+              <p className="mt-2 text-[13px] text-[#a6a0be]">Manage invitations (revoke, resend, delete) on the Invitations page; this list is read-only supervision.</p>
             </section>
           )}
 
           <section className="rounded-2xl border border-[#302752] bg-[#101027] p-4">
             <h3 className="text-sm font-black">Role & permission matrix</h3>
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-[11px]">
-                <thead className="text-[10px] uppercase tracking-wider text-[#a6a0be]"><tr><th className="p-2">Role</th><th className="p-2">Default permissions</th><th className="p-2">Dashboard</th></tr></thead>
+              <table className="w-full min-w-[820px] text-left text-[13px]">
+                <thead className="text-[12px] uppercase tracking-wider text-[#a6a0be]"><tr><th className="p-2">Role</th><th className="p-2">Default permissions</th><th className="p-2">Dashboard</th></tr></thead>
                 <tbody>
                   {data.matrix.map(row => (
                     <tr key={row.role} className="border-t border-[#2a2545]">
@@ -328,7 +328,7 @@ export default function StaffManagementPanel() {
 
           <section className="rounded-2xl border border-[#302752] bg-[#101027] p-4">
             <h3 className="text-sm font-black">Role guide & lifecycle</h3>
-            <div className="mt-2 space-y-1.5 text-[11px] leading-4 text-[#aaa5c0]">
+            <div className="mt-2 space-y-1.5 text-[13px] leading-4 text-[#aaa5c0]">
               {ROLE_GUIDE.map(item => <p key={item.role}><b className="text-[#ece9f8]">{item.role}:</b> {item.summary}</p>)}
               <p className="pt-1">Lifecycle: select an existing account → assign role → configure extra permissions, work area and guilds → appoint/invite → the account signs in (or accepts an invitation) → their dashboard is available → change responsibilities at any time → suspend or remove authority (account and content are retained) → every step is written to the audit trail below.</p>
             </div>
@@ -337,13 +337,13 @@ export default function StaffManagementPanel() {
           <section className="rounded-2xl border border-[#302752] bg-[#101027] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-black">Recent staff activity (audit trail)</h3>
-              {audit && <span className="text-[11px] text-[#a6a0be]">{audit.entries.length} entries</span>}
+              {audit && <span className="text-[13px] text-[#a6a0be]">{audit.entries.length} entries</span>}
             </div>
             {!audit && <p className="mt-2 text-xs text-[#a6a0be]">The staff audit log requires Owner/Co-owner supervision access.</p>}
             {audit && (
               <div className="mt-3 max-h-80 overflow-auto">
-                <table className="w-full min-w-[760px] text-left text-[11px]">
-                  <thead className="sticky top-0 bg-[#101027] text-[10px] uppercase tracking-wider text-[#a6a0be]">
+                <table className="w-full min-w-[760px] text-left text-[13px]">
+                  <thead className="sticky top-0 bg-[#101027] text-[12px] uppercase tracking-wider text-[#a6a0be]">
                     <tr><th className="p-2">When</th><th className="p-2">Staff member</th><th className="p-2">Action</th><th className="p-2">Affected record</th><th className="p-2">Previous → new</th><th className="p-2">Reason</th></tr>
                   </thead>
                   <tbody>

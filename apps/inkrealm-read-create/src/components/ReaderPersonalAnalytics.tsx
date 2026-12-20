@@ -43,7 +43,7 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
   if (!user) {
     return (
       <section className="rounded-2xl border border-[#3b2d63] bg-[#15122e] p-5 md:p-8">
-        <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Reading Journey</p>
+        <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Reading Journey</p>
         <h1 className="mt-1 text-3xl font-black text-[#f8f0ff]">Your Personal Reading Analytics</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[#b5a9d5]">History, progress, favourites, followed authors, favourite genres, reading goals and streaks — computed from your own records only and never shared with other readers or writers.</p>
         <button type="button" onClick={() => loginWithRedirect()} className="mt-5 rounded-xl bg-[#5D3FD3] px-5 py-3 font-bold text-white">Sign in to view your analytics</button>
@@ -55,7 +55,7 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
     <section className="inkrealm-ds space-y-5 text-[#ece9f8]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Reading Journey · your own records only</p>
+          <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Reading Journey · your own records only</p>
           <h1 className="mt-1 text-2xl font-black md:text-3xl">Your Personal Reading Analytics</h1>
           <p className="mt-1 max-w-2xl text-xs text-[#aaa5c0]">Everything on this page is read from your own progress, reading signals, library, ratings and follow records. No other reader or writer can see it.</p>
         </div>
@@ -131,16 +131,16 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
                 {data.goal ? (
                   <div className="mt-3 space-y-3">
                     <ProgressMeter label={`Today: ${data.goal.todayMinutes} of ${data.goal.minutesPerDay} minutes`} value={data.goal.todayMinutes} max={data.goal.minutesPerDay} valueLabel={`${data.goal.todayProgressPercent}%`} tone="#8b5cf6" />
-                    <p className="text-[11px] opacity-70">Days met (30 days): {data.goal.daysMet30d} · reading days tracked: {data.goal.daysTracked30d}</p>
+                    <p className="text-[13px] opacity-70">Days met (30 days): {data.goal.daysMet30d} · reading days tracked: {data.goal.daysTracked30d}</p>
                   </div>
                 ) : (
-                  <p className="mt-2 text-[11px] opacity-70">No daily goal is set. Set one below — goals are stored on your profile, and your progress is computed only from your recorded reading minutes.</p>
+                  <p className="mt-2 text-[13px] opacity-70">No daily goal is set. Set one below — goals are stored on your profile, and your progress is computed only from your recorded reading minutes.</p>
                 )}
                 <div className="mt-3 flex gap-2">
                   <input type="number" min={0} max={720} value={goalInput} onChange={e => setGoalInput(e.target.value)} placeholder="Minutes / day" aria-label="Daily reading goal in minutes" className="w-28 rounded-lg border border-[#393052] bg-[#0f0d20] px-2.5 py-1.5 text-xs" />
                   <button type="button" onClick={() => void saveGoal()} disabled={savingGoal} className="rounded-lg bg-[#5D3FD3] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">{savingGoal ? 'Saving…' : 'Save goal'}</button>
                 </div>
-                {goalNote && <p role="status" className="mt-2 text-[11px] leading-4 text-[#9fb4e0]">{goalNote}</p>}
+                {goalNote && <p role="status" className="mt-2 text-[13px] leading-4 text-[#9fb4e0]">{goalNote}</p>}
               </section>
 
               <DonutChart
@@ -154,10 +154,10 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
               <section className="rounded-2xl border border-[#302752] bg-[#101027] p-4">
                 <h2 className="text-sm font-black">Your reading status</h2>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Minutes (7d)</span><b className="text-lg">{data.totals.minutesLast7d}</b></div>
-                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Completions (30d)</span><b className="text-lg">{data.totals.completionsLast30d}</b></div>
-                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Ratings given</span><b className="text-lg">{data.totals.ratingsGiven}</b></div>
-                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Comments & reviews</span><b className="text-lg">{data.totals.commentsAndReviews}</b></div>
+                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Minutes (7d)</span><b className="text-lg">{data.totals.minutesLast7d}</b></div>
+                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Completions (30d)</span><b className="text-lg">{data.totals.completionsLast30d}</b></div>
+                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Ratings given</span><b className="text-lg">{data.totals.ratingsGiven}</b></div>
+                  <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Comments & reviews</span><b className="text-lg">{data.totals.commentsAndReviews}</b></div>
                 </div>
               </section>
             </aside>
@@ -170,8 +170,8 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
                 <ul className="mt-3 space-y-2 text-xs">
                   {data.inProgress.map(story => (
                     <li key={story.storyId} className="flex items-center justify-between gap-2 rounded-xl border border-current/15 p-2.5">
-                      <span className="min-w-0"><b className="block truncate">{story.title}</b><span className="text-[10px] opacity-65">{story.author} · {story.chaptersStarted}/{story.chapterCount || '—'} chapters started</span></span>
-                      <button type="button" onClick={() => { window.location.hash = 'library'; }} className="shrink-0 rounded-lg border border-current/25 px-2 py-1 text-[10px] font-bold">Open library</button>
+                      <span className="min-w-0"><b className="block truncate">{story.title}</b><span className="text-[12px] opacity-65">{story.author} · {story.chaptersStarted}/{story.chapterCount || '—'} chapters started</span></span>
+                      <button type="button" onClick={() => { window.location.hash = 'library'; }} className="shrink-0 rounded-lg border border-current/25 px-2 py-1 text-[12px] font-bold">Open library</button>
                     </li>
                   ))}
                 </ul>
@@ -182,7 +182,7 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
               {data.favourites.length ? (
                 <ul className="mt-3 space-y-2 text-xs">
                   {data.favourites.slice(0, 8).map(story => (
-                    <li key={story.id} className="rounded-xl border border-current/15 p-2.5"><b className="block truncate">{story.title}</b><span className="text-[10px] opacity-65">{story.author} · {story.genres.slice(0, 3).join(', ')}</span></li>
+                    <li key={story.id} className="rounded-xl border border-current/15 p-2.5"><b className="block truncate">{story.title}</b><span className="text-[12px] opacity-65">{story.author} · {story.genres.slice(0, 3).join(', ')}</span></li>
                   ))}
                 </ul>
               ) : <p className="mt-2 text-xs opacity-65">No favourites yet. Add stories to Favourites from the library.</p>}
@@ -194,13 +194,13 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
                   {data.followedAuthors.map(author => <li key={author.id} className="rounded-full border border-current/25 px-2.5 py-1">{author.name}</li>)}
                 </ul>
               ) : <p className="mt-2 text-xs opacity-65">You are not following any authors yet.</p>}
-              <p className="mt-3 text-[11px] leading-4 opacity-65">Recommendations are built from your reading history on the For You page; nothing here is shared.</p>
+              <p className="mt-3 text-[13px] leading-4 opacity-65">Recommendations are built from your reading history on the For You page; nothing here is shared.</p>
             </section>
           </div>
 
           <section className="rounded-2xl border border-[#302752] bg-[#101027] p-4">
             <h2 className="text-sm font-black">How these numbers are measured</h2>
-            <ul className="mt-2 space-y-1 text-[11px] leading-4 opacity-70">
+            <ul className="mt-2 space-y-1 text-[13px] leading-4 opacity-70">
               {data.notes.map(note => <li key={note}>• {note}</li>)}
               <li>• Streaks count consecutive days with at least one recorded reading signal — missing days are never backfilled or estimated.</li>
             </ul>

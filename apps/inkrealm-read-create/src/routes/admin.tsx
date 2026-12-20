@@ -63,7 +63,7 @@ function InkRealmAdminRoute() {
             <div className={`border-b border-[#303030] px-5 py-5 ${sidebarCollapsed ? 'hidden' : ''}`}>
               <a href="/" className="text-lg font-black tracking-[.16em] text-[#f3d58a]">♛ INKREALM</a>
               <p className="mt-1 text-xs text-[#a3a3a3]">Owner Control Center</p>
-              <p className="mt-3 text-[11px] text-[#8f8f8f]">{roles.join(' · ') || 'Checking access…'}</p>
+              <p className="mt-3 text-[13px] text-[#8f8f8f]">{roles.join(' · ') || 'Checking access…'}</p>
             </div>
             <nav aria-label="Owner Control Center navigation" className={`flex min-h-0 flex-1 gap-1 overflow-x-auto px-3 py-3 md:flex-col md:overflow-y-auto ${sidebarCollapsed ? 'md:px-1' : ''}`}>
               {[
@@ -78,7 +78,7 @@ function InkRealmAdminRoute() {
                   title={item.label}
                   className={`w-full shrink-0 rounded-md ${sidebarCollapsed ? 'px-1 text-center' : 'px-3 text-left'} py-2.5 text-[13px] font-semibold transition-colors md:text-sm ${activeSection === item.label ? 'bg-[#303030] text-white shadow-inner' : 'text-[#c3c3c3] hover:bg-[#252525] hover:text-white'}`}
                 >
-                  {!sidebarCollapsed && item.group && <span className="mb-1 block text-[10px] font-black tracking-[.18em] text-[#777]">{item.group}</span>}
+                  {!sidebarCollapsed && item.group && <span className="mb-1 block text-[12px] font-black tracking-[.18em] text-[#777]">{item.group}</span>}
                   {sidebarCollapsed ? item.label.slice(0, 1) : item.label}
                 </button>
               ))}
@@ -92,7 +92,7 @@ function InkRealmAdminRoute() {
             <section className="min-h-[calc(100vh-2rem)] w-full overflow-hidden rounded-xl border border-[#292d3a] bg-[#111318] shadow-[0_12px_40px_rgba(0,0,0,.28)]">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#292d3a] px-5 py-5 md:px-7">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#8d9bb7]">INKREALM · CONTROL CENTER</p>
+                  <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#8d9bb7]">INKREALM · CONTROL CENTER</p>
                   <h1 className="mt-1 text-2xl font-black text-white md:text-3xl">{activeSection}</h1>
                 </div>
                 <div className="flex items-center gap-2">

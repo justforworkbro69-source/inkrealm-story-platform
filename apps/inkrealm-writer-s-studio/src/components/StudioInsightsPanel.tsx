@@ -45,7 +45,7 @@ export default function StudioInsightsPanel({ novels }: { novels: Novels }) {
           <p className="mt-1 max-w-2xl text-xs muted">Chapter-by-chapter retention, weekday reading patterns and reader feedback themes for one of your published stories. Each panel states which records it reads so you always know how a number was produced.</p>
         </div>
         <div className="flex items-end gap-2">
-          <label className="text-[11px] muted">
+          <label className="text-[13px] muted">
             <span className="block font-bold uppercase tracking-wider">Story</span>
             <select value={storyId} onChange={e => setStoryId(e.target.value)} className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1.5 text-xs">
               {novels.map(novel => <option key={novel.id} value={novel.id}>{novel.title}{novel.storyId ? ` · ${novel.storyId}` : ''}</option>)}
@@ -92,16 +92,16 @@ export default function StudioInsightsPanel({ novels }: { novels: Novels }) {
           <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
             <section className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4">
               <h3 className="text-sm font-bold">Chapter retention</h3>
-              <p className="mt-1 text-[11px] muted">Completion rate and average session length are computed only from recorded Chapter Reading Signals. A chapter without signal rows shows “not recorded” rather than a guess.</p>
+              <p className="mt-1 text-[13px] muted">Completion rate and average session length are computed only from recorded Chapter Reading Signals. A chapter without signal rows shows “not recorded” rather than a guess.</p>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-[10px] uppercase tracking-wider muted">
+                  <thead className="text-[12px] uppercase tracking-wider muted">
                     <tr><th className="py-1.5 pr-3">Chapter</th><th className="py-1.5 pr-3">Opens</th><th className="py-1.5 pr-3">Sessions</th><th className="py-1.5 pr-3">Readers recorded</th><th className="py-1.5 pr-3">Completion</th><th className="py-1.5 pr-3">Avg minutes</th></tr>
                   </thead>
                   <tbody>
                     {data.chapterRetention.map(chapter => (
                       <tr key={chapter.chapterId} className="border-t border-[var(--line)]">
-                        <td className="py-1.5 pr-3"><b>{chapter.chapterNumber}. {chapter.title}</b><span className="block text-[10px] muted">{chapter.words.toLocaleString()} words</span></td>
+                        <td className="py-1.5 pr-3"><b>{chapter.chapterNumber}. {chapter.title}</b><span className="block text-[12px] muted">{chapter.words.toLocaleString()} words</span></td>
                         <td className="py-1.5 pr-3 tabular-nums">{chapter.opens.toLocaleString()}</td>
                         <td className="py-1.5 pr-3 tabular-nums">{chapter.hasSignalInstrumentation ? chapter.readingSessions.toLocaleString() : '—'}</td>
                         <td className="py-1.5 pr-3 tabular-nums">{chapter.hasSignalInstrumentation ? chapter.uniqueReadersRecorded.toLocaleString() : '—'}</td>
@@ -128,7 +128,7 @@ export default function StudioInsightsPanel({ novels }: { novels: Novels }) {
                   <h3 className="text-sm font-bold">Publishing cadence</h3>
                   <div className="mt-2 space-y-2">
                     <ProgressMeter label="Average days between published chapters" value={Math.min(data.cadence.averageDaysBetweenChapters, data.cadence.longestGapDays || 1)} max={data.cadence.longestGapDays || 1} valueLabel={`${data.cadence.averageDaysBetweenChapters} d avg / ${data.cadence.longestGapDays} d longest gap`} tone="#34d399" />
-                    <p className="text-[11px] muted">First published {new Date(data.cadence.firstPublishedAt).toLocaleDateString('en-GB', { timeZone: 'UTC' })} · most recent {new Date(data.cadence.lastPublishedAt).toLocaleDateString('en-GB', { timeZone: 'UTC' })}</p>
+                    <p className="text-[13px] muted">First published {new Date(data.cadence.firstPublishedAt).toLocaleDateString('en-GB', { timeZone: 'UTC' })} · most recent {new Date(data.cadence.lastPublishedAt).toLocaleDateString('en-GB', { timeZone: 'UTC' })}</p>
                   </div>
                 </section>
               )}
@@ -140,7 +140,7 @@ export default function StudioInsightsPanel({ novels }: { novels: Novels }) {
               <h3 className="text-sm font-bold">Recent reader comments</h3>
               <ul className="mt-2 space-y-2 text-xs">
                 {data.reviewSummary.recentComments.map(comment => (
-                  <li key={comment.id} className="rounded-xl border border-[var(--line)] p-2.5"><p className="leading-5">{comment.content}</p><span className="mt-1 block text-[10px] muted">{comment.createdAt ? new Date(comment.createdAt).toLocaleDateString('en-GB', { timeZone: 'UTC' }) : ''}</span></li>
+                  <li key={comment.id} className="rounded-xl border border-[var(--line)] p-2.5"><p className="leading-5">{comment.content}</p><span className="mt-1 block text-[12px] muted">{comment.createdAt ? new Date(comment.createdAt).toLocaleDateString('en-GB', { timeZone: 'UTC' }) : ''}</span></li>
                 ))}
               </ul>
             </section>
@@ -148,7 +148,7 @@ export default function StudioInsightsPanel({ novels }: { novels: Novels }) {
 
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4">
             <h3 className="text-sm font-bold">How these numbers are measured</h3>
-            <ul className="mt-2 space-y-1 text-[11px] leading-4 muted">
+            <ul className="mt-2 space-y-1 text-[13px] leading-4 muted">
               {data.gapsToNote.map(note => <li key={note}>• {note}</li>)}
               <li>• Weekday grouping uses UTC days so the weekday never shifts with the reader's local timezone.</li>
             </ul>
