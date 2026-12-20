@@ -38,6 +38,12 @@
   margin-bottom: 0 !important;
 }
 
+/* Spacer paragraphs (empty <p></p> the editor preserves) render as exactly one
+   blank line at the current line-height, matching Writer's Studio. */
+.reader-copy .prose p:empty::before {
+  content: "\200b";
+}
+
 /* INKREALM DESIGN SYSTEM TOKENS
    Shared spacing / radius / typography / colour / focus scale used by the
    Admin Control Center, staff workspaces, analytics and chart kit. */
