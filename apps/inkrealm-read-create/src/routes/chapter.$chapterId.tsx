@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Markdown } from '@project/components/markdown';
 import ChapterPoll from '../components/ChapterPoll';
 import { getPublishedChapterPage, listPublishedChapters, listMyReadingHistory, recordPublishedChapterOpen, saveReaderProgress, getMyReaderPreferences, saveMyReaderPreferences } from '../lib/stories.functions';
-import { READER_PALETTES, DEFAULT_READER_SETTINGS, type ReaderSettings, type ReaderTheme, type ReaderTypeface, loadLocalReaderSettings, saveLocalReaderSettings, readerFontFamily } from '../lib/reader-preferences';
+import { READER_PALETTES, DEFAULT_READER_SETTINGS, SPEECH_TONES, type ReaderSettings, type ReaderTheme, type ReaderTypeface, loadLocalReaderSettings, saveLocalReaderSettings, readerFontFamily } from '../lib/reader-preferences';
 
 export const Route = createFileRoute('/chapter/$chapterId')({
   loader: async ({ params }) => {
@@ -38,6 +38,24 @@ function PublicChapterPage() {
   // the account when signed in (same shape and ranges as the in-app reader).
   const [settings, setSettings] = useState<ReaderSettings>(DEFAULT_READER_SETTINGS);
   useEffect(() => { setSettings(loadLocalReaderSettings()); }, []);
+  const [speechActive,setSpeechActive]=useState(false);
+  const [speechPaused,setSpeechPaused]=useState(false);
+  const speechText=(raw:string)=>raw.replace(/```[\s\S]*?```/g,' ').replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^[#>]+\s*/gm,'').replace(/[*_~`]+/g,' ').replace(/\s+/g,' ').trim();
+  const speechVoice=()=>{const voices=typeof window!=='undefined'&&'speechSynthesis' in window?window.speechSynthesis.getVoices():[];return voices.find(v=>v.voiceURI===settings.speechVoice)??voices.find(v=>String(v.lang||'').toLowerCase().startsWith('en'))??voices[0];};
+  const startSpeech=()=>{
+    if(typeof window==='undefined'||!('speechSynthesis' in window)){alert('Text-to-speech is not supported in this browser.');return;}
+    const text=speechText(chapter.body);if(!text)return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    const tone=SPEECH_TONES.find(t=>t.id===settings.speechTone)??SPEECH_TONES[0];
+    u.rate=tone.rate;u.pitch=tone.pitch;
+    const v=speechVoice();if(v)u.voice=v;
+    u.onend=()=>{setSpeechActive(false);setSpeechPaused(false);};
+    u.onerror=()=>{setSpeechActive(false);setSpeechPaused(false);};
+    window.speechSynthesis.speak(u);setSpeechActive(true);setSpeechPaused(false);
+  };
+  const toggleSpeech=()=>{if(typeof window==='undefined'||!('speechSynthesis' in window))return;if(speechPaused){window.speechSynthesis.resume();setSpeechPaused(false);}else{window.speechSynthesis.pause();setSpeechPaused(true);}};
+  const stopSpeech=()=>{if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();setSpeechActive(false);setSpeechPaused(false);};
   useEffect(() => {
     if (!user) return;
     getMyReaderPreferences().then((prefs: any) => {
@@ -151,9 +169,13 @@ function PublicChapterPage() {
         <label className="flex items-center gap-1">Spacing
           <input type="range" min={13} max={26} value={Math.round(settings.lineSpacing*10)} onChange={e=>updateSettings({lineSpacing:Number(e.target.value)/10})} className="w-24" aria-label="Line spacing" />
         </label>
+        <label className="flex items-center gap-1">Width
+          <input type="range" min={480} max={1100} step={20} value={settings.width} onChange={e=>updateSettings({width:Number(e.target.value)})} className="w-24" aria-label="Reading width" />
+        </label>
         <label className="flex items-center gap-1">Scroll speed
           <input type="range" min={1} max={5} value={settings.scrollSpeed} onChange={e=>updateSettings({scrollSpeed:Number(e.target.value)})} className="w-20" aria-label="Auto-scroll speed" />
         </label>
+        {!speechActive?<button onClick={startSpeech} className="rounded-lg border border-[#d4af37] px-2.5 py-1.5 text-[#f5e4b4]">Listen to Chapter</button>:<><button onClick={toggleSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{speechPaused?'Resume Audio':'Pause Audio'}</button><button onClick={stopSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">Stop Audio</button></>}
         <button onClick={()=>updateSettings({widePage:!settings.widePage})} aria-pressed={settings.widePage} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{settings.widePage?'Standard margins':'Wider page'}</button>
         <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#d4af37] bg-[#2b2052] text-[#f5e4b4]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
       </div>
