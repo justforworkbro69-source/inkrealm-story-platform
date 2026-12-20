@@ -220,37 +220,72 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
   const achievements = tabs?.achievements ?? [];
   const reputation = tabs?.reputation;
 
+  const roleList = header.roles ?? [];
+  const tier: 'owner'|'coowner'|'staff'|'author'|'member' = roleList.includes('Owner') ? 'owner' : roleList.includes('Co-owner') ? 'coowner' : roleList.some(r => ['Admin','Moderator','Editor'].includes(r)) ? 'staff' : roleList.includes('Author') ? 'author' : 'member';
+  const tierStyle = {
+    owner:   { banner: 'linear-gradient(120deg,#451a03 0%,#a16207 42%,#eab308 78%,#fde68a 100%)', ring: 'from-amber-200 via-yellow-400 to-amber-500', glow: 'shadow-amber-400/45', chip: 'bg-gradient-to-r from-amber-300 to-yellow-500 text-[#3b2c00]', chipRing: 'ring-2 ring-amber-100/80', accent: 'text-amber-300', label: 'Platform Owner', Icon: Crown, line: 'text-amber-200/80' },
+    coowner: { banner: 'linear-gradient(120deg,#2e1065 0%,#6d28d9 42%,#c026d3 80%,#f0abfc 100%)', ring: 'from-violet-300 via-fuchsia-400 to-violet-500', glow: 'shadow-fuchsia-400/45', chip: 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white', chipRing: 'ring-2 ring-fuchsia-100/70', accent: 'text-fuchsia-300', label: 'Platform Co-Owner', Icon: Users, line: 'text-fuchsia-200/80' },
+    staff:   { banner: 'linear-gradient(120deg,#0c4a6e 0%,#1d4ed8 50%,#7c3aed 100%)', ring: 'from-sky-300 to-indigo-500', glow: 'shadow-sky-400/40', chip: 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white', chipRing: 'ring-2 ring-sky-100/60', accent: 'text-sky-300', label: 'INKREALM Staff', Icon: ShieldCheck, line: 'text-sky-200/80' },
+    author:  { banner: 'linear-gradient(120deg,#064e3b 0%,#0f766e 50%,#10b981 100%)', ring: 'from-emerald-300 to-teal-500', glow: 'shadow-emerald-400/40', chip: 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white', chipRing: 'ring-2 ring-emerald-100/60', accent: 'text-emerald-300', label: 'Author', Icon: PenLine, line: 'text-emerald-200/80' },
+    member:  { banner: 'linear-gradient(120deg,#312e81 0%,#5D3FD3 50%,#8a5cf6 100%)', ring: 'from-violet-300 to-indigo-500', glow: 'shadow-violet-400/35', chip: 'bg-white/15 text-white/90', chipRing: 'ring-2 ring-white/20', accent: 'text-violet-300', label: 'Member', Icon: Users, line: 'text-violet-200/80' },
+  }[tier];
+  const TierIcon = tierStyle.Icon;
+  const stats = [
+    { label: 'Followers', value: tabs?.overview?.followers ?? 0 },
+    { label: 'Following', value: tabs?.overview?.following ?? 0 },
+    { label: 'Fiction', value: tabs?.fiction?.length ?? 0 },
+    { label: 'Reviews', value: tabs?.reviews?.length ?? 0 },
+  ];
+
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#3a3255] bg-[#131127] text-[#e8eaf2]">
-      {/* Header: cover, avatar, name, member id, bio, join date, presence, follow + owner edit */}
-      <div className="relative h-36 w-full bg-gradient-to-r from-[#3b2a6b] via-[#5D3FD3] to-[#8a5cf6] sm:h-44">
-        {header.cover && <img src={header.cover} alt="Profile cover" className="h-full w-full object-cover" />}
+    <section className={`overflow-hidden rounded-3xl border bg-[#131127] text-[#e8eaf2] ${tier==='owner'?'border-amber-400/50':tier==='coowner'?'border-fuchsia-400/45':tier==='staff'?'border-sky-400/40':'border-[#3a3255]'}`}>
+      {/* Role-tier banner */}
+      <div className="relative h-40 w-full overflow-hidden sm:h-52" style={{ background: tierStyle.banner }}>
+        <div className="absolute inset-0 opacity-25" style={{ backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,.35) 0, transparent 32%), radial-gradient(circle at 82% 70%, rgba(0,0,0,.28) 0, transparent 40%)' }} />
+        {header.cover && <img src={header.cover} alt="Profile cover" className="h-full w-full object-cover opacity-90" />}
+        {tier==='owner'||tier==='coowner' ? (
+          <div className={`absolute left-0 top-6 flex items-center gap-1.5 rounded-r-full py-1.5 pl-3 pr-5 text-[11px] font-black uppercase tracking-[.22em] text-white shadow-xl ${tier==='owner'?'bg-gradient-to-r from-amber-600 to-amber-400 text-[#3b2c00]':'bg-gradient-to-r from-fuchsia-600 to-violet-500'}`}>
+            <TierIcon size={13} aria-hidden /> Platform Leadership
+          </div>
+        ) : null}
+        <div className={`pointer-events-none absolute -bottom-2 right-4 select-none text-[64px] font-black leading-none opacity-20 sm:text-[86px] ${tierStyle.line}`}>{tierStyle.label}</div>
         {ownerView && (
           <label className="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-            {busy && isUploading ? 'Uploading…' : 'Change cover'}
+            {busy && isUploading ? 'Uploading\u2026' : 'Change cover'}
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || isUploading} onChange={e => uploadCover(e.target.files?.[0])} />
           </label>
         )}
       </div>
       <div className="px-5 pb-7 sm:px-8 lg:px-10">
-        <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-end gap-4">
-            <div className="relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-[#131127] bg-[#2c2352] text-2xl font-black text-[#d9c9ff] shadow-lg sm:h-28 sm:w-28">
-              {header.image ? <img src={header.image} alt={`${header.displayName} avatar`} className="h-full w-full object-cover" /> : header.displayName.slice(0, 1).toUpperCase()}
+        <div className="-mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-end gap-5">
+            <div className={`relative h-28 w-28 shrink-0 rounded-full bg-gradient-to-br ${tierStyle.ring} p-1 shadow-2xl ${tierStyle.glow} sm:h-32 sm:w-32`}>
+              <div className="grid h-full w-full place-items-center overflow-hidden rounded-full border-4 border-[#131127] bg-[#2c2352] text-3xl font-black text-[#d9c9ff]">
+                {header.image ? <img src={header.image} alt={`${header.displayName} avatar`} className="h-full w-full object-cover" /> : header.displayName.slice(0, 1).toUpperCase()}
+              </div>
+              <div className={`absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full text-white shadow-lg ${tierStyle.chip} ${tierStyle.chipRing}`}>
+                <TierIcon size={17} aria-hidden />
+              </div>
               {ownerView && (
-                <label className="absolute inset-x-0 bottom-0 cursor-pointer bg-black/55 py-1 text-center text-[10px] font-bold text-white">
-                  {busy && isUploading ? '…' : 'Change'}
+                <label className="absolute inset-x-0 bottom-0 cursor-pointer rounded-b-full bg-black/55 py-1 text-center text-[10px] font-bold text-white">
+                  {busy && isUploading ? '\u2026' : 'Change'}
                   <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || isUploading} onChange={e => uploadAvatar(e.target.files?.[0])} />
                 </label>
               )}
             </div>
             <div className="min-w-0 pb-1">
-              <h1 className="truncate text-2xl font-black sm:text-3xl">{header.displayName}</h1>
-              {header.roles.length>0&&<div className="mt-1.5 flex flex-wrap items-center gap-1.5">{header.roles.slice(0,5).map(r=>{const style=r==='Owner'?'bg-gradient-to-r from-amber-300 to-yellow-500 text-[#3b2c00] ring-2 ring-amber-200/70 shadow-lg shadow-amber-500/25':r==='Co-owner'?'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white ring-2 ring-violet-300/60 shadow-lg shadow-violet-500/25':['Admin','Moderator','Editor'].includes(r)?'border border-sky-400/50 bg-sky-500/20 text-sky-200':r==='Author'?'border border-emerald-400/50 bg-emerald-500/15 text-emerald-200':'border border-white/20 bg-white/10 text-white/85';const Icon=r==='Owner'?Crown:r==='Co-owner'?Users:r==='Author'?PenLine:ShieldCheck;return <span key={r} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${style}`} title={`${r} on INKREALM`}><Icon size={12} aria-hidden />{r==='Owner'?'Platform Owner':r==='Co-owner'?'Platform Co-Owner':r}</span>;})}</div>}
-              <div className="mt-1 flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-3xl font-black sm:text-4xl">{header.displayName}</h1>
+                {roleList.length > 0 ? roleList.slice(0, 4).map(r => {
+                  const RIcon = r === 'Owner' ? Crown : r === 'Co-owner' ? Users : r === 'Author' ? PenLine : ShieldCheck;
+                  const rStyle = r === 'Owner' ? 'bg-gradient-to-r from-amber-300 to-yellow-500 text-[#3b2c00] ring-2 ring-amber-100/80' : r === 'Co-owner' ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white ring-2 ring-fuchsia-100/70' : ['Admin','Moderator','Editor'].includes(r) ? 'border border-sky-400/50 bg-sky-500/20 text-sky-200' : r === 'Author' ? 'border border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border border-white/20 bg-white/10 text-white/85';
+                  return <span key={r} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${rStyle}`} title={`${r} on INKREALM`}><RIcon size={12} aria-hidden />{r === 'Owner' ? 'Platform Owner' : r === 'Co-owner' ? 'Platform Co-Owner' : r}</span>;
+                }) : <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${tierStyle.chip} ${tierStyle.chipRing}`}><TierIcon size={12} aria-hidden />{tierStyle.label}</span>}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 {tabs?.overview?.online !== null && tabs?.overview?.online !== undefined && (
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${tabs.overview.online ? 'bg-emerald-500/15 text-emerald-700' : 'bg-black/5 opacity-70'}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${tabs.overview.online ? 'bg-emerald-500' : 'bg-gray-400'}`} />{tabs.overview.online ? 'Online now' : tabs.overview.recentlyActive || 'Offline'}
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${tabs.overview.online ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/70'}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${tabs.overview.online ? 'bg-emerald-400' : 'bg-gray-500'}`} />{tabs.overview.online ? 'Online now' : tabs.overview.recentlyActive || 'Offline'}
                   </span>
                 )}
               </div>
@@ -266,15 +301,22 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-1">
             {ownerView ? (
-              <button type="button" onClick={() => setEditing(v => !v)} className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500 px-4 py-2 text-sm font-extrabold text-violet-700"><Edit3 size={15} aria-hidden /> {editing ? 'Close editor' : 'Edit profile'}</button>
+              <button type="button" onClick={() => setEditing(v => !v)} className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-extrabold text-white shadow-lg ${tier==='owner'?'bg-gradient-to-r from-amber-500 to-yellow-500':tier==='coowner'?'bg-gradient-to-r from-violet-600 to-fuchsia-600':'bg-gradient-to-r from-violet-600 to-indigo-600'}`}><Edit3 size={15} aria-hidden /> {editing ? 'Close editor' : 'Edit profile'}</button>
             ) : (
-              <>
-                <button type="button" disabled={busy} onClick={() => void follow()} className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-extrabold ${(profile as any)?.isFollowing ? 'border' : 'bg-violet-600 text-white'} disabled:opacity-50`}>
-                  {(profile as any)?.isFollowing ? <><UserMinus size={15} aria-hidden /> Unfollow</> : <><UserPlus size={15} aria-hidden /> Follow</>}
-                </button>
-              </>
+              <button type="button" disabled={busy} onClick={() => void follow()} className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-extrabold ${(profile as any)?.isFollowing ? 'border border-white/25 text-white/90' : 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg'} disabled:opacity-50`}>
+                {(profile as any)?.isFollowing ? <><UserMinus size={15} aria-hidden /> Unfollow</> : <><UserPlus size={15} aria-hidden /> Follow</>}
+              </button>
             )}
           </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map(s => (
+            <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3">
+              <div className="text-2xl font-black">{Number(s.value).toLocaleString()}</div>
+              <div className="mt-0.5 text-[11px] font-bold uppercase tracking-wider opacity-65">{s.label}</div>
+            </div>
+          ))}
         </div>
 
         <p className="mt-5 max-w-4xl whitespace-pre-wrap text-sm leading-7">{header.bio || 'This member has not written a bio yet.'}</p>
