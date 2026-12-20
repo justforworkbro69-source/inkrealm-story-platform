@@ -55,7 +55,7 @@ export default function StaffWorkspace({ dashboard, user, children }: { dashboar
       <header className={`border-b ${tone.ring} px-4 py-5 md:px-8`}>
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[.22em]" style={{ color: tone.accent }}>INKREALM · Staff Workspace</p>
+            <p className="text-[12px] font-black uppercase tracking-[.22em]" style={{ color: tone.accent }}>INKREALM · Staff Workspace</p>
             <h1 className="mt-1 text-2xl font-black md:text-3xl">{tone.label}</h1>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-[#aaa5c0]">{tone.blurb}</p>
           </div>
@@ -68,7 +68,7 @@ export default function StaffWorkspace({ dashboard, user, children }: { dashboar
       </header>
       <div className="mx-auto max-w-[1500px] px-4 py-5 md:px-8">
         {context && (
-          <div className="mb-4 flex flex-wrap items-center gap-2 text-[11px] text-[#aaa5c0]">
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-[#aaa5c0]">
             <span>Signed in as <b className="text-[#ece9f8]">{user.email ?? user.name ?? 'staff account'}</b></span>
             {context.roles.map(role => <span key={role} className="rounded-full border border-current/25 px-2 py-0.5 font-bold">{role}</span>)}
             {context.department && <span>Work area: {context.department}</span>}
@@ -129,12 +129,12 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
           <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
             <h3 className="text-sm font-black">Editorial queue</h3>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Pending</span><b className="text-xl">{editorial.pendingCount}</b></div>
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Approved</span><b className="text-xl text-emerald-400">{editorial.decisionCounts.approved}</b></div>
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Rejected</span><b className="text-xl text-rose-400">{editorial.decisionCounts.rejected}</b></div>
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Turnaround</span><b className="text-xl text-amber-400">{editorial.averageTurnaroundHours === null ? '—' : `${editorial.averageTurnaroundHours}h`}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Pending</span><b className="text-xl">{editorial.pendingCount}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Approved</span><b className="text-xl text-emerald-400">{editorial.decisionCounts.approved}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Rejected</span><b className="text-xl text-rose-400">{editorial.decisionCounts.rejected}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Turnaround</span><b className="text-xl text-amber-400">{editorial.averageTurnaroundHours === null ? '—' : `${editorial.averageTurnaroundHours}h`}</b></div>
             </div>
-            <p className="mt-2 text-[11px] leading-4 opacity-65">{editorial.explanation}</p>
+            <p className="mt-2 text-[13px] leading-4 opacity-65">{editorial.explanation}</p>
           </section>
           <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
             <h3 className="text-sm font-black">Workload distribution</h3>
@@ -153,15 +153,15 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
           <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
             <h3 className="text-sm font-black">Moderation queue</h3>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Open reports</span><b className="text-xl">{moderation.openReports.length}</b></div>
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Resolved</span><b className="text-xl text-emerald-400">{moderation.resolvedCount}</b></div>
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Escalated</span><b className="text-xl text-rose-400">{moderation.escalations}</b></div>
-              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[10px] uppercase opacity-65">Warnings</span><b className="text-xl text-amber-400">{moderation.enforcement.warnings}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Open reports</span><b className="text-xl">{moderation.openReports.length}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Resolved</span><b className="text-xl text-emerald-400">{moderation.resolvedCount}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Escalated</span><b className="text-xl text-rose-400">{moderation.escalations}</b></div>
+              <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Warnings</span><b className="text-xl text-amber-400">{moderation.enforcement.warnings}</b></div>
             </div>
             {moderation.repeatReporters.length > 0 && (
               <div className="mt-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider opacity-65">Accounts reported more than once</p>
-                <ul className="mt-1 space-y-1 text-[11px]">
+                <p className="text-[13px] font-bold uppercase tracking-wider opacity-65">Accounts reported more than once</p>
+                <ul className="mt-1 space-y-1 text-[13px]">
                   {moderation.repeatReporters.slice(0, 5).map(item => <li key={item.key}>{item.key.slice(0, 12)}… — {item.count} reports</li>)}
                 </ul>
               </div>
@@ -186,7 +186,7 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
       {!data.overview && !data.editorial && !data.moderation && (
         <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm text-[#aaa5c0]">Your account currently has no dashboard permissions assigned. Contact the platform leadership.</p>
       )}
-      <p className="text-[11px] opacity-60">Role emphasis: <span style={{ color: tone.accent }}>{tone.label}</span> · generated {new Date(data.generatedAt).toLocaleString()}</p>
+      <p className="text-[13px] opacity-60">Role emphasis: <span style={{ color: tone.accent }}>{tone.label}</span> · generated {new Date(data.generatedAt).toLocaleString()}</p>
     </div>
   );
 }
@@ -201,9 +201,9 @@ function SubmissionCard({ item, data, canFinalize, onDone }: { item: NonNullable
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h4 className="font-black">{item.title}</h4>
-          <p className="mt-0.5 text-[11px] opacity-70">by {item.author} · {item.genres.join(', ') || 'No genres'} · submitted {item.submittedAt ? new Date(item.submittedAt).toLocaleString() : '—'} ({item.ageHours}h ago)</p>
+          <p className="mt-0.5 text-[13px] opacity-70">by {item.author} · {item.genres.join(', ') || 'No genres'} · submitted {item.submittedAt ? new Date(item.submittedAt).toLocaleString() : '—'} ({item.ageHours}h ago)</p>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-[10px]">
+        <div className="flex flex-wrap gap-1.5 text-[12px]">
           {item.firstChapterTitle && <span className="rounded-full border border-current/25 px-2 py-0.5">Ch 1: {item.firstChapterTitle}</span>}
           {item.assignedTo && <span className="rounded-full bg-[#2a2148] px-2 py-0.5 font-bold">{item.assignedTo === data.actor.userId ? 'Assigned to you' : `Assigned: ${item.assignedTo.slice(0, 8)}…`}</span>}
           {item.recommendation && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">{item.recommendation}</span>}
@@ -219,9 +219,9 @@ function SubmissionCard({ item, data, canFinalize, onDone }: { item: NonNullable
             <button type="button" onClick={() => void finalizeReview(item.caseId, 'Reject', onDone)} className="rounded-lg border border-rose-500 px-3 py-1.5 text-xs font-black text-rose-300">Reject via existing workflow</button>
           </>
         )}
-        {!canFinalize && !data.editorial?.canRecommend && !data.editorial?.canRequestRevisions && <span className="text-[11px] opacity-60">Read-only access to this submission.</span>}
+        {!canFinalize && !data.editorial?.canRecommend && !data.editorial?.canRequestRevisions && <span className="text-[13px] opacity-60">Read-only access to this submission.</span>}
       </div>
-      {!canFinalize && <p className="mt-2 text-[11px] opacity-60">Final approval/rejection uses the existing moderation workflow and requires the finalize-approval permission (held by Owner, Co-owner and Chief Editor authority levels).</p>}
+      {!canFinalize && <p className="mt-2 text-[13px] opacity-60">Final approval/rejection uses the existing moderation workflow and requires the finalize-approval permission (held by Owner, Co-owner and Chief Editor authority levels).</p>}
     </article>
   );
 }
@@ -263,10 +263,10 @@ function RevisionButton({ caseId, onDone }: { caseId: string; onDone: () => void
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-black text-white">Request revisions</button>;
   return (
     <div className="mt-2 w-full rounded-xl border border-amber-500/40 bg-amber-500/5 p-3">
-      <p className="text-[11px] font-black uppercase tracking-wider text-amber-300">Structured editorial feedback (does not approve or reject)</p>
+      <p className="text-[13px] font-black uppercase tracking-wider text-amber-300">Structured editorial feedback (does not approve or reject)</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map(option => (
-          <label key={option} className="flex items-center gap-1 rounded-full border border-current/20 px-2 py-0.5 text-[10px]">
+          <label key={option} className="flex items-center gap-1 rounded-full border border-current/20 px-2 py-0.5 text-[12px]">
             <input type="checkbox" checked={checks.includes(option)} onChange={() => setChecks(prev => (prev.includes(option) ? prev.filter(v => v !== option) : [...prev, option]))} />{option}
           </label>
         ))}
@@ -313,7 +313,7 @@ function EditorWork({ data }: { data: Dashboard }) {
       </section>
       <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
         <h3 className="text-sm font-black">Editorial guidelines</h3>
-        <ul className="mt-2 space-y-1 text-[11px] leading-4 opacity-75">
+        <ul className="mt-2 space-y-1 text-[13px] leading-4 opacity-75">
           <li>• Editors review assigned stories and chapters and give structured feedback. Requesting revisions leaves the submission open for resubmission.</li>
           <li>• "Recommend approval" records your recommendation for a finalizing editor — it never publishes anything.</li>
           <li>• Approval and rejection always go through the existing moderation workflow; publication and scheduled chapter publishing are untouched.</li>
@@ -367,7 +367,7 @@ function ChiefEditorAssignments({ data, reload }: { data: Dashboard; reload: () 
   return (
     <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
       <h3 className="text-sm font-black">Assign editorial work</h3>
-      <p className="mt-1 text-[11px] opacity-65">Choose an editor, then assign from any pending submission card below. Assignments are recorded in the audit trail.</p>
+      <p className="mt-1 text-[13px] opacity-65">Choose an editor, then assign from any pending submission card below. Assignments are recorded in the audit trail.</p>
       <label className="mt-3 block text-xs font-bold">Assign to editor
         <select value={target} onChange={e => setTarget(e.target.value)} className="mt-1 w-full max-w-sm rounded-xl border border-[#3c3260] bg-[#0f0d20] p-2.5 text-sm">
           <option value="">Select an editor…</option>
@@ -383,7 +383,7 @@ function ChiefEditorAssignments({ data, reload }: { data: Dashboard; reload: () 
                 await assignModerationCase({ data: { caseId: item.caseId, reviewerUserId: target, note: 'Assigned from the Chief Editor dashboard.' } });
                 reload();
               } catch (e) { window.alert(e instanceof Error ? e.message : 'Assignment failed.'); }
-            }} className="rounded-lg border border-[#4c3a85] px-3 py-1.5 text-[11px] font-bold">Assign “{item.title.slice(0, 28)}”</button>
+            }} className="rounded-lg border border-[#4c3a85] px-3 py-1.5 text-[13px] font-bold">Assign “{item.title.slice(0, 28)}”</button>
           ))}
         </div>
       )}
@@ -414,9 +414,9 @@ function ReportCard({ report, data, reload }: { report: NonNullable<Dashboard['m
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h4 className="font-black">{report.reference} · {report.category}</h4>
-          <p className="mt-0.5 text-[11px] opacity-70">{report.targetType} · reported by {report.reporter} · account {report.reported} · status {report.status}</p>
+          <p className="mt-0.5 text-[13px] opacity-70">{report.targetType} · reported by {report.reporter} · account {report.reported} · status {report.status}</p>
         </div>
-        <div className="flex gap-1.5 text-[10px]">
+        <div className="flex gap-1.5 text-[12px]">
           {report.assignedTo === data.actor.userId && <span className="rounded-full bg-[#2a2148] px-2 py-0.5 font-bold">Assigned to you</span>}
           {['Guild', 'Guild Post', 'Guild Reply'].includes(report.targetType) && <span className="rounded-full border border-current/25 px-2 py-0.5">Guild content</span>}
         </div>
@@ -459,7 +459,7 @@ function ModeratorWork({ data }: { data: Dashboard }) {
         <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
           <h3 className="text-sm font-black">Your assigned guilds</h3>
           {moderation.guildActivity.length ? <ul className="mt-2 space-y-2 text-xs">{moderation.guildActivity.map(guild => <li key={guild.guildId} className="flex justify-between gap-2 rounded-xl border border-current/15 p-2.5"><b>{guild.name}</b><span className="opacity-75">{guild.posts} posts · {guild.guildReports} reports</span></li>)}</ul> : <p className="mt-2 text-xs opacity-65">No guilds are assigned to your moderator account yet.</p>}
-          <p className="mt-3 text-[11px] leading-4 opacity-65">As a Moderator you can warn accounts and suspend for up to 7 days within assigned communities. Escalate anything outside these limits.</p>
+          <p className="mt-3 text-[13px] leading-4 opacity-65">As a Moderator you can warn accounts and suspend for up to 7 days within assigned communities. Escalate anything outside these limits.</p>
         </section>
       </div>
       <section>
@@ -504,7 +504,7 @@ function SupermoderatorWork({ data, reload }: { data: Dashboard; reload: () => v
       {moderation.canAssignTasks && (
         <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
           <h3 className="text-sm font-black">Moderator supervision — assign a report</h3>
-          <p className="mt-1 text-[11px] opacity-65">Choose a moderator, then assign any open report below. Escalated reports are those marked for higher authority.</p>
+          <p className="mt-1 text-[13px] opacity-65">Choose a moderator, then assign any open report below. Escalated reports are those marked for higher authority.</p>
           <label className="mt-3 block text-xs font-bold">Assign to moderator
             <select value={target} onChange={e => setTarget(e.target.value)} className="mt-1 w-full max-w-sm rounded-xl border border-[#3c3260] bg-[#0f0d20] p-2.5 text-sm">
               <option value="">Select a moderator…</option>
@@ -520,7 +520,7 @@ function SupermoderatorWork({ data, reload }: { data: Dashboard; reload: () => v
                     await assignReport({ data: { reportId: report.id, reviewerUserId: target } });
                     reload();
                   } catch (e) { window.alert(e instanceof Error ? e.message : 'Assignment failed.'); }
-                }} className="rounded-lg border border-[#4c3a85] px-3 py-1.5 text-[11px] font-bold">Assign {report.reference}</button>
+                }} className="rounded-lg border border-[#4c3a85] px-3 py-1.5 text-[13px] font-bold">Assign {report.reference}</button>
               ))}
             </div>
           )}
@@ -576,7 +576,7 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
       )}
       <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
         <h3 className="text-sm font-black">Company-wide announcements</h3>
-        <p className="mt-1 text-[11px] opacity-65">Publish an announcement to all members. Scheduling is available in the Announcements section of the Operations panel.</p>
+        <p className="mt-1 text-[13px] opacity-65">Publish an announcement to all members. Scheduling is available in the Announcements section of the Operations panel.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={syncing} onClick={async () => {
             const title = window.prompt('Announcement title:');
@@ -609,14 +609,14 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
         <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
           <h3 className="text-sm font-black">Team workload snapshot</h3>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
-            <div><p className="text-[11px] font-bold uppercase tracking-wider opacity-65">Editorial</p>{data.staff.editorialTeam.length ? data.staff.editorialTeam.map(item => <p key={item.userId} className="mt-1 text-xs">{item.name} · {item.role} — {item.openAssignments} open, {item.reviewed} reviewed</p>) : <p className="mt-1 text-xs opacity-65">No editors appointed.</p>}</div>
-            <div><p className="text-[11px] font-bold uppercase tracking-wider opacity-65">Moderation</p>{data.staff.moderationTeam.length ? data.staff.moderationTeam.map(item => <p key={item.userId} className="mt-1 text-xs">{item.name} · {item.role} — {item.openAssignments} open, {item.resolved} resolved</p>) : <p className="mt-1 text-xs opacity-65">No moderators appointed.</p>}</div>
+            <div><p className="text-[13px] font-bold uppercase tracking-wider opacity-65">Editorial</p>{data.staff.editorialTeam.length ? data.staff.editorialTeam.map(item => <p key={item.userId} className="mt-1 text-xs">{item.name} · {item.role} — {item.openAssignments} open, {item.reviewed} reviewed</p>) : <p className="mt-1 text-xs opacity-65">No editors appointed.</p>}</div>
+            <div><p className="text-[13px] font-bold uppercase tracking-wider opacity-65">Moderation</p>{data.staff.moderationTeam.length ? data.staff.moderationTeam.map(item => <p key={item.userId} className="mt-1 text-xs">{item.name} · {item.role} — {item.openAssignments} open, {item.resolved} resolved</p>) : <p className="mt-1 text-xs opacity-65">No moderators appointed.</p>}</div>
           </div>
         </section>
       )}
       <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
         <h3 className="text-sm font-black">User management & profile access</h3>
-        <p className="mt-1 text-[11px] opacity-65">Users & hierarchy, enforcement, appeals and audit records are available in the operations areas below your overview.</p>
+        <p className="mt-1 text-[13px] opacity-65">Users & hierarchy, enforcement, appeals and audit records are available in the operations areas below your overview.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a href="#/admin" className="rounded-xl border border-[#343847] px-4 py-2 text-xs font-bold text-[#c1c8d8]">Users & hierarchy ↗</a>
           <a href="#/admin" className="rounded-xl border border-[#343847] px-4 py-2 text-xs font-bold text-[#c1c8d8]">Enforcement ↗</a>
@@ -664,7 +664,7 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-black">Staff task system</h3>
-          <p className="mt-1 text-[11px] opacity-70">Editorial and moderation tasks are tracked separately from author tasks. Priorities, deadlines, escalation and overdue state are visible only to authorized staff.</p>
+          <p className="mt-1 text-[13px] opacity-70">Editorial and moderation tasks are tracked separately from author tasks. Priorities, deadlines, escalation and overdue state are visible only to authorized staff.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {(['mine', 'all'] as const).map(option => <button key={option} type="button" onClick={() => setScope(option)} aria-pressed={scope === option} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${scope === option ? 'border-[#d8bf76] bg-[#231d3d]' : 'border-[#343847]'}`}>{option === 'mine' ? 'Assigned to me' : 'Team tasks'}</button>)}
@@ -678,7 +678,7 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
         <div className="rounded-2xl border border-amber-400/40 bg-amber-500/5 p-5">
           <h4 className="font-black text-amber-300">Staff tasks need the schema sync</h4>
           <p className="mt-1 text-xs leading-5 opacity-85">The Staff Tasks table is forward-declared in <code>zite.schema.json</code> (with task type, priority, deadline, progress, internal notes and related records). Until the live database is synced, no task can be stored — the board reports this honestly instead of keeping temporary data elsewhere. {tasks.message}</p>
-          <p className="mt-2 text-[11px] opacity-70">Task counters from the dashboard: {data.tasks.total} total · {data.tasks.mine} mine · {data.tasks.overdue} overdue.</p>
+          <p className="mt-2 text-[13px] opacity-70">Task counters from the dashboard: {data.tasks.total} total · {data.tasks.mine} mine · {data.tasks.overdue} overdue.</p>
         </div>
       )}
 
@@ -730,11 +730,11 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
                     <article key={task.id} className={`rounded-xl border p-2.5 text-xs ${task.overdue ? 'border-rose-500/60 bg-rose-500/5' : 'border-current/15'}`}>
                       <div className="flex items-start justify-between gap-2">
                         <b>{task.title}</b>
-                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase ${task.priority === 'Urgent' ? 'bg-rose-500/25 text-rose-300' : task.priority === 'High' ? 'bg-amber-500/25 text-amber-300' : 'border border-current/25'}`}>{task.priority}</span>
+                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-black uppercase ${task.priority === 'Urgent' ? 'bg-rose-500/25 text-rose-300' : task.priority === 'High' ? 'bg-amber-500/25 text-amber-300' : 'border border-current/25'}`}>{task.priority}</span>
                       </div>
-                      <p className="mt-1 text-[10px] opacity-65">{task.taskType} · {task.assignedToName}{task.deadline ? ` · due ${new Date(task.deadline).toLocaleString()}` : ''}{task.overdue ? ' · OVERDUE' : ''}</p>
-                      {task.details && <p className="mt-1 line-clamp-2 text-[11px] opacity-80">{task.details}</p>}
-                      <div className="mt-2 flex items-center gap-2 text-[10px]">
+                      <p className="mt-1 text-[12px] opacity-65">{task.taskType} · {task.assignedToName}{task.deadline ? ` · due ${new Date(task.deadline).toLocaleString()}` : ''}{task.overdue ? ' · OVERDUE' : ''}</p>
+                      {task.details && <p className="mt-1 line-clamp-2 text-[13px] opacity-80">{task.details}</p>}
+                      <div className="mt-2 flex items-center gap-2 text-[12px]">
                         <ProgressMeter label="Progress" value={task.progressPercent} max={100} valueLabel={`${task.progressPercent}%`} tone="#8b5cf6" />
                       </div>
                       <div className="mt-2 flex flex-wrap gap-1">
@@ -747,7 +747,7 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
                       </div>
                     </article>
                   ))}
-                  {!tasks.tasks.some(task => task.status === status) && <p className="text-[10px] opacity-50">No tasks.</p>}
+                  {!tasks.tasks.some(task => task.status === status) && <p className="text-[12px] opacity-50">No tasks.</p>}
                 </div>
               </section>
             ))}
@@ -755,12 +755,12 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
           {tasks.tasks.some(task => task.status === 'Completed' || task.status === 'Cancelled') && (
             <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-3">
               <h4 className="text-xs font-black uppercase tracking-wider opacity-75">Completed & cancelled</h4>
-              <ul className="mt-2 space-y-1 text-[11px]">
+              <ul className="mt-2 space-y-1 text-[13px]">
                 {tasks.tasks.filter(task => task.status === 'Completed' || task.status === 'Cancelled').map(task => <li key={task.id}>{task.status} · {task.title} · {task.assignedToName}</li>)}
               </ul>
             </section>
           )}
-          <p className="text-[11px] opacity-60">Allowed transitions: New → Assigned → In Progress → Awaiting Review → Completed (or Escalated at any open stage). Every change is audited and escalated/review tasks notify leadership.</p>
+          <p className="text-[13px] opacity-60">Allowed transitions: New → Assigned → In Progress → Awaiting Review → Completed (or Escalated at any open stage). Every change is audited and escalated/review tasks notify leadership.</p>
         </>
       )}
     </div>
@@ -771,12 +771,12 @@ function NotificationsPanel({ data }: { data: Dashboard }) {
   return (
     <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
       <h3 className="text-sm font-black">Staff notifications</h3>
-      <p className="mt-1 text-[11px] opacity-65">Role-relevant notices: new editorial assignments, escalated reports, reassigned cases, approaching deadlines, appointments, permission changes and admin announcements.</p>
+      <p className="mt-1 text-[13px] opacity-65">Role-relevant notices: new editorial assignments, escalated reports, reassigned cases, approaching deadlines, appointments, permission changes and admin announcements.</p>
       <ul className="mt-3 space-y-2 text-xs">
         {data.notifications.map(item => (
           <li key={item.id} className={`rounded-xl border p-2.5 ${item.read ? 'border-current/15 opacity-75' : 'border-[#d8bf76]/50 bg-[#231d3d]'}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2"><b>{item.title}</b><span className="text-[10px] opacity-60">{item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}</span></div>
-            <p className="mt-1 text-[11px] leading-4 opacity-85">{item.message}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2"><b>{item.title}</b><span className="text-[12px] opacity-60">{item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}</span></div>
+            <p className="mt-1 text-[13px] leading-4 opacity-85">{item.message}</p>
           </li>
         ))}
         {!data.notifications.length && <li className="rounded-xl border border-dashed border-current/20 p-5 text-center text-xs opacity-60">No staff notifications yet.</li>}

@@ -109,15 +109,15 @@ export function ChartCard({
             {accent && <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: accent }} />}
             {title}
           </h3>
-          {subtitle && <p className="mt-1 text-[11px] opacity-70">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-[13px] opacity-70">{subtitle}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider">
           {unit && <span className="rounded-full border border-current/20 px-2 py-0.5 opacity-75">{unit}</span>}
           {rangeLabel && <span className="rounded-full border border-current/20 px-2 py-0.5 opacity-75">{rangeLabel}</span>}
         </div>
       </div>
       {children}
-      {note && <p className="mt-2 text-[11px] leading-4 opacity-65">{note}</p>}
+      {note && <p className="mt-2 text-[13px] leading-4 opacity-65">{note}</p>}
       {table && table.rows.length > 0 && <ChartDataTable columns={table.columns} rows={table.rows} caption={`${title} data table`} />}
     </section>
   );
@@ -157,7 +157,7 @@ export function ChartErrorState({ message, onRetry, height = 180 }: { message: s
 /** Small legend rendered above chart bodies. */
 export function ChartLegend({ series }: { series: ChartSeries[] }) {
   return (
-    <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px]" aria-label="Chart legend">
+    <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]" aria-label="Chart legend">
       {series.map((item, index) => (
         <li key={item.key} className="flex items-center gap-1.5">
           <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: item.color ?? INKREALM_CHART_PALETTE[index % INKREALM_CHART_PALETTE.length] }} />
@@ -340,7 +340,7 @@ export function DonutChart({
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <strong className="text-2xl font-black tabular-nums">{total.toLocaleString()}</strong>
-            <span className="max-w-[110px] text-[10px] font-bold uppercase tracking-wider opacity-65">{centerLabel ?? unit}</span>
+            <span className="max-w-[110px] text-[12px] font-bold uppercase tracking-wider opacity-65">{centerLabel ?? unit}</span>
           </div>
         </div>
         <ul className="space-y-2 text-xs">
@@ -352,11 +352,11 @@ export function DonutChart({
               </span>
               <span className="shrink-0 font-bold tabular-nums">
                 {Number(item.value ?? 0).toLocaleString()}
-                <span className="ml-1 text-[10px] font-normal opacity-60">{total ? `${((Number(item.value ?? 0) / total) * 100).toFixed(1)}%` : '0%'}</span>
+                <span className="ml-1 text-[12px] font-normal opacity-60">{total ? `${((Number(item.value ?? 0) / total) * 100).toFixed(1)}%` : '0%'}</span>
               </span>
             </li>
           ))}
-          {!data.length && <li className="text-[11px] opacity-65">No recorded data for this range yet.</li>}
+          {!data.length && <li className="text-[13px] opacity-65">No recorded data for this range yet.</li>}
         </ul>
       </div>
     </ChartCard>
@@ -385,9 +385,9 @@ export function StatCard({ label, value, hint, tone = 'default', icon }: { label
   };
   return (
     <article className={`rounded-2xl border ${toneRing[tone]} bg-current/[.03] p-4`}>
-      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-65">{icon}{label}</p>
+      <p className="flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wider opacity-65">{icon}{label}</p>
       <p className={`mt-1.5 text-2xl font-black tabular-nums ${toneText[tone]}`}>{typeof value === 'number' ? value.toLocaleString() : value}</p>
-      {hint && <p className="mt-1 text-[11px] leading-4 opacity-60">{hint}</p>}
+      {hint && <p className="mt-1 text-[13px] leading-4 opacity-60">{hint}</p>}
     </article>
   );
 }
@@ -449,11 +449,11 @@ export function HeatmapCalendar({ days, title, subtitle, unit = 'sessions', rang
     >
       <div className="overflow-x-auto pb-1" role="img" aria-label={`${title}. Calendar heatmap of ${unit} per day.`}>
         <div className="inline-flex flex-col gap-1">
-          <div className="flex gap-[3px] pl-7 text-[9px] uppercase opacity-60">
+          <div className="flex gap-[3px] pl-7 text-[11px] uppercase opacity-60">
             {monthLabels.map((label, index) => <span key={index} className="w-[13px] shrink-0 overflow-visible whitespace-nowrap">{label}</span>)}
           </div>
           <div className="flex gap-[3px]">
-            <div className="flex flex-col justify-between pr-1 text-[9px] opacity-60" aria-hidden>
+            <div className="flex flex-col justify-between pr-1 text-[11px] opacity-60" aria-hidden>
               <span>Mon</span><span>Wed</span><span>Fri</span>
             </div>
             {weeks.map((week, index) => (
@@ -474,7 +474,7 @@ export function HeatmapCalendar({ days, title, subtitle, unit = 'sessions', rang
             ))}
           </div>
         </div>
-        <div className="mt-2 flex items-center gap-1.5 text-[10px] opacity-60">
+        <div className="mt-2 flex items-center gap-1.5 text-[12px] opacity-60">
           <span>Less</span>
           {[0, 1, 2, 3, 4].map(level => <span key={level} className="h-[10px] w-[10px] rounded-[2px]" style={{ background: levelColor(level) }} />)}
           <span>More</span>

@@ -74,7 +74,7 @@ function SignInRoute() {
     <main id="main-content" className="min-h-screen bg-[#100d24] px-4 py-10 text-[#efeaff]">
       <section className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1.1fr_1fr]">
         <div>
-          <p className="text-[11px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
+          <p className="text-[13px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
           <h1 className="mt-2 text-3xl font-black leading-tight">Sign in to your story world</h1>
           <p className="mt-3 text-sm leading-6 text-[#c9bde8]">Your reading shelf, writing workspace, Guild Hall, Member ID and InkDrops stay tied to one INKREALM account. Create an account with the same email or sign in with a password, a one-time email link, or a connected provider — whichever methods the INKREALM sign-in screen offers.</p>
           <ul className="mt-5 space-y-2 text-sm text-[#c9bde8]">

@@ -66,7 +66,7 @@ export default function AdminAnalyticsSuite({ compact = false }: { compact?: boo
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Analytics & Reports</p>
+          <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Analytics & Reports</p>
           <h3 className="mt-1 text-lg font-black">Platform analytics suite</h3>
           <p className="mt-1 max-w-2xl text-xs opacity-70">Every figure is read live from platform records. Recorded page views are never labelled as unique readers, and missing instrumentation is called out in the notes.</p>
         </div>

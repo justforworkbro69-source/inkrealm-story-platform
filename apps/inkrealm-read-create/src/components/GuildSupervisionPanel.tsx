@@ -127,14 +127,14 @@ export default function GuildSupervisionPanel() {
             <tbody>
               {data.guilds.filter(g => !search.trim() || (g.name + ' ' + g.category + ' ' + g.creatorName).toLowerCase().includes(search.trim().toLowerCase())).map(g => (
                 <tr key={g.id} className="border-t border-[#292d3a] align-top">
-                  <td className="p-3"><div className="font-bold">{g.name}</div>{g.official && <span className="mt-1 inline-block rounded-full bg-[#252a3a] px-2 py-0.5 text-[10px] font-black uppercase">Official</span>}</td>
+                  <td className="p-3"><div className="font-bold">{g.name}</div>{g.official && <span className="mt-1 inline-block rounded-full bg-[#252a3a] px-2 py-0.5 text-[12px] font-black uppercase">Official</span>}</td>
                   <td className="p-3">{g.category}</td>
                   <td className="p-3 text-xs">{g.creatorName}</td>
                   <td className="p-3">{g.memberCount}</td>
                   <td className="p-3 text-xs">{g.createdAt ? new Date(g.createdAt).toLocaleDateString() : '—'}</td>
-                  <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-black ${g.status === 'Active' ? 'bg-emerald-500/20 text-emerald-200' : g.status === 'Suspended' ? 'bg-rose-500/20 text-rose-200' : 'bg-zinc-500/20 text-zinc-300'}`}>{g.status}</span></td>
-                  <td className="p-3"><div className="flex flex-wrap gap-1">{g.moderators.length ? g.moderators.map(m => <span key={m.userId} className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[11px] font-bold">{m.name}</span>) : <span className="text-xs text-[#9299ad]">None</span>}</div></td>
-                  <td className="p-3">{g.reportedContent > 0 ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-black text-amber-200"><ShieldAlert size={11} aria-hidden /> {g.reportedContent}</span> : <span className="text-xs text-[#9299ad]">0</span>}</td>
+                  <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-[13px] font-black ${g.status === 'Active' ? 'bg-emerald-500/20 text-emerald-200' : g.status === 'Suspended' ? 'bg-rose-500/20 text-rose-200' : 'bg-zinc-500/20 text-zinc-300'}`}>{g.status}</span></td>
+                  <td className="p-3"><div className="flex flex-wrap gap-1">{g.moderators.length ? g.moderators.map(m => <span key={m.userId} className="rounded-full bg-[#252a3a] px-2 py-0.5 text-[13px] font-bold">{m.name}</span>) : <span className="text-xs text-[#9299ad]">None</span>}</div></td>
+                  <td className="p-3">{g.reportedContent > 0 ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[13px] font-black text-amber-200"><ShieldAlert size={11} aria-hidden /> {g.reportedContent}</span> : <span className="text-xs text-[#9299ad]">0</span>}</td>
                   <td className="p-3 text-xs">{g.lastActivityAt ? new Date(g.lastActivityAt).toLocaleDateString() : '—'}<div className="text-[#9299ad]">{g.postCount} posts</div></td>
                   <td className="p-3"><button onClick={() => setSelectedId(g.id === selectedId ? null : g.id)} className="rounded-lg border border-[#343847] px-2.5 py-1.5 text-xs font-bold">{selectedId === g.id ? 'Close' : 'Manage'}</button></td>
                 </tr>
@@ -158,10 +158,10 @@ export default function GuildSupervisionPanel() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
-            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[11px] font-black uppercase text-[#9299ad]">Members</div><div className="text-2xl font-black">{selected.memberCount}</div></div>
-            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[11px] font-black uppercase text-[#9299ad]">Posts</div><div className="text-2xl font-black">{selected.postCount}</div></div>
-            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[11px] font-black uppercase text-[#9299ad]">Reported content</div><div className="text-2xl font-black">{selected.reportedContent}</div></div>
-            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[11px] font-black uppercase text-[#9299ad]">Last activity</div><div className="text-sm font-black">{selected.lastActivityAt ? new Date(selected.lastActivityAt).toLocaleString() : '—'}</div></div>
+            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[13px] font-black uppercase text-[#9299ad]">Members</div><div className="text-2xl font-black">{selected.memberCount}</div></div>
+            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[13px] font-black uppercase text-[#9299ad]">Posts</div><div className="text-2xl font-black">{selected.postCount}</div></div>
+            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[13px] font-black uppercase text-[#9299ad]">Reported content</div><div className="text-2xl font-black">{selected.reportedContent}</div></div>
+            <div className="rounded-lg border border-[#292d3a] p-3"><div className="text-[13px] font-black uppercase text-[#9299ad]">Last activity</div><div className="text-sm font-black">{selected.lastActivityAt ? new Date(selected.lastActivityAt).toLocaleString() : '—'}</div></div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -187,7 +187,7 @@ export default function GuildSupervisionPanel() {
                 {selected.moderators.length ? selected.moderators.map(m => (
                   <div key={m.userId} className="flex items-center justify-between gap-2 rounded-lg border border-[#292d3a] px-3 py-2 text-sm">
                     <span className="inline-flex items-center gap-2"><Users size={13} aria-hidden /> {m.name} {m.memberId && <MemberIdChip memberId={m.memberId} size="sm" />}</span>
-                    <button disabled={busy} onClick={() => void run(() => adminAssignGuildModerator({ data: { guildId: selected.id, userId: m.userId, action: 'Remove' } }), 'Moderator removed.')} className="rounded border border-rose-500/50 px-2 py-1 text-[11px] font-bold text-rose-300">Remove</button>
+                    <button disabled={busy} onClick={() => void run(() => adminAssignGuildModerator({ data: { guildId: selected.id, userId: m.userId, action: 'Remove' } }), 'Moderator removed.')} className="rounded border border-rose-500/50 px-2 py-1 text-[13px] font-bold text-rose-300">Remove</button>
                   </div>
                 )) : <p className="text-xs text-[#9299ad]">No moderators assigned to this guild.</p>}
               </div>
