@@ -264,13 +264,13 @@ function InkRealmHome() {
     if(typeof window==='undefined'||!('speechSynthesis' in window)){setReaderNotice('Text-to-speech is not supported in this browser.');return;}
     setSpeechActive(false);setSpeechPaused(false);
     const tone=SPEECH_TONES.find(t=>t.id===speechTone)??SPEECH_TONES[0];
-    speechCancelRef.current=speakWithTone({text:'This is how your chapters will sound with the '+tone.label+' tone.',rate:tone.rate,pitch:tone.pitch,voice:speechVoice(),onError:(m)=>setReaderNotice(m)});
+    speechCancelRef.current=speakWithTone({text:'This is how your chapters will sound with the '+tone.label+' tone. The night was cold, and every shadow hid a secret. Chapter twelve begins right now.',rate:tone.rate,pitch:tone.pitch,volume:tone.volume,voiceFamily:tone.family,voice:speechVoiceURI?speechVoice():null,onError:(m)=>setReaderNotice(m)});
   };
   const startChapterSpeech=()=>{
     if(typeof window==='undefined'||!('speechSynthesis' in window)){setReaderNotice('Text-to-speech is not supported in this browser.');return;}
     const text=stripMarkdownForSpeech(selectedChapter?.body??'');if(!text){setReaderNotice('Wait for the chapter text to finish loading before listening.');return;}
     const tone=SPEECH_TONES.find(t=>t.id===speechTone)??SPEECH_TONES[0];
-    speechCancelRef.current=speakWithTone({text,rate:tone.rate,pitch:tone.pitch,voice:speechVoice(),onEnd:()=>{setSpeechActive(false);setSpeechPaused(false);},onError:(m)=>{setSpeechActive(false);setSpeechPaused(false);setReaderNotice(m);}});
+    speechCancelRef.current=speakWithTone({text,rate:tone.rate,pitch:tone.pitch,volume:tone.volume,voiceFamily:tone.family,voice:speechVoiceURI?speechVoice():null,onEnd:()=>{setSpeechActive(false);setSpeechPaused(false);},onError:(m)=>{setSpeechActive(false);setSpeechPaused(false);setReaderNotice(m);}});
     setSpeechActive(true);setSpeechPaused(false);
   };
   const toggleChapterSpeech=()=>{
