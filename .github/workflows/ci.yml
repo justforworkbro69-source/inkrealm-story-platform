@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -70,6 +72,9 @@ jobs:
         run: |
           npx zitejs generate
           git diff --exit-code -- zite.schema.json .zite/
+      - name: Verify Zite generated-file provenance
+        if: always() && github.event_name == 'pull_request'
+        run: node scripts/verify-generated-file-provenance.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
       - name: Install Zite type-check compiler
         if: always()
         run: npm install --global @typescript/native-preview
