@@ -14,6 +14,13 @@
   },
   "pwaSettings": {
     "enabled": true,
-    "title": "INKREALM"
+    "title": "INKREALM",
+    "appIconUrl": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/136b231f1bec4691/source-fcd15356b99332351ff99847ee37326a",
+    "icons": {
+      "icon192Url": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/136b231f1bec4691/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/136b231f1bec4691/icon-512.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/136b231f1bec4691/apple-touch-icon.png",
+      "favicon32Url": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/136b231f1bec4691/favicon-32.png"
+    }
   }
 }
