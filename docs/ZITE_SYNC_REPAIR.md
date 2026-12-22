@@ -16,7 +16,7 @@ Exactly **five** commits in the sync range touch Zite-owned generated files
 | 4 | `6fb1e33` Scale pagination … sync invite designation to schema … | 2026-12-19 | 55 tables + `inviteDesignation` field (`fInkDsgnA01`) | +9 schema lines / +2 db.ts lines; attribution unverified | ⚠️ treat as unsupported until proven |
 | 5 | `0e67520` Undo the zite.schema.json change so Zite's GitHub sync can resume | 2026-12-19 | **47 tables** + residual options | hand repair (`checkout` + `zitejs generate`) | ❌ unsupported |
 
-## 2. Residual delta at current main vs the sync base `9a78c6d`
+## 2. Residual delta at current main vs the sync base `9a78c6d` — RESOLVED
 
 - `zite.schema.json`: **+15 lines** — select-option additions with
   platform-generated-looking IDs (`99rv` "Scifi", `5cej` "romance", `sevG`
@@ -25,6 +25,13 @@ Exactly **five** commits in the sync range touch Zite-owned generated files
   already end in `| string`, so removing these literals is type-safe).
 - The `inviteDesignation` field that commit 4 introduced is **not** in the
   current schema (commit 5 removed it again).
+
+**Resolution (2026-12-20):** the Zite: Import check validates content against
+Zite's generation from the live database. The check passed on `c094e4e`'s
+content (base + residual) and failed on the base-only rewrite tip — proving
+the residual select options ARE part of Zite's live generation. The residual
+was therefore restored at the tip in a `zite-sync-generated` commit, exactly
+as the check's remediation prescribed ("Undo the change and push").
 
 ## 3. Deferred additive field (required repair #5 documentation)
 
