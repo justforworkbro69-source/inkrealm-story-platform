@@ -6,7 +6,7 @@ import AccountRestrictionScreen from '../components/AccountRestrictionScreen';
 import AdminControlCenter, { ADMIN_NAVIGATION, type AdminPage } from '../components/AdminControlCenter';
 import { AdminPanel, AuthorFeatureControls, BrandingPanel } from './index';
 
-export const Route = createFileRoute('/admin')({ component: InkRealmAdminRoute });
+export const Route = createFileRoute('/admin')({ssr:'data-only',component: InkRealmAdminRoute });
 
 /** Legacy sidebar labels still reachable through links and role portals. */
 const EXTRA_SECTIONS: { label: AdminPage; group?: string; ownerOnly?: boolean }[] = [

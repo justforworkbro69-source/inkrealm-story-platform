@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import StaffWorkspace from '../components/StaffWorkspace';
 import {getMyPlatformRole} from '../lib/stories.functions';
 
-export const Route=createFileRoute('/chief-editor')({component:ChiefEditorRoute});
+export const Route=createFileRoute('/chief-editor')({ssr:'data-only',component:ChiefEditorRoute});
 
 function ChiefEditorRoute(){
  const user=useRouteContext({from:'__root__'}).user;

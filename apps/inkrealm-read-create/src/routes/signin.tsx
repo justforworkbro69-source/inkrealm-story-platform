@@ -3,7 +3,7 @@ import { createFileRoute, Link, useRouteContext, useRouterState } from '@tanstac
 import { loginWithRedirect, logout } from 'zitejs/auth';
 import { CheckCircle2, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
 
-export const Route = createFileRoute('/signin')({ component: SignInRoute });
+export const Route = createFileRoute('/signin')({ssr:'data-only',component: SignInRoute });
 
 /**
  * INKREALM sign-in page (managed baseline).

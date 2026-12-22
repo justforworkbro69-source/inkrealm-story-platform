@@ -53,7 +53,7 @@ function PublicStoryPage() {
           <div className="mt-5 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-muted px-4 py-2 font-bold">★ {Number(story.rating).toFixed(1)} rating</span>
             <span className="rounded-full bg-muted px-4 py-2 font-bold">{story.chapterCount} chapters</span>
-            <span className="rounded-full bg-muted px-4 py-2 font-bold">{Number(story.opens).toLocaleString()} reads</span>
+            <span className="rounded-full bg-muted px-4 py-2 font-bold">{Number(story.opens).toLocaleString('en-US')} reads</span>
           </div>
         </div>
       </section>

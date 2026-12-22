@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import StaffWorkspace from '../components/StaffWorkspace';
 import {getMyPlatformRole} from '../lib/stories.functions';
 
-export const Route=createFileRoute('/supermoderator')({component:SupermoderatorRoute});
+export const Route=createFileRoute('/supermoderator')({ssr:'data-only',component:SupermoderatorRoute});
 
 function SupermoderatorRoute(){
  const user=useRouteContext({from:'__root__'}).user;
