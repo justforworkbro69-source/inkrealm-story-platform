@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouterState, type ErrorComponentProps } from '@tanstack/react-router';
+import { ClientOnly, createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouterState, type ErrorComponentProps } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ZiteRouterContext } from 'zitejs/start';
 import { Toaster } from '@project/components/ui/sonner';
@@ -81,15 +81,15 @@ function RootDocument({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-[#17132e]">Skip to main content</a>
         <NavigationProgress />
         {children}
-        <InstallAppPrompt />
+        <ClientOnly fallback={null}><InstallAppPrompt /></ClientOnly>
         <Toaster />
         <Scripts />
       </body>

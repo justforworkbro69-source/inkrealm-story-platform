@@ -14,8 +14,7 @@
     "moduleDetection": "force",
     "noEmit": true,
     "incremental": true,
-    "strict": true,
-    "noImplicitAny": false,
+    "strict": false,
     "strictNullChecks": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {

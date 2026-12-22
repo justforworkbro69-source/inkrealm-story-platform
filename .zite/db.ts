@@ -94,7 +94,7 @@ export type StoriesRecordType = {
   author?: string;
   synopsis?: string;
   coverImage?: ZiteAttachment[];
-  genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string)[];
+  genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | "Mythological" | "Space Opera" | "Time Travel" | "Alternate History" | string)[];
   tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string)[];
   storyStatus?: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string;
   publicationType?: "Ongoing" | "Completed" | "Hiatus" | string;
@@ -110,8 +110,8 @@ export type StoriesRecordType = {
   seriesId?: string;
   /** "Series Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
   seriesOrder?: number;
-  audienceRating?: "General Audience" | "Teen" | string;
-  contentWarnings?: ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[];
+  audienceRating?: "General Audience" | "Teen" | "Teen (15+)" | string;
+  contentWarnings?: ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | "Religious Persecution" | string)[];
   language?: string;
   aiAssisted?: boolean;
   aiDisclosure?: string;
@@ -133,7 +133,7 @@ export type StoriesRecordInput = {
   author: string | null;
   synopsis: string | null;
   coverImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
-  genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string)[] | null;
+  genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | "Mythological" | "Space Opera" | "Time Travel" | "Alternate History" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | "Mythological" | "Space Opera" | "Time Travel" | "Alternate History" | string)[] | null;
   tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string)[] | null;
   storyStatus: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string | null;
   publicationType: "Ongoing" | "Completed" | "Hiatus" | string | null;
@@ -143,8 +143,8 @@ export type StoriesRecordInput = {
   ownerUserId: string | null;
   seriesId: string | null;
   seriesOrder: string | number | null;
-  audienceRating: "General Audience" | "Teen" | string | null;
-  contentWarnings: "Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string | ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | string)[] | null;
+  audienceRating: "General Audience" | "Teen" | "Teen (15+)" | string | null;
+  contentWarnings: "Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | "Religious Persecution" | string | ("Profanity" | "Violence" | "Graphic Violence" | "Disturbing Themes" | "Sexual Themes" | "Mature Romance" | "Substance-Related Themes" | "Abuse" | "Discrimination" | "Psychological Distress" | "Death and Grief" | "Other" | "Religious Persecution" | string)[] | null;
   language: string | null;
   aiAssisted: string | boolean | null;
   aiDisclosure: string | null;

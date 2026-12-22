@@ -99,6 +99,26 @@
                   "value": "99rv",
                   "label": "Scifi",
                   "color": "tangerine"
+                },
+                {
+                  "value": "juGs",
+                  "label": "Mythological",
+                  "color": "emerald"
+                },
+                {
+                  "value": "1Xe9",
+                  "label": "Space Opera",
+                  "color": "sky"
+                },
+                {
+                  "value": "2ECv",
+                  "label": "Time Travel",
+                  "color": "teal"
+                },
+                {
+                  "value": "aKHL",
+                  "label": "Alternate History",
+                  "color": "indigo"
                 }
               ],
               "disableColors": false
@@ -345,6 +365,11 @@
                   "value": "odvz",
                   "label": "Teen",
                   "color": "orange"
+                },
+                {
+                  "value": "9w7m",
+                  "label": "Teen (15+)",
+                  "color": "blue"
                 }
               ],
               "disableColors": false
@@ -418,6 +443,11 @@
                   "value": "w9KS",
                   "label": "Other",
                   "color": "sky"
+                },
+                {
+                  "value": "uuKw",
+                  "label": "Religious Persecution",
+                  "color": "teal"
                 }
               ],
               "disableColors": false
