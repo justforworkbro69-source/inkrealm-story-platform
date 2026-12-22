@@ -11,5 +11,9 @@
   },
   "integrationSettings": {
     "email": {}
+  },
+  "pwaSettings": {
+    "enabled": true,
+    "title": "INKREALM"
   }
 }
