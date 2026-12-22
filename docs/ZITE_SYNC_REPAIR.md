@@ -1,7 +1,13 @@
 # Zite ↔ GitHub sync repair — audit and plan (issue #41)
 
-Status: **audit complete · guard shipped · history repair prepared and gated on
-explicit owner approval · live-database verification gated on `ZITE_DB_TOKEN`.**
+Status: **COMPLETE — sync resumed.** History repair executed (owner-approved),
+Zite's live-generated schema restored at the tip, and Zite's own sync process
+consumed the repaired history and pushed its `Merge GitHub into Zite` commit
+(`5727a34`, 2026-12-22). `Zite: Import = success` on the restored content
+(`b89dedb`) and `Zite: Build apps = success` on Zite's merged state. Awaiting
+only the owner's visual confirmation in the Zite UI before closing #41; the
+`ZITE_DB_TOKEN`-driven `npx zitejs sync` re-confirmation remains optional
+hardening.
 
 ## 1. Commit audit — `9a78c6d..main` (Zite sync base → current main)
 
