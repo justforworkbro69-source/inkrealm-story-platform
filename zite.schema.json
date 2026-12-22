@@ -94,6 +94,11 @@
                   "value": "6akM",
                   "label": "Sci-Fi",
                   "color": "lime"
+                },
+                {
+                  "value": "99rv",
+                  "label": "Scifi",
+                  "color": "tangerine"
                 }
               ],
               "disableColors": false
@@ -152,6 +157,16 @@
                   "value": "viTd",
                   "label": "Magic",
                   "color": "lime"
+                },
+                {
+                  "value": "5cej",
+                  "label": "romance",
+                  "color": "tangerine"
+                },
+                {
+                  "value": "sevG",
+                  "label": "tragedy",
+                  "color": "emerald"
                 }
               ],
               "disableColors": false

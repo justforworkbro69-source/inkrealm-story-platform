@@ -94,8 +94,8 @@ export type StoriesRecordType = {
   author?: string;
   synopsis?: string;
   coverImage?: ZiteAttachment[];
-  genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[];
-  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | string)[];
+  genres?: ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string)[];
+  tags?: ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string)[];
   storyStatus?: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string;
   publicationType?: "Ongoing" | "Completed" | "Hiatus" | string;
   /** "Rating". Max rating: 5 */
@@ -133,8 +133,8 @@ export type StoriesRecordInput = {
   author: string | null;
   synopsis: string | null;
   coverImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
-  genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | string)[] | null;
-  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | string)[] | null;
+  genres: "Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string | ("Fantasy" | "Lord" | "System" | "Cultivation" | "Romance" | "Fanfiction" | "Adventure" | "Mystery" | "Sci-Fi" | "Scifi" | string)[] | null;
+  tags: "Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string | ("Kingdom Building" | "Anti-Hero" | "Smart MC" | "Harem" | "Slow Pace" | "Fast Pace" | "antihero" | "Academy" | "Magic" | "romance" | "tragedy" | string)[] | null;
   storyStatus: "Draft" | "Submitted" | "Under Review" | "Approved" | "Published" | "Rejected" | "Archived" | string | null;
   publicationType: "Ongoing" | "Completed" | "Hiatus" | string | null;
   rating: string | number | null;
