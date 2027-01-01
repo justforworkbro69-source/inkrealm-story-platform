@@ -591,7 +591,7 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
               reload();
             } catch (e) { setSyncNote(e instanceof Error ? e.message : 'Announcement could not be published.'); } finally { setSyncing(false); }
           }} className="rounded-xl bg-[#5b2fc0] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{syncing ? 'Publishing…' : '+ Publish announcement'}</button>
-          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Announcements manager ↗</a>
+          <a href="/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Announcements manager ↗</a>
         </div>
         {syncNote && <p role="status" className="mt-2 text-xs opacity-80">{syncNote}</p>}
       </section>
@@ -618,9 +618,9 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
         <h3 className="text-sm font-black">User management & profile access</h3>
         <p className="mt-1 text-[13px] opacity-65">Users & hierarchy, enforcement, appeals and audit records are available in the operations areas below your overview.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Users & hierarchy ↗</a>
-          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Enforcement ↗</a>
-          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Audit log ↗</a>
+          <a href="/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Users & hierarchy ↗</a>
+          <a href="/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Enforcement ↗</a>
+          <a href="/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Audit log ↗</a>
         </div>
       </section>
     </div>
