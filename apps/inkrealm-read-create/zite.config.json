@@ -23,5 +23,11 @@
       "favicon32Url": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/4779ec27ecd2909f/favicon-32.png"
     },
     "backgroundColor": "#fff0f0"
+  },
+  "seoSettings": {
+    "title": "INKREALM-READ AND CREATE",
+    "description": "InkRealm is a digital publishing platform where writers create, publish, and share original stories with readers.",
+    "thumbnailUrl": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/widgetid-default/9xhAUmrMSRgEBJoD8vM1xW/InkRealm_-A-Writeras-Fantasy-Studio.png",
+    "faviconUrl": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/widgetid-default/7LerbB1dXB92b9mzw5UVGK/InkRealm_-Arcane-Pen-Crest-(1).png"
   }
 }
