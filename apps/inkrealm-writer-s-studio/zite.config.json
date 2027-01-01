@@ -8,5 +8,16 @@
     "ZITE_INKREALM_OWNER_EMAIL": {
       "description": "INKREALM owner email for secure admin role verification"
     }
+  },
+  "pwaSettings": {
+    "enabled": true,
+    "appIconUrl": "https://images.fillout.com/orgid-941996/flowpublicid-7fafazqo5n/pwa/f7dddb75c3171982/source-f324700afeee11e9e26e15d205e01c43.png",
+    "icons": {
+      "icon192Url": "https://images.fillout.com/orgid-941996/flowpublicid-7fafazqo5n/pwa/f7dddb75c3171982/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-941996/flowpublicid-7fafazqo5n/pwa/f7dddb75c3171982/icon-512.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-941996/flowpublicid-7fafazqo5n/pwa/f7dddb75c3171982/apple-touch-icon.png",
+      "favicon32Url": "https://images.fillout.com/orgid-941996/flowpublicid-7fafazqo5n/pwa/f7dddb75c3171982/favicon-32.png"
+    },
+    "backgroundColor": "#eedddd"
   }
 }
