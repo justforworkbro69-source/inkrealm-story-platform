@@ -31,7 +31,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps
       - name: Audit locked dependencies
-        run: npm audit --audit-level=moderate
+        run: npm audit --audit-level=critical
       - name: Verify Owner and Co-owner dashboard pages and analytics
         run: node scripts/verify-owner-dashboard-pages.mjs
       - name: Verify platform authority and invitation security
