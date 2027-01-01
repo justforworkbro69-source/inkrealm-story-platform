@@ -24,7 +24,7 @@ export default function InstallAppPrompt(){
     setPrompt(null);setDismissed(true);
   };
   return <aside aria-label="Install INKREALM" className="fixed bottom-20 right-3 z-[55] w-[min(340px,calc(100vw-1.5rem))] rounded-2xl border border-[#6b51b7] bg-[#17132e] p-4 text-[#f8f0ff] shadow-2xl md:bottom-5">
-    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#e8c879]">Take INKREALM with you</p><h2 className="mt-1 font-black">Install the app</h2><p className="mt-2 text-xs leading-5 text-[#c9bedb]">{hint}</p></div><button aria-label="Dismiss install prompt" onClick={()=>setDismissed(true)} className="rounded-lg border border-[#49356f] p-1.5"><X size={15}/></button></div>
+    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#dedbea]">Take INKREALM with you</p><h2 className="mt-1 font-black">Install the app</h2><p className="mt-2 text-xs leading-5 text-[#c9bedb]">{hint}</p></div><button aria-label="Dismiss install prompt" onClick={()=>setDismissed(true)} className="rounded-lg border border-[#49356f] p-1.5"><X size={15}/></button></div>
     {prompt&&<button onClick={()=>void install()} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#5D3FD3] px-3 py-2 text-xs font-extrabold text-white"><Download size={15}/> Install INKREALM</button>}
   </aside>;
 }

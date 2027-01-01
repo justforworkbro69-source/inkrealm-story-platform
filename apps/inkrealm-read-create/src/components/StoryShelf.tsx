@@ -58,10 +58,10 @@ export default function StoryShelf<T extends StoryCardData>({ title, subtitle, l
     <section className="overflow-hidden border-b border-[#34275d] bg-gradient-to-r from-[#0b0c22] via-[#12102b] to-[#17102f] px-3 py-4 sm:px-5 md:px-7">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <span className="h-5 w-1 rounded-full bg-gradient-to-b from-[#e8cb78] to-[#7049e8]" />
+          <span className="h-5 w-1 rounded-full bg-gradient-to-b from-[#dedbea] to-[#7049e8]" />
           <div><h2 className="text-lg font-black tracking-tight text-[#f8f0ff] sm:text-xl">{title}</h2><p className="text-[13px] text-[#aaa3c6] sm:text-xs">{subtitle}</p></div>
         </div>
-        <span className="text-[12px] font-bold uppercase tracking-widest text-[#d8bf76]">{list.length} available</span>
+        <span className="text-[12px] font-bold uppercase tracking-widest text-[#cfcbe0]">{list.length} available</span>
       </header>
       {list.length ? (
         <>
@@ -72,7 +72,7 @@ export default function StoryShelf<T extends StoryCardData>({ title, subtitle, l
                 <button key={story.id} onClick={() => onOpen(story)} className="flex min-w-[255px] max-w-[300px] flex-1 snap-start items-center gap-3 border border-[#3b2b69] bg-[#14132b]/90 p-2.5 text-left transition hover:border-[#d7b95e] hover:bg-[#211747] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bda2ff] sm:min-w-[285px]">
                   <div className="relative aspect-[2/3] w-[104px] max-h-[170px] shrink-0 self-stretch overflow-hidden bg-gradient-to-br from-[#34216e] to-[#a78342]">{story.cover ? <img src={story.cover} alt={`${story.title} cover`} loading="lazy" className="absolute inset-0 h-full w-full bg-[#100d24] object-contain" /> : <div className="grid h-full place-items-center px-2 text-center font-serif text-xs font-bold text-white">{story.title}</div>}</div>
                   <div className="min-w-0 flex-1"><div className="line-clamp-1 text-sm font-extrabold text-[#f5efff]">{story.title}</div><div className="mt-1 line-clamp-1 text-[12px] text-[#b5a9d5]">{story.author}</div><div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]"><span className="text-[#e5c86f]">★ {story.rating.toFixed(1)}</span><span className="text-[#aaa3c6]">{story.chapterCount} chapters</span><span className="text-[#aaa3c6]">{story.opens.toLocaleString()} reads</span></div><div className="mt-1 line-clamp-1 text-[12px] text-[#b9b2cc]">{story.synopsis || story.status}</div></div>
-                  <span className="shrink-0 rounded-full border border-[#d8bf76]/60 px-3 py-1.5 text-[12px] font-black uppercase tracking-wider text-[#f0d98e]">Read →</span>
+                  <span className="shrink-0 rounded-full border border-[#cfcbe0]/60 px-3 py-1.5 text-[12px] font-black uppercase tracking-wider text-[#f0d98e]">Read →</span>
                 </button>
               ))}
             </div>

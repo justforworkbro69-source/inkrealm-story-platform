@@ -74,12 +74,12 @@ function SignInRoute() {
     <main id="main-content" className="min-h-screen bg-[#100d24] px-4 py-10 text-[#efeaff]">
       <section className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1.1fr_1fr]">
         <div>
-          <p className="text-[13px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM</p>
+          <p className="text-[13px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">INKREALM</p>
           <h1 className="mt-2 text-3xl font-black leading-tight">Sign in to your story world</h1>
           <p className="mt-3 text-sm leading-6 text-[#c9bde8]">Your reading shelf, writing workspace, Guild Hall, Member ID and InkDrops stay tied to one INKREALM account. Create an account with the same email or sign in with a password, a one-time email link, or a connected provider — whichever methods the INKREALM sign-in screen offers.</p>
           <ul className="mt-5 space-y-2 text-sm text-[#c9bde8]">
-            <li className="flex gap-2"><ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#d8bf76]" aria-hidden /> Sessions are sealed cookies managed by INKREALM's sign-in service — this page never stores passwords or tokens in browser storage.</li>
-            <li className="flex gap-2"><KeyRound size={17} className="mt-0.5 shrink-0 text-[#d8bf76]" aria-hidden /> Remember Me keeps you signed in on this device after you close the browser. Leave it off on shared devices.</li>
+            <li className="flex gap-2"><ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#cfcbe0]" aria-hidden /> Sessions are sealed cookies managed by INKREALM's sign-in service — this page never stores passwords or tokens in browser storage.</li>
+            <li className="flex gap-2"><KeyRound size={17} className="mt-0.5 shrink-0 text-[#cfcbe0]" aria-hidden /> Remember Me keeps you signed in on this device after you close the browser. Leave it off on shared devices.</li>
           </ul>
           <button onClick={go} className="mt-6 w-full rounded-xl bg-[#5D3FD3] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#4a30b0]">Continue to INKREALM sign in</button>
           <p className="mt-2 text-center text-xs text-[#9c8fc4]">You will return to {redirectTarget === '/' ? 'INKREALM' : 'the page you were reading'} after signing in.</p>

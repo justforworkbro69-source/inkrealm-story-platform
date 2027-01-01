@@ -660,3 +660,44 @@ img { max-width: 100%; }
     position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(320px, 86vw); height: 100dvh; overflow-y: auto;
   }
 }
+
+/* ============ INKREALM PREMIUM — midnight, deep purple, violet, silver ============ */
+:root { --brand-gold: #b9b6c9; --brand-gold-bright: #dedbea; --ds-focus-color: #a78bfa; }
+html.dark[data-theme], html.dark {
+  --background: 262 38% 5%; --foreground: 255 30% 95%; --card: 262 32% 9%; --card-foreground: 255 30% 95%;
+  --popover: 262 32% 9%; --popover-foreground: 255 30% 95%; --muted: 262 24% 14%; --muted-foreground: 252 12% 70%;
+  --border: 262 22% 20%; --input: 262 22% 22%; --primary: 263 78% 66%; --primary-foreground: 262 40% 6%;
+  --secondary: 262 28% 16%; --secondary-foreground: 255 30% 92%; --accent: 250 10% 76%; --accent-foreground: 262 40% 8%;
+  --ring: 263 78% 66%; --chart-1: 263 78% 66%; --chart-2: 250 10% 76%; --chart-3: 280 60% 58%; --chart-4: 240 40% 60%; --chart-5: 300 40% 62%;
+}
+html[data-theme]:not(.dark), html:not(.dark) {
+  --primary: 264 60% 44%; --ring: 264 60% 44%; --accent: 250 14% 88%; --accent-foreground: 262 40% 18%;
+  --background: 255 14% 95%; --card: 0 0% 100%; --muted: 255 14% 90%; --border: 255 12% 84%; --input: 255 12% 84%;
+}
+h1, h2, h3 { letter-spacing: 0.01em; }
+.reader-copy { font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem); line-height: 1.85; }
+.reader-copy .prose { max-width: 68ch; margin-inline: auto; }
+
+/* ============ MOBILE RESPONSIVENESS LAYER ============ */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-wrap: break-word; }
+img, video, canvas, iframe { max-width: 100%; height: auto; }
+table { max-width: 100%; }
+:where(main, section, article, aside) { min-width: 0; }
+:where(.flex > *, .grid > *) { min-width: 0; }
+pre, code { white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 767px) {
+  /* Wide tables scroll inside their own box instead of panning the page */
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+  /* Prevent iOS zoom on focus, keep text legible */
+  input, select, textarea { font-size: 16px !important; }
+  /* Touch-friendly controls */
+  button, [role="button"], select, input[type="checkbox"] + label { min-height: 40px; }
+  button.h-6, button.h-7, button.h-8 { min-height: 0; }
+  [class*="text-[10px]"], [class*="text-[11px]"] { font-size: 12px !important; }
+  /* Leave room above the fixed bottom navigation */
+  body:has(.inkrealm-mobile-nav) main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .inkrealm-mobile-nav { background: hsl(262 38% 6% / .96) !important; border-color: hsl(262 22% 20%) !important; }
+  [role="dialog"] { max-height: 92dvh; overflow-y: auto; width: calc(100vw - 1.5rem) !important; }
+}
+@media (hover: none) { .hover\:-translate-y-0\.5:hover, .hover\:-translate-y-1:hover { transform: none; } }

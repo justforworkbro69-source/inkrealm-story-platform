@@ -81,7 +81,7 @@ export default function StaffWorkspace({ dashboard, user, children }: { dashboar
           <>
             <nav aria-label="Workspace sections" className="mb-4 flex flex-wrap gap-2 border-b border-[#2c2f3d] pb-3">
               {([['overview', 'Overview'], ['work', dashboard === 'moderator' || dashboard === 'supermoderator' ? 'Moderation work' : dashboard === 'editor' || dashboard === 'chief-editor' ? 'Editorial work' : 'Operations'], ['tasks', 'My tasks'], ['notifications', `Notifications (${data.notifications.filter(item => !item.read).length})`]] as const).map(([key, label]) => (
-                <button key={key} type="button" onClick={() => setActive(key)} aria-current={active === key ? 'page' : undefined} className={`rounded-lg border px-3 py-2 text-xs font-extrabold ${active === key ? 'border-[#d8bf76] bg-[#231d3d] text-white' : 'border-[#2c2f3d] text-[#b9c2d4]'}`}>{label}</button>
+                <button key={key} type="button" onClick={() => setActive(key)} aria-current={active === key ? 'page' : undefined} className={`rounded-lg border px-3 py-2 text-xs font-extrabold ${active === key ? 'border-[#cfcbe0] bg-[#231d3d] text-white' : 'border-[#2c2f3d] text-[#b9c2d4]'}`}>{label}</button>
               ))}
             </nav>
 
@@ -667,7 +667,7 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
           <p className="mt-1 text-[13px] opacity-70">Editorial and moderation tasks are tracked separately from author tasks. Priorities, deadlines, escalation and overdue state are visible only to authorized staff.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(['mine', 'all'] as const).map(option => <button key={option} type="button" onClick={() => setScope(option)} aria-pressed={scope === option} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${scope === option ? 'border-[#d8bf76] bg-[#231d3d]' : 'border-[#343847]'}`}>{option === 'mine' ? 'Assigned to me' : 'Team tasks'}</button>)}
+          {(['mine', 'all'] as const).map(option => <button key={option} type="button" onClick={() => setScope(option)} aria-pressed={scope === option} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${scope === option ? 'border-[#cfcbe0] bg-[#231d3d]' : 'border-[#343847]'}`}>{option === 'mine' ? 'Assigned to me' : 'Team tasks'}</button>)}
           {canAssign && <button type="button" onClick={() => setShowNew(v => !v)} className="rounded-lg bg-[#315da8] px-3 py-1.5 text-xs font-bold text-white">{showNew ? 'Close' : '+ Assign task'}</button>}
         </div>
       </div>
@@ -774,7 +774,7 @@ function NotificationsPanel({ data }: { data: Dashboard }) {
       <p className="mt-1 text-[13px] opacity-65">Role-relevant notices: new editorial assignments, escalated reports, reassigned cases, approaching deadlines, appointments, permission changes and admin announcements.</p>
       <ul className="mt-3 space-y-2 text-xs">
         {data.notifications.map(item => (
-          <li key={item.id} className={`rounded-xl border p-2.5 ${item.read ? 'border-current/15 opacity-75' : 'border-[#d8bf76]/50 bg-[#231d3d]'}`}>
+          <li key={item.id} className={`rounded-xl border p-2.5 ${item.read ? 'border-current/15 opacity-75' : 'border-[#cfcbe0]/50 bg-[#231d3d]'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2"><b>{item.title}</b><span className="text-[12px] opacity-60">{item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}</span></div>
             <p className="mt-1 text-[13px] leading-4 opacity-85">{item.message}</p>
           </li>

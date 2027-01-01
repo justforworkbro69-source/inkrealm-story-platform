@@ -151,10 +151,10 @@ function PublicChapterPage() {
   }, [previous?.id, next?.id, navigate]);
   return <main className="min-h-screen bg-[#100e22] px-4 py-8 text-[#f4eee3]">
     <article className="mx-auto max-w-4xl rounded-2xl border border-[#49356f] bg-[#17132e] p-5 md:p-9">
-      <Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="text-sm font-bold text-[#e8c879]">← {chapter.storyTitle}</Link>
+      <Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="text-sm font-bold text-[#dedbea]">← {chapter.storyTitle}</Link>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.18em] text-[#b9adcf]">Chapter {chapter.number} of {chapters.length}</p>
       <h1 className="mt-2 text-3xl font-black">{chapter.title}</h1>
-      <p className="mt-3 text-xs font-bold text-[#e8c879]">{chapter.audienceRating}{chapter.contentWarnings.length ? ' · Content notices: ' + chapter.contentWarnings.join(', ') : ''}</p>
+      <p className="mt-3 text-xs font-bold text-[#dedbea]">{chapter.audienceRating}{chapter.contentWarnings.length ? ' · Content notices: ' + chapter.contentWarnings.join(', ') : ''}</p>
       <div aria-label="Reading settings" className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-[#49356f] bg-[#211b3b] p-3 text-xs font-bold text-[#b9adcf]">
         <span className="uppercase tracking-wider">Aa Reading settings</span>
         <label className="ml-2 flex items-center gap-1">Theme
@@ -184,7 +184,7 @@ function PublicChapterPage() {
         <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#d4af37] bg-[#2b2052] text-[#f5e4b4]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
       </div>
       {speechNotice&&<p role="status" className="mt-3 rounded-xl bg-[#2b2052] p-3 text-sm font-bold text-[#f5e4b4]">{speechNotice}</p>}
-      {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.preNote}</aside>}
+      {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#dedbea]">Author note</b>{chapter.preNote}</aside>}
       {chapter.pollPosition==='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
       <div
         className="reader-copy mx-auto mt-8 rounded-xl border p-[clamp(1.25rem,4vw,2.25rem)]"
@@ -199,7 +199,7 @@ function PublicChapterPage() {
           borderColor: palette.border,
         }}
       ><Markdown>{chapter.body || 'This chapter has no manuscript text yet.'}</Markdown></div>
-      {chapter.postNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#e8c879]">Author note</b>{chapter.postNote}</aside>}
+      {chapter.postNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#dedbea]">Author note</b>{chapter.postNote}</aside>}
       {chapter.pollPosition!=='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
       <nav aria-label="Chapter navigation" className="mt-10 flex items-center justify-between gap-3 border-t border-[#49356f] pt-5">
         {previous?<Link to="/chapter/$chapterId" params={{chapterId:previous.id}} title="Previous chapter (← arrow key)" className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">← Previous</Link>:<span/>}

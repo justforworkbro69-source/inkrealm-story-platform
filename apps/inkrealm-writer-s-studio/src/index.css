@@ -194,3 +194,26 @@ body{background:var(--canvas);color:var(--ink);-webkit-font-smoothing:antialiase
 .rating-row.rating-on{border-color:var(--gold);background:var(--violet-soft)}
 .rating-row:hover{border-color:var(--gold)}
 @media(max-width:760px){.workspace-page-nav .page-nav-btn{padding:7px 10px;font-size:12px}}
+
+/* ============ INKREALM PREMIUM — midnight, deep purple, violet, silver ============ */
+:root:not([data-theme]),:root[data-theme="light"],:root[data-theme="lavender"]{--canvas:#f1f0f5;--panel:#ffffff;--panel-soft:#ebe8f2;--ink:#1c1728;--muted:#6f6980;--line:#dcd8e6;--gold:#6b6880;--violet:#5b2fc0;--violet-soft:#ece5fb;--paper:#fcfbfe;--editor-ink:#231d31}
+:root[data-theme="dark"]{--canvas:#09070f;--panel:#120e1c;--panel-soft:#1b1529;--ink:#f1edf9;--muted:#a39cb6;--line:#2a2240;--gold:#c8c5d8;--violet:#a78bfa;--violet-soft:#241a3d;--paper:#0f0b18;--editor-ink:#ece7f6}
+.gold-btn{background:linear-gradient(135deg,#7c4ee4,#5326b8);border-color:#6a3dd6;color:#fff;box-shadow:0 6px 18px rgba(83,38,184,.28)}
+.gold-btn:hover{filter:brightness(1.08)}
+.novel-cover{border-color:#5a4a86;background:radial-gradient(circle at 50% 25%,#4b2d8f,#0e0a1a 72%);color:#dcd9ea}
+.stat-tile,.create-panel,.novel-card,.empty-state,.studio-panel{box-shadow:0 1px 2px rgba(20,10,40,.05),0 10px 30px rgba(20,10,40,.06)}
+
+/* ============ MOBILE RESPONSIVENESS LAYER ============ */
+html{-webkit-text-size-adjust:100%}body{overflow-wrap:break-word}
+img,video{max-width:100%}
+@media(max-width:760px){
+ .studio-topbar,.editor-topbar{height:auto;min-height:58px;flex-wrap:wrap;padding-block:8px}
+ input,select,textarea{font-size:16px!important}
+ .icon-btn,.secondary-btn,.gold-btn,.theme-choice{min-height:40px;min-width:40px}
+ .workspace-tabs button{font-size:11px;min-height:48px}
+ .novel-grid{grid-template-columns:1fr}
+ .novel-card{flex-direction:row}
+ .eyebrow,.status-pill,.stat-tile span,.novel-meta{font-size:11px}
+ table{display:block;overflow-x:auto;white-space:nowrap}
+ .manuscript-paper [contenteditable="true"],.manuscript-paper .tiptap{min-height:50vh}
+}

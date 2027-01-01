@@ -13,15 +13,15 @@ type FeaturedAuthor = Awaited<ReturnType<typeof getFeaturedAuthors>>['authors'][
 
 /** Story card used by the innovation shelves; matches the public catalogue card shape. */
 function DiscoveryCard({ story, badge, onOpen }: { story: { id: string; title: string; author: string; cover: string | null; rating: number; chapterCount: number; genres: string[]; opens?: number }; badge?: string; onOpen: (id: string) => void }) {
-  return <button type="button" onClick={() => onOpen(story.id)} className="group flex w-full gap-3 rounded-2xl border border-[#3b2d63] bg-[#15122e] p-3 text-left transition hover:border-[#d8bf76] hover:bg-[#1d183c]">
+  return <button type="button" onClick={() => onOpen(story.id)} className="group flex w-full gap-3 rounded-2xl border border-[#3b2d63] bg-[#15122e] p-3 text-left transition hover:border-[#cfcbe0] hover:bg-[#1d183c]">
     <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-[#3b2d63] bg-gradient-to-br from-[#34216e] to-[#a78342]">
       {story.cover ? <img src={story.cover} alt={story.title + ' cover'} className="absolute inset-0 h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-[#f5efff]"><BookOpen size={22} /></span>}
     </div>
     <div className="min-w-0 flex-1">
-      {badge && <span className="mb-1 inline-block rounded-full bg-[#2c2350] px-2 py-0.5 text-[12px] font-black uppercase tracking-wide text-[#e8c879]">{badge}</span>}
+      {badge && <span className="mb-1 inline-block rounded-full bg-[#2c2350] px-2 py-0.5 text-[12px] font-black uppercase tracking-wide text-[#dedbea]">{badge}</span>}
       <div className="line-clamp-2 text-sm font-extrabold text-[#f5efff]">{story.title}</div>
       <div className="mt-0.5 truncate text-[13px] text-[#b5a9d5]">{story.author}</div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-[#e8c879]">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-[#dedbea]">
         <span>★ {Number(story.rating || 0).toFixed(1)}</span>
         <span className="text-[#8f82b8]">·</span>
         <span>{story.chapterCount} ch</span>
@@ -54,7 +54,7 @@ export function PersonalisedForYouPanel({ user, onOpen, fallbackStories }: { use
   return <section className="rounded-2xl border border-[#34275d] bg-[#111027] p-4 md:p-6">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Server-computed recommendations</p>
+        <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">Server-computed recommendations</p>
         <h2 className="mt-1 text-xl font-black text-[#f8f0ff]">Picked for you</h2>
       </div>
       {data?.hasHistory && <span className="rounded-full border border-[#49356f] px-3 py-1 text-xs font-bold text-[#e8dcff]">Based on {data.seedStoryCount} {data.seedStoryCount === 1 ? 'story' : 'stories'} in your activity</span>}
@@ -86,7 +86,7 @@ export function TrendingLeadersPanel({ onOpen, windowLabel = '7d' }: { onOpen: (
   useEffect(() => { load(win); }, [win]);
   return <section className="rounded-2xl border border-[#34275d] bg-[#111027] p-4 md:p-6">
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Genuine reader momentum</p><h2 className="mt-1 flex items-center gap-2 text-xl font-black text-[#f8f0ff]"><Flame size={19} className="text-[#e8c879]" /> Trending Now</h2></div>
+      <div><p className="text-[12px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">Genuine reader momentum</p><h2 className="mt-1 flex items-center gap-2 text-xl font-black text-[#f8f0ff]"><Flame size={19} className="text-[#dedbea]" /> Trending Now</h2></div>
       <div role="group" aria-label="Trending window" className="flex gap-1 rounded-xl border border-[#49356f] p-1">{(['24h', '7d', '30d'] as const).map(w => <button key={w} type="button" onClick={() => setWin(w)} aria-pressed={win === w} className={'rounded-lg px-3 py-1.5 text-xs font-bold ' + (win === w ? 'bg-[#5D3FD3] text-white' : 'text-[#d8c8ff] hover:bg-[#1d183c]')}>{w === '24h' ? '24 hours' : w === '7d' ? '7 days' : '30 days'}</button>)}</div>
     </header>
     {loading ? <p role="status" className="mt-4 text-sm text-[#d8c8ff]">Measuring recent reader activity…</p>
@@ -112,18 +112,18 @@ export function FeaturedAuthorsPanel({ onSelectAuthor }: { onSelectAuthor: (auth
   }, []);
   if (loading) return <section className="rounded-2xl border border-[#34275d] bg-[#111027] p-4 md:p-6"><p role="status" className="text-sm text-[#d8c8ff]">Finding featured authors…</p></section>;
   if (error) return <section className="rounded-2xl border border-[#34275d] bg-[#111027] p-4 md:p-6"><p role="alert" className="rounded-xl border border-red-400/40 bg-red-950/30 p-3 text-sm text-red-200">{error}</p></section>;
-  if (!data || !data.authors.length) return <section className="rounded-2xl border border-[#34275d] bg-[#111027] p-4 md:p-6"><h2 className="flex items-center gap-2 text-xl font-black text-[#f8f0ff]"><Trophy size={19} className="text-[#e8c879]" /> Featured Authors</h2><p className="mt-3 rounded-xl border border-dashed border-[#49356f] p-6 text-sm text-[#b2a8ca]">Featured authors appear once stories are published and readers begin rating and opening chapters.</p></section>;
+  if (!data || !data.authors.length) return <section className="rounded-2xl border border-[#34275d] bg-[#111027] p-4 md:p-6"><h2 className="flex items-center gap-2 text-xl font-black text-[#f8f0ff]"><Trophy size={19} className="text-[#dedbea]" /> Featured Authors</h2><p className="mt-3 rounded-xl border border-dashed border-[#49356f] p-6 text-sm text-[#b2a8ca]">Featured authors appear once stories are published and readers begin rating and opening chapters.</p></section>;
   return <section className="rounded-2xl border border-[#34275d] bg-[#111027] p-4 md:p-6">
-    <header><p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Reader-powered recognition</p><h2 className="mt-1 flex items-center gap-2 text-xl font-black text-[#f8f0ff]"><Trophy size={19} className="text-[#e8c879]" /> Featured Authors</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-[#b2a8ca]">Ranked by reader ratings, recorded chapter opens, followers and chapter output — never editorial payment.</p></header>
+    <header><p className="text-[12px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">Reader-powered recognition</p><h2 className="mt-1 flex items-center gap-2 text-xl font-black text-[#f8f0ff]"><Trophy size={19} className="text-[#dedbea]" /> Featured Authors</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-[#b2a8ca]">Ranked by reader ratings, recorded chapter opens, followers and chapter output — never editorial payment.</p></header>
     <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {data.authors.map((author, index) => <article key={author.authorId} className="flex flex-col rounded-2xl border border-[#3b2d63] bg-[#15122e] p-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border border-[#6b51b7] bg-[#211b3b] text-lg font-black text-[#e8c879]">{author.image ? <img src={author.image} alt={author.name + ' portrait'} className="h-full w-full object-cover" /> : author.name.slice(0, 1).toUpperCase()}</span>
-          <div className="min-w-0"><div className="flex items-center gap-2"><span className="rounded-full bg-[#2c2350] px-2 py-0.5 text-[12px] font-black text-[#e8c879]">#{index + 1}</span><h3 className="truncate font-black text-[#f5efff]">{author.name}</h3></div><p className="mt-1 text-[13px] font-bold text-[#e8c879]">★ {author.averageRating.toFixed(1)} · {author.followers} followers</p></div>
+          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border border-[#6b51b7] bg-[#211b3b] text-lg font-black text-[#dedbea]">{author.image ? <img src={author.image} alt={author.name + ' portrait'} className="h-full w-full object-cover" /> : author.name.slice(0, 1).toUpperCase()}</span>
+          <div className="min-w-0"><div className="flex items-center gap-2"><span className="rounded-full bg-[#2c2350] px-2 py-0.5 text-[12px] font-black text-[#dedbea]">#{index + 1}</span><h3 className="truncate font-black text-[#f5efff]">{author.name}</h3></div><p className="mt-1 text-[13px] font-bold text-[#dedbea]">★ {author.averageRating.toFixed(1)} · {author.followers} followers</p></div>
         </div>
         <p className="mt-2 line-clamp-2 min-h-[2.4rem] text-xs leading-5 text-[#b5a9d5]">{author.bio || author.publishedStories + ' published ' + (author.publishedStories === 1 ? 'story' : 'stories') + ' · ' + author.totalChapters + ' chapters'}</p>
         <div className="mt-2 flex flex-wrap gap-1">{author.stories.slice(0, 2).map(s => <span key={s.id} className="line-clamp-1 max-w-full rounded-md bg-[#211b3b] px-2 py-1 text-[12px] font-bold text-[#d8c8ff]">{s.title}</span>)}</div>
-        <button type="button" onClick={() => onSelectAuthor(author.authorId)} className="mt-auto pt-3 text-left text-xs font-extrabold text-[#e8c879] hover:underline">View author profile →</button>
+        <button type="button" onClick={() => onSelectAuthor(author.authorId)} className="mt-auto pt-3 text-left text-xs font-extrabold text-[#dedbea] hover:underline">View author profile →</button>
       </article>)}
     </div>
     <p className="mt-3 text-[13px] leading-5 text-[#8f82b8]">{data.explanation}</p>
@@ -150,16 +150,16 @@ export function AuthorProfileView({ authorId, onOpenStory, onBack }: { authorId:
   return <section className="space-y-5 rounded-2xl border border-[#3b2d63] bg-[#15122e] p-5 md:p-8">
     {onBack && <button type="button" onClick={onBack} className="rounded-xl border border-[#49356f] px-3 py-2 text-sm font-bold text-[#d8c8ff]">← Back</button>}
     <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#d8bf76]/60 bg-[#211b3b] text-3xl font-black text-[#e8c879]">{data.image ? <img src={data.image} alt={data.name + ' portrait'} className="h-full w-full object-cover" /> : data.name.slice(0, 1).toUpperCase()}</span>
+      <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#cfcbe0]/60 bg-[#211b3b] text-3xl font-black text-[#dedbea]">{data.image ? <img src={data.image} alt={data.name + ' portrait'} className="h-full w-full object-cover" /> : data.name.slice(0, 1).toUpperCase()}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">INKREALM Author Profile</p>
+        <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">INKREALM Author Profile</p>
         <h1 className="mt-1 text-3xl font-black text-[#f8f0ff]">{data.name}</h1>
-        <p className="mt-1 text-xs font-bold text-[#e8c879]">{data.stats.publishedStories} published {data.stats.publishedStories === 1 ? 'story' : 'stories'} · {data.stats.publishedChapters} chapters · {data.stats.followers} followers</p>
+        <p className="mt-1 text-xs font-bold text-[#dedbea]">{data.stats.publishedStories} published {data.stats.publishedStories === 1 ? 'story' : 'stories'} · {data.stats.publishedChapters} chapters · {data.stats.followers} followers</p>
         <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-[#b5a9d5]">{data.bio || 'This author has not added a public biography yet.'}</p>
       </div>
-      <div className="rounded-2xl border border-[#d8bf76]/50 bg-[#1b1638] p-4 text-center">
+      <div className="rounded-2xl border border-[#cfcbe0]/50 bg-[#1b1638] p-4 text-center">
         <div className="text-[12px] font-black uppercase tracking-widest text-[#8f82b8]">Reputation</div>
-        <div className="mt-1 text-4xl font-black text-[#e8c879]">{data.reputationScore.toFixed(1)}</div>
+        <div className="mt-1 text-4xl font-black text-[#dedbea]">{data.reputationScore.toFixed(1)}</div>
         <div className="text-xs font-extrabold uppercase tracking-wide text-[#f5efff]">{data.tier}</div>
       </div>
     </header>
@@ -167,14 +167,14 @@ export function AuthorProfileView({ authorId, onOpenStory, onBack }: { authorId:
       <div className="rounded-2xl border border-[#3b2d63] bg-[#111027] p-4">
         <h2 className="font-black text-[#f8f0ff]">Reputation breakdown</h2>
         <p className="mt-1 text-xs text-[#b5a9d5]">Each signal contributes its weight to the 0–100 score.</p>
-        <div className="mt-3 space-y-2">{data.breakdown.map(b => <div key={b.key} className="flex items-center gap-2 text-xs"><span className="w-24 shrink-0 font-bold capitalize text-[#b5a9d5]">{b.key}</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-[#2c2350]"><span className="block h-full rounded-full bg-gradient-to-r from-[#7049e8] to-[#e8c879]" style={{ width: b.value + '%' }} /></span><span className="w-24 text-right font-bold text-[#e8c879]">{b.value}% × {b.weight}%</span></div>)}</div>
+        <div className="mt-3 space-y-2">{data.breakdown.map(b => <div key={b.key} className="flex items-center gap-2 text-xs"><span className="w-24 shrink-0 font-bold capitalize text-[#b5a9d5]">{b.key}</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-[#2c2350]"><span className="block h-full rounded-full bg-gradient-to-r from-[#7049e8] to-[#dedbea]" style={{ width: b.value + '%' }} /></span><span className="w-24 text-right font-bold text-[#dedbea]">{b.value}% × {b.weight}%</span></div>)}</div>
         <p className="mt-3 text-[13px] leading-5 text-[#8f82b8]">{data.explanation}</p>
       </div>
       <div className="rounded-2xl border border-[#3b2d63] bg-[#111027] p-4">
         <h2 className="font-black text-[#f8f0ff]">Reader ratings</h2>
         {data.stats.ratingsCount ? <>
-          <p className="mt-1 text-sm font-bold text-[#e8c879]">★ {data.stats.ratingAverage.toFixed(2)} average from {data.stats.ratingsCount} {data.stats.ratingsCount === 1 ? 'rating' : 'ratings'}</p>
-          <div className="mt-3 space-y-1.5">{[5, 4, 3, 2, 1].map(stars => { const row = data.ratingDistribution.find(r => r.stars === stars); return <div key={stars} className="flex items-center gap-2 text-[13px]"><span className="w-10 font-bold text-[#b5a9d5]">{stars} ★</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-[#2c2350]"><span className="block h-full rounded-full bg-[#e8c879]" style={{ width: Math.round(((row?.count || 0) / maxDist) * 100) + '%' }} /></span><span className="w-6 text-right font-bold text-[#e8c879]">{row?.count || 0}</span></div>; })}</div>
+          <p className="mt-1 text-sm font-bold text-[#dedbea]">★ {data.stats.ratingAverage.toFixed(2)} average from {data.stats.ratingsCount} {data.stats.ratingsCount === 1 ? 'rating' : 'ratings'}</p>
+          <div className="mt-3 space-y-1.5">{[5, 4, 3, 2, 1].map(stars => { const row = data.ratingDistribution.find(r => r.stars === stars); return <div key={stars} className="flex items-center gap-2 text-[13px]"><span className="w-10 font-bold text-[#b5a9d5]">{stars} ★</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-[#2c2350]"><span className="block h-full rounded-full bg-[#dedbea]" style={{ width: Math.round(((row?.count || 0) / maxDist) * 100) + '%' }} /></span><span className="w-6 text-right font-bold text-[#dedbea]">{row?.count || 0}</span></div>; })}</div>
         </> : <p className="mt-3 text-xs text-[#b5a9d5]">No reader ratings recorded yet.</p>}
         <h2 className="mt-5 font-black text-[#f8f0ff]">At a glance</h2>
         <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
@@ -213,9 +213,9 @@ export function AuthorReputationCard({ authorId, onSelectAuthor }: { authorId: s
   if (!data) return null;
   return <div className="rounded-2xl border border-[#3b2d63] bg-[#15122e] p-4">
     <div className="flex flex-wrap items-center gap-3">
-      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-[#6b51b7] bg-[#211b3b] font-black text-[#e8c879]">{data.image ? <img src={data.image} alt={data.name + ' portrait'} className="h-full w-full object-cover" /> : data.name.slice(0, 1).toUpperCase()}</span>
-      <div className="min-w-0 flex-1"><p className="text-[12px] font-black uppercase tracking-[.18em] text-[#d8bf76]">Author reputation</p><p className="truncate font-black text-[#f5efff]">{data.name}</p></div>
-      <div className="text-right"><div className="text-xl font-black text-[#e8c879]">{data.reputationScore.toFixed(1)}<span className="text-xs text-[#8f82b8]">/100</span></div><div className="text-[12px] font-bold uppercase tracking-wide text-[#b5a9d5]">{data.tier}</div></div>
+      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-[#6b51b7] bg-[#211b3b] font-black text-[#dedbea]">{data.image ? <img src={data.image} alt={data.name + ' portrait'} className="h-full w-full object-cover" /> : data.name.slice(0, 1).toUpperCase()}</span>
+      <div className="min-w-0 flex-1"><p className="text-[12px] font-black uppercase tracking-[.18em] text-[#cfcbe0]">Author reputation</p><p className="truncate font-black text-[#f5efff]">{data.name}</p></div>
+      <div className="text-right"><div className="text-xl font-black text-[#dedbea]">{data.reputationScore.toFixed(1)}<span className="text-xs text-[#8f82b8]">/100</span></div><div className="text-[12px] font-bold uppercase tracking-wide text-[#b5a9d5]">{data.tier}</div></div>
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
       <div className="rounded-lg bg-[#211b3b] p-2"><div className="text-[12px] font-bold text-[#8f82b8]">Stories</div><div className="font-black text-[#f5efff]">{data.stats.publishedStories}</div></div>
@@ -223,10 +223,10 @@ export function AuthorReputationCard({ authorId, onSelectAuthor }: { authorId: s
       <div className="rounded-lg bg-[#211b3b] p-2"><div className="text-[12px] font-bold text-[#8f82b8]">Followers</div><div className="font-black text-[#f5efff]">{data.stats.followers}</div></div>
       <div className="rounded-lg bg-[#211b3b] p-2"><div className="text-[12px] font-bold text-[#8f82b8]">Avg rating</div><div className="font-black text-[#f5efff]">★ {data.stats.ratingAverage.toFixed(2)}</div></div>
     </div>
-    <div className="mt-3 space-y-1.5">{data.breakdown.map(b => <div key={b.key} className="flex items-center gap-2 text-[12px]"><span className="w-24 shrink-0 font-bold capitalize text-[#b5a9d5]">{b.key}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#2c2350]"><span className="block h-full rounded-full bg-gradient-to-r from-[#7049e8] to-[#e8c879]" style={{ width: b.value + '%' }} /></span><span className="w-16 text-right font-bold text-[#e8c879]">{b.value}% × {b.weight}%</span></div>)}</div>
+    <div className="mt-3 space-y-1.5">{data.breakdown.map(b => <div key={b.key} className="flex items-center gap-2 text-[12px]"><span className="w-24 shrink-0 font-bold capitalize text-[#b5a9d5]">{b.key}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#2c2350]"><span className="block h-full rounded-full bg-gradient-to-r from-[#7049e8] to-[#dedbea]" style={{ width: b.value + '%' }} /></span><span className="w-16 text-right font-bold text-[#dedbea]">{b.value}% × {b.weight}%</span></div>)}</div>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
       <p className="max-w-md text-[12px] leading-4 text-[#8f82b8]">{data.explanation}</p>
-      {onSelectAuthor && <button type="button" onClick={() => onSelectAuthor(data.id)} className="rounded-lg border border-[#d8bf76] px-3 py-1.5 text-xs font-extrabold text-[#e8c879]">Full author profile →</button>}
+      {onSelectAuthor && <button type="button" onClick={() => onSelectAuthor(data.id)} className="rounded-lg border border-[#cfcbe0] px-3 py-1.5 text-xs font-extrabold text-[#dedbea]">Full author profile →</button>}
     </div>
   </div>;
 }
@@ -234,7 +234,7 @@ export function AuthorReputationCard({ authorId, onSelectAuthor }: { authorId: s
 /** Compact "why this story" signal used on the For You page. */
 export function RecommendationLegend() {
   return <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#3b2d63] bg-[#15122e] p-3 text-[13px] text-[#b5a9d5]">
-    <span className="inline-flex items-center gap-1 font-bold text-[#e8c879]"><Sparkles size={13} /> How it works</span>
+    <span className="inline-flex items-center gap-1 font-bold text-[#dedbea]"><Sparkles size={13} /> How it works</span>
     <span>Genre &amp; tag match with your activity</span><span>·</span>
     <span>Authors you follow</span><span>·</span>
     <span>Reader ratings</span><span>·</span>

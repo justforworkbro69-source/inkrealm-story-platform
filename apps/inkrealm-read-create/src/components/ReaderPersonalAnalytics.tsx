@@ -43,7 +43,7 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
   if (!user) {
     return (
       <section className="rounded-2xl border border-[#3b2d63] bg-[#15122e] p-5 md:p-8">
-        <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Reading Journey</p>
+        <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">Reading Journey</p>
         <h1 className="mt-1 text-3xl font-black text-[#f8f0ff]">Your Personal Reading Analytics</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[#b5a9d5]">History, progress, favourites, followed authors, favourite genres, reading goals and streaks — computed from your own records only and never shared with other readers or writers.</p>
         <button type="button" onClick={() => loginWithRedirect()} className="mt-5 rounded-xl bg-[#5D3FD3] px-5 py-3 font-bold text-white">Sign in to view your analytics</button>
@@ -55,7 +55,7 @@ export default function ReaderPersonalAnalytics({ user }: { user: any }) {
     <section className="inkrealm-ds space-y-5 text-[#ece9f8]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Reading Journey · your own records only</p>
+          <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">Reading Journey · your own records only</p>
           <h1 className="mt-1 text-2xl font-black md:text-3xl">Your Personal Reading Analytics</h1>
           <p className="mt-1 max-w-2xl text-xs text-[#aaa5c0]">Everything on this page is read from your own progress, reading signals, library, ratings and follow records. No other reader or writer can see it.</p>
         </div>

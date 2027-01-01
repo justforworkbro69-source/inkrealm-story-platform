@@ -135,7 +135,7 @@ export default function StaffManagementPanel() {
     <div className="inkrealm-ds space-y-5 text-[#ece9f8]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#d8bf76]">Owner / Co-owner · Staff Management</p>
+          <p className="text-[12px] font-black uppercase tracking-[.2em] text-[#cfcbe0]">Owner / Co-owner · Staff Management</p>
           <h2 className="mt-1 text-2xl font-black">Staff Management</h2>
           <p className="mt-1 max-w-3xl text-sm text-[#aaa5c0]">Appoint delegated staff, configure least-privilege permissions, assign work areas and guilds, and suspend or remove authority without deleting any account or content. Every change is audited.</p>
         </div>
@@ -222,7 +222,7 @@ export default function StaffManagementPanel() {
                 <div className="mt-2 grid gap-3 md:grid-cols-2">
                   {PERMISSION_GROUPS.map(group => (
                     <fieldset key={group.group} className="rounded-xl border border-[#302752] p-3">
-                      <legend className="px-1 text-[13px] font-black uppercase tracking-wider text-[#d8bf76]">{group.group}</legend>
+                      <legend className="px-1 text-[13px] font-black uppercase tracking-wider text-[#cfcbe0]">{group.group}</legend>
                       <div className="space-y-1.5">
                         {group.permissions.map(permission => (
                           <label key={permission.key} className="flex items-start gap-2 text-[13px] leading-4">

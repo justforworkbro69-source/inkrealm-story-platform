@@ -247,7 +247,7 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
         <div className="space-y-4">
           <nav aria-label="Content management sections" className="flex flex-wrap gap-2 border-b border-[#292d3a] pb-2">
             {(['Moderation queue', 'Approved stories', 'Story placement', 'Story performance'] as const).map(tab => (
-              <button key={tab} type="button" onClick={() => setContentTab(tab)} aria-current={contentTab === tab ? 'page' : undefined} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${contentTab === tab ? 'border-[#d8bf76] bg-[#2a2440] text-white' : 'border-[#343847] text-[#b9c2d4]'}`}>{tab}</button>
+              <button key={tab} type="button" onClick={() => setContentTab(tab)} aria-current={contentTab === tab ? 'page' : undefined} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${contentTab === tab ? 'border-[#cfcbe0] bg-[#2a2440] text-white' : 'border-[#343847] text-[#b9c2d4]'}`}>{tab}</button>
             ))}
           </nav>
           {contentTab === 'Moderation queue' && renderAdminPanel && renderAdminPanel('Moderation')}
@@ -261,7 +261,7 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
         <div className="space-y-4">
           <nav aria-label="User management sections" className="flex flex-wrap gap-2 border-b border-[#292d3a] pb-2">
             {(['All accounts', 'Readers', 'Writers', 'Staff', 'Restrictions & activity'] as const).map(tab => (
-              <button key={tab} type="button" onClick={() => setUserTab(tab)} aria-current={userTab === tab ? 'page' : undefined} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${userTab === tab ? 'border-[#d8bf76] bg-[#2a2440] text-white' : 'border-[#343847] text-[#b9c2d4]'}`}>{tab}</button>
+              <button key={tab} type="button" onClick={() => setUserTab(tab)} aria-current={userTab === tab ? 'page' : undefined} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${userTab === tab ? 'border-[#cfcbe0] bg-[#2a2440] text-white' : 'border-[#343847] text-[#b9c2d4]'}`}>{tab}</button>
             ))}
           </nav>
           <section className="rounded-2xl border border-[#292d3a] bg-[#141720] p-4">
@@ -331,7 +331,7 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
         <div className="space-y-4">
           <nav aria-label="Configuration areas" className="flex flex-wrap gap-2 border-b border-[#292d3a] pb-2">
             {CONFIG_TABS.map(tab => (
-              <button key={tab} type="button" onClick={() => setConfigTab(tab)} aria-current={configTab === tab ? 'page' : undefined} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${configTab === tab ? 'border-[#d8bf76] bg-[#2a2440] text-white' : 'border-[#343847] text-[#b9c2d4]'}`}>{tab}</button>
+              <button key={tab} type="button" onClick={() => setConfigTab(tab)} aria-current={configTab === tab ? 'page' : undefined} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${configTab === tab ? 'border-[#cfcbe0] bg-[#2a2440] text-white' : 'border-[#343847] text-[#b9c2d4]'}`}>{tab}</button>
             ))}
           </nav>
           {configTab === 'Genre catalogue' && <GenreManagementPanel />}
