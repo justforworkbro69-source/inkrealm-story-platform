@@ -21,6 +21,7 @@
       "icon512Url": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/4779ec27ecd2909f/icon-512.png",
       "appleTouchIconUrl": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/4779ec27ecd2909f/apple-touch-icon.png",
       "favicon32Url": "https://images.fillout.com/orgid-941996/flowpublicid-9rjvb9rssf/pwa/4779ec27ecd2909f/favicon-32.png"
-    }
+    },
+    "backgroundColor": "#fff0f0"
   }
 }
