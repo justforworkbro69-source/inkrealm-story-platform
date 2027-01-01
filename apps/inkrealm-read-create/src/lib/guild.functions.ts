@@ -1,33 +1,15 @@
 /**
- * INKREALM Guild Hall server functions (guilds, membership, feed, moderation,
- * supervision and the paid guild-creation flow backed by the existing InkDrops
- * balance).
- *
- * Guild tables are forward-declared in `zite.schema.json`; every handler checks
- * the capability first and reports `SCHEMA_SYNC_REQUIRED` when the live
- * database has not been synced yet — nothing is half-written.
+ * INKREALM community server functions — ONE community system with two
+ * interfaces: Inkwells (readers, Read & Create) and Guild Hall Community
+ * (staff). Both read and write the same Guilds / Guild Members / Guild
+ * Moderators / Guild Hall Posts / Guild Hall Replies / Guild Post Reactions /
+ * Platform Reports / Platform Notifications records.
  */
 import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { Mutex } from 'async-mutex';
-import {
-  APP_URL,
-  NOT_SYNCED_MESSAGE,
-  NotSyncedError,
-  findAllRows,
-  findAuthUser,
-  hasCapability,
-  isPrivilegedStaff,
-  isStaff,
-  listActiveRoles,
-  listAuthUsers,
-  parseJson,
-  publicAccountName,
-  requireNotRestricted,
-  requirePlatformRole,
-  tableClient,
-} from './platform-core.server';
+import { findAllRows, findAuthUser, parseJson, publicAccountName, requireNotRestricted, requirePlatformRole, listActiveRoles } from './platform-core.server';
 import {
   GUILD_CREATION_COST_INKDROPS,
   buildDebitEntry,
@@ -35,421 +17,354 @@ import {
   guildCreationIdempotencyKey,
   readInkDropsBalance,
 } from '@project/components/platform/inkdrops';
+import { GUILD_CATEGORIES, OFFICIAL_GUILDS, canJoinGuild, canTransferGuildLeadership, isGuildAdmin, isGuildModerator, isPlatformGuildSupervisor } from '@project/components/platform/guilds';
 import {
-  OFFICIAL_GUILDS,
-  canCreateOfficialGuild,
-  canJoinGuild,
-  canTransferGuildLeadership,
-  isGuildAdmin,
-  isGuildModerator,
-  isPlatformGuildSupervisor,
-  type GuildPermissionActor,
-} from '@project/components/platform/guilds';
-import { isValidMemberId } from '@project/components/platform/member-id';
-import { isSafeAssetUrl, UNSAFE_ASSET_URL_MESSAGE } from '@project/components/platform/asset-urls';
-const safeAsset = () => z.string().url().max(2000).refine(isSafeAssetUrl, { error: UNSAFE_ASSET_URL_MESSAGE });
+  auditGuild,
+  directoryFor,
+  guildActor,
+  guildShape,
+  inkwellUrl,
+  loadGuild,
+  membershipKey,
+  notifyGuildMembers,
+  notifyMember,
+  nowIso,
+  refreshGuildCounts,
+  verifyImageAsset,
+  type GuildRow,
+} from './community.server';
 
-const nowIso = () => new Date().toISOString();
+const categoryEnum = z.enum(GUILD_CATEGORIES);
+const focal = z.number().min(0).max(100);
+const PAGE = 20;
+const MEMBER_PAGE = 40;
+const POST_CATEGORIES = ['Guild Announcement', 'Guild Discussion', 'Guild Question', 'Guild Event', 'Featured Story'] as const;
+const REACTIONS = ['Like', 'Love', 'Insightful', 'Support', 'Funny'] as const;
 
-// Serialises InkDrops balance read-check-write sequences inside this process.
-// The conditional SQL debit below is the cross-process guarantee.
+// Serialises spend sequences in this instance; the post-write verify below is the cross-instance guard.
 const inkDropsSpendMutex = new Mutex();
 
-/**
- * Atomically debits `cost` InkDrops from a member's real stored balance.
- * The conditional UPDATE applies only while the balance still equals the value
- * this attempt computed from (compare-and-set), so two concurrent spends can
- * never both pass the check, lose an update, or drive the balance negative.
- */
-async function debitInkDropsAtomically(profileId: string, cost: number): Promise<{ amount: number; balanceBefore: number; balanceAfter: number }> {
-  return inkDropsSpendMutex.runExclusive(async () => {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const fresh = await zite.readerProfiles.findOne({ id: profileId });
-      const spend = checkInkDropsSpend(readInkDropsBalance(fresh?.inkDropsBalance), cost);
-      if (!spend.ok) throw new ZiteError('FORBIDDEN', spend.message);
-      try {
-        const result: any = await zite.sql({
-          query: 'UPDATE "ReaderProfiles" SET "inkDropsBalance" = $3 WHERE id::text = $1 AND COALESCE("inkDropsBalance", 0) = $2 RETURNING "inkDropsBalance"',
-          params: [profileId, spend.balanceBefore, spend.balanceAfter],
-        });
-        // A returned row proves THIS update applied; an empty result means the
-        // balance moved, so recompute from the fresh value and try again.
-        if (Number(result?.rows?.length ?? 0) > 0) return spend;
-      } catch {
-        // The SQL mirror cannot run conditional UPDATEs here: fall back to a
-        // plain update guarded by a post-write verify. On a verify mismatch we
-        // refuse cleanly (no write retry), so a concurrent change can never
-        // double-charge.
-        await zite.readerProfiles.update({ id: profileId, record: { inkDropsBalance: spend.balanceAfter } });
-        const verify = await zite.readerProfiles.findOne({ id: profileId });
-        if (readInkDropsBalance(verify?.inkDropsBalance) === spend.balanceAfter) return spend;
-        throw new ZiteError('CONFLICT', 'Your InkDrops balance changed while this purchase was processing. Please try again.');
-      }
-    }
-    throw new ZiteError('CONFLICT', 'Your InkDrops balance changed while this purchase was processing. Please try again.');
-  });
+async function profileForEmail(email: string) {
+  if (!email) return undefined;
+  return (await zite.readerProfiles.findAll({ filters: { accountEmail: email }, fields: ['inkDropsBalance', 'displayName'], limit: 1 })).records[0];
 }
 
-/** Refunds `amount` InkDrops additively — never restore a stale absolute value. */
-async function refundInkDrops(profileId: string, amount: number): Promise<void> {
+/** Debits InkDrops with a verified write. `zite.sql` is read-only, so the balance is written through the table client and re-read to confirm. */
+async function debitInkDrops(profileId: string, cost: number) {
+  const fresh = await zite.readerProfiles.findOne({ id: profileId, fields: ['inkDropsBalance'] });
+  const spend = checkInkDropsSpend(readInkDropsBalance(fresh?.inkDropsBalance), cost);
+  if (!spend.ok) throw new ZiteError('FORBIDDEN', spend.message);
+  await zite.readerProfiles.update({ id: profileId, record: { inkDropsBalance: spend.balanceAfter } as any });
+  const verify = await zite.readerProfiles.findOne({ id: profileId, fields: ['inkDropsBalance'] });
+  if (readInkDropsBalance(verify?.inkDropsBalance) !== spend.balanceAfter) {
+    throw new ZiteError('CONFLICT', 'Your InkDrops balance changed while this was processing. Please try again.');
+  }
+  return spend;
+}
+
+/** Refunds additively from the freshest value, never a stale absolute balance. */
+async function refundInkDrops(profileId: string, amount: number) {
   try {
-    await zite.sql({ query: 'UPDATE "ReaderProfiles" SET "inkDropsBalance" = COALESCE("inkDropsBalance", 0) + $2 WHERE id::text = $1', params: [profileId, amount] });
-  } catch {
-    try {
-      const fresh = await zite.readerProfiles.findOne({ id: profileId });
-      await zite.readerProfiles.update({ id: profileId, record: { inkDropsBalance: Number(fresh?.inkDropsBalance ?? 0) + amount } });
-    } catch (error) {
-      console.error('InkDrops refund failed for profile ' + profileId + ' amount ' + amount, error);
-    }
+    const fresh = await zite.readerProfiles.findOne({ id: profileId, fields: ['inkDropsBalance'] });
+    await zite.readerProfiles.update({ id: profileId, record: { inkDropsBalance: Number(fresh?.inkDropsBalance ?? 0) + amount } as any });
+  } catch (error) {
+    console.error('InkDrops refund failed for profile ' + profileId + ' amount ' + amount, error);
   }
 }
 
-function syncRequired(capability?: string): never {
-  throw new ZiteError('CONFLICT', NOT_SYNCED_MESSAGE);
+/** Seeds the eight official Inkwells once (idempotent by slug). */
+async function ensureOfficialGuilds(existing: GuildRow[]) {
+  const slugs = new Set(existing.map(g => String(g.guildSlug ?? '')));
+  const missing = OFFICIAL_GUILDS.filter(def => !slugs.has(def.key));
+  if (!missing.length) return false;
+  await zite.guilds.bulkCreate({
+    matchOn: ['guildSlug'],
+    records: missing.map(def => ({
+      guildName: def.name, guildSlug: def.key, guildCategory: def.category, guildDescription: def.description, guildRules: def.rules,
+      guildStatus: 'Active', guildOfficial: true, guildFeatured: true, creatorUserId: 'inkrealm-official', memberCount: 0, postCount: 0,
+      introQuestions: JSON.stringify(def.questions), lastActivityAt: nowIso(),
+    })) as any,
+  });
+  return true;
 }
 
-async function capabilityOrThrow(...names: ('guilds' | 'guildMembers' | 'guildModerators' | 'guildPostReactions' | 'inkDropsTransactions')[]) {
-  for (const name of names) {
-    if (!(await hasCapability(name))) syncRequired(name);
-  }
-}
-
-async function actorFor(userId: string): Promise<GuildPermissionActor> {
-  const roles = await listActiveRoles(userId);
-  const memberRows = await tableClient('guildMembers').findAll({ filters: { memberUserId: userId }, limit: 500 }).catch(() => ({ records: [] as any[] }));
-  const modRows = await tableClient('guildModerators').findAll({ filters: { moderatorUserId: userId, moderatorActive: true }, limit: 500 }).catch(() => ({ records: [] as any[] }));
-  return {
-    userId,
-    roles,
-    guildMemberships: memberRows.records.map((r: any) => ({ guildId: String(r.memberGuildId ?? ''), role: String(r.memberRole ?? 'Member'), status: String(r.memberStatus ?? 'Active') })),
-    moderatorGuildIds: modRows.records.map((r: any) => String(r.moderatorGuildId ?? '')).filter(Boolean),
-  };
-}
-
-/** Directory map userId -> { name, memberId, image } using live profiles. */
-async function memberDirectory(): Promise<Map<string, { name: string; memberId: string | null; image: string }>> {
-  const [users, profiles] = await Promise.all([
-    listAuthUsers(2000),
-    findAllRows<any>(zite.readerProfiles, {}).catch(() => [] as any[]),
-  ]);
-  const profileByEmail = new Map<string, any>();
-  for (const p of profiles) {
-    const email = String(p.accountEmail ?? '').toLowerCase();
-    if (email) profileByEmail.set(email, p);
-  }
-  const out = new Map<string, { name: string; memberId: string | null; image: string }>();
-  for (const u of users) {
-    const profile = profileByEmail.get(String(u.email ?? '').toLowerCase());
-    const name = String(profile?.displayName ?? '').trim() || publicAccountName(u.name, 'INKREALM Member');
-    out.set(String(u.id), { name, memberId: isValidMemberId(profile?.memberId) ? profile.memberId : null, image: profile?.profilePicture?.[0]?.url ?? u.image ?? '' });
-  }
-  return out;
-}
-
-/** Guild card shape from a guild record. */
-function guildShape(g: any) {
-  return {
-    id: g.id,
-    name: g.guildName ?? 'Untitled Guild',
-    slug: g.guildSlug ?? '',
-    category: g.guildCategory ?? 'General',
-    description: g.guildDescription ?? '',
-    rules: g.guildRules ?? '',
-    banner: g.guildBanner?.[0]?.url ?? '',
-    emblem: g.guildEmblem?.[0]?.url ?? '',
-    status: g.guildStatus ?? 'Active',
-    official: Boolean(g.guildOfficial),
-    creatorUserId: g.creatorUserId ?? '',
-    memberCount: Number(g.memberCount ?? 0),
-    createdAt: g.createdAt ?? null,
-    lastActivityAt: g.lastActivityAt ?? null,
-  };
-}
-
-/** Seeds the eight official guilds once (idempotent by slug). */
-async function ensureOfficialGuilds(): Promise<void> {
-  const table = tableClient('guilds');
-  const existing = await findAllRows<any>(table, {});
-  const bySlug = new Map(existing.map(g => [String(g.guildSlug ?? ''), g]));
-  for (const def of OFFICIAL_GUILDS) {
-    if (bySlug.has(def.key)) continue;
-    try {
-      await table.create({
-        record: {
-          guildName: def.name,
-          guildSlug: def.key,
-          guildCategory: def.category,
-          guildDescription: def.description,
-          guildRules: def.rules,
-          guildStatus: 'Active',
-          guildOfficial: true,
-          creatorUserId: 'inkrealm-official',
-          memberCount: 0,
-        },
-      });
-    } catch {
-      // Concurrent seeding; the slug guard on next load handles it.
-    }
-  }
+function sortGuilds<T extends ReturnType<typeof guildShape>>(list: T[], sort: string) {
+  const copy = [...list];
+  if (sort === 'name') return copy.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === 'newest') return copy.sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+  if (sort === 'recent') return copy.sort((a, b) => String(b.lastActivityAt ?? '').localeCompare(String(a.lastActivityAt ?? '')));
+  return copy.sort((a, b) => b.memberCount - a.memberCount || b.postCount - a.postCount);
 }
 
 // ---------------------------------------------------------------------------
-// Guild Hall listing + detail
+// Inkwells discovery
 // ---------------------------------------------------------------------------
-
-export const listGuildHallGuilds = publicFn({
+export const listInkwells = publicFn({
   method: 'GET',
-  description: 'Lists Guild Hall guilds with membership counts, categories and the signed-in viewer’s membership',
-}).handler(async ({ context }) => {
-  const viewerId = (context as any)?.user?.id as string | undefined;
-  if (!(await hasCapability('guilds'))) {
-    return {
-      synced: false,
-      message: NOT_SYNCED_MESSAGE,
-      guilds: OFFICIAL_GUILDS.map((g, i) => ({
-        id: `seed-${g.key}`,
-        name: g.name,
-        slug: g.key,
-        category: g.category,
-        description: g.description,
-        rules: g.rules,
-        banner: '',
-        emblem: '',
-        status: 'Active',
-        official: true,
-        creatorUserId: 'inkrealm-official',
-        memberCount: 0,
-        createdAt: null,
-        lastActivityAt: null,
-        membership: null,
-        memberId: null,
-        isModerator: false,
-        isAdmin: false,
-        placeholder: true,
-        sortOrder: i,
-      })),
-      viewerMemberId: null,
-    };
+  description: 'Inkwells discovery: featured, official, popular, recent, recommended and joined communities with search and category filters',
+}).validator(z.object({
+  search: z.string().trim().max(120).default(''),
+  category: z.union([categoryEnum, z.literal('All')]).default('All'),
+  sort: z.enum(['popular', 'recent', 'newest', 'name']).default('popular'),
+})).handler(async ({ data, context }) => {
+  const viewerId = context.user?.id ?? '';
+  let rows = await findAllRows<GuildRow>(zite.guilds, {});
+  if (await ensureOfficialGuilds(rows).catch(error => { console.error('Official Inkwell seeding failed', error); return false; })) {
+    rows = await findAllRows<GuildRow>(zite.guilds, {});
   }
-  await ensureOfficialGuilds().catch(() => undefined);
-  const rows = await findAllRows<any>(tableClient('guilds'), {});
-  let memberships: any[] = [];
-  let moderatorIds: string[] = [];
-  let roles: string[] = [];
-  let viewerMemberId: string | null = null;
-  if (viewerId) {
-    const actor = await actorFor(viewerId);
-    roles = actor.roles;
-    moderatorIds = actor.moderatorGuildIds;
-    memberships = actor.guildMemberships;
-    const user = await findAuthUser(viewerId);
-    if (user?.email) {
-      const profile = (await zite.readerProfiles.findAll({ filters: { accountEmail: user.email }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-      viewerMemberId = isValidMemberId(profile?.memberId) ? profile.memberId : null;
-    }
-  }
-  const supervisor = isPlatformGuildSupervisor(roles);
+  const memberships = viewerId
+    ? (await zite.guildMembers.findAll({ filters: { memberUserId: viewerId, memberStatus: 'Active' }, fields: ['memberGuildId', 'memberRole', 'memberPreferences'], limit: 500 })).records
+    : [];
+  const joinedIds = new Map(memberships.map(m => [String(m.memberGuildId), m.memberRole || 'Member']));
+  const visible = rows
+    .filter(g => (g.guildStatus || 'Active') === 'Active' || (viewerId && g.creatorUserId === viewerId))
+    .map(g => ({ ...guildShape(g), joinedRole: joinedIds.get(g.id) ?? null }));
+
+  const q = data.search.toLowerCase();
+  const results = sortGuilds(
+    visible.filter(g => (data.category === 'All' || g.category === data.category) && (!q || `${g.name} ${g.description} ${g.category}`.toLowerCase().includes(q))),
+    data.sort,
+  );
+  const joined = visible.filter(g => g.joinedRole);
+  const interest = new Set<string>([
+    ...joined.map(g => g.category),
+    ...memberships.flatMap(m => parseJson<{ genres?: string[] }>(m.memberPreferences, {}).genres ?? []),
+  ]);
+  const notJoined = visible.filter(g => !g.joinedRole);
+  const recommended = sortGuilds(notJoined.filter(g => interest.has(g.category)), 'popular');
+  const categoryCounts = GUILD_CATEGORIES.map(c => ({ category: c, count: visible.filter(g => g.category === c).length }));
+
   return {
-    synced: true,
-    message: '',
-    viewerMemberId,
-    guilds: rows
-      .filter(g => (g.guildStatus ?? 'Active') !== 'Archived' || supervisor || String(g.creatorUserId ?? '') === viewerId)
-      .map(g => {
-        const membership = memberships.find(m => m.guildId === g.id) ?? null;
-        return {
-          ...guildShape(g),
-          membership: membership ? { role: membership.role, status: membership.status } : null,
-          memberId: null,
-          isModerator: moderatorIds.includes(g.id) || supervisor,
-          isAdmin: viewerId ? supervisor || String(g.creatorUserId ?? '') === viewerId || moderatorIds.includes(g.id) || membership?.role === 'Leader' : false,
-          placeholder: false,
-          sortOrder: Number(g.createdAt ? 1 : 0),
-        };
-      })
-      .sort((a, b) => Number(b.official) - Number(a.official) || String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? ''))),
+    signedIn: Boolean(viewerId),
+    total: visible.length,
+    categoryCounts,
+    results,
+    sections: {
+      featured: sortGuilds(visible.filter(g => g.featured), 'popular').slice(0, 6),
+      official: visible.filter(g => g.official).slice(0, 12),
+      popular: sortGuilds(visible, 'popular').slice(0, 8),
+      recent: sortGuilds(visible, 'recent').slice(0, 8),
+      recommended: (recommended.length ? recommended : sortGuilds(notJoined, 'popular')).slice(0, 6),
+      joined: sortGuilds(joined, 'recent'),
+    },
   };
 });
 
-export const getGuildHall = publicFn({
+// ---------------------------------------------------------------------------
+// Individual community page
+// ---------------------------------------------------------------------------
+export const getInkwell = publicFn({
   method: 'GET',
-  description: 'Returns one Guild Hall guild with members, feed, staff and the viewer’s permissions',
-}).validator(z.object({ guildId: z.string().min(1), tab: z.enum(['feed', 'announcements', 'discussions', 'questions', 'events', 'featured', 'members', 'activity', 'reports', 'settings']).optional(), search: z.string().trim().max(120).optional() }))
+  description: 'Returns one Inkwell with leadership, member preview, pinned posts, announcements, events, featured stories and the viewer’s permissions',
+}).validator(z.object({ guildId: z.string().min(1) }))
 .handler(async ({ data, context }) => {
-  const viewerId = (context as any)?.user?.id as string | undefined;
-  if (!(await hasCapability('guilds'))) return { found: false, synced: false, message: NOT_SYNCED_MESSAGE };
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  const actor: GuildPermissionActor = viewerId ? await actorFor(viewerId) : { userId: '', roles: [], guildMemberships: [], moderatorGuildIds: [] };
-  const supervisor = isPlatformGuildSupervisor(actor.roles);
-  const admin = viewerId ? isGuildAdmin(actor, guild, guild.id!) : false;
-  const moderator = viewerId ? isGuildModerator(actor, guild.id!) : false;
-  const membership = actor.guildMemberships.find(m => m.guildId === guild.id) ?? null;
-  const memberRows = await tableClient('guildMembers').findAll({ filters: { memberGuildId: guild.id }, limit: 2000 }).catch(() => ({ records: [] as any[] }));
-  const directory = await memberDirectory();
-  const modRows = await tableClient('guildModerators').findAll({ filters: { moderatorGuildId: guild.id, moderatorActive: true }, limit: 200 }).catch(() => ({ records: [] as any[] }));
-  const postRows = await zite.guildHallPosts.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] }));
-  const guildPosts = postRows.records
-    .filter((p: any) => String(p.guildId ?? '') === guild.id && (p.postStatus ?? 'Published') !== 'Hidden')
-    .map((p: any) => ({
-      id: p.id,
-      title: p.postTitle ?? 'Guild post',
-      content: p.postContent ?? '',
-      authorId: p.postAuthorUserId ?? '',
-      author: directory.get(String(p.postAuthorUserId ?? ''))?.name ?? p.postAuthorName ?? 'INKREALM Member',
-      authorMemberId: directory.get(String(p.postAuthorUserId ?? ''))?.memberId ?? null,
-      category: p.postCategory ?? 'Guild Discussion',
-      image: p.postImage?.[0]?.url ?? '',
-      pinned: Boolean(p.postPinned),
-      status: p.postStatus ?? 'Published',
-      createdAt: p.createdAt ?? '',
-      canEdit: Boolean(viewerId && p.postAuthorUserId === viewerId),
-      canModerate: moderator || supervisor,
-    }))
-    .filter((p: any) => !data.search || (p.title + ' ' + p.content + ' ' + p.author).toLowerCase().includes(data.search.toLowerCase()))
-    .sort((a: any, b: any) => Number(b.pinned) - Number(a.pinned) || String(b.createdAt).localeCompare(String(a.createdAt)));
-  const activeMembers = memberRows.records
-    .filter((m: any) => (m.memberStatus ?? 'Active') === 'Active')
-    .map((m: any) => {
-      const info = directory.get(String(m.memberUserId ?? ''));
-      return {
-        id: m.id,
-        userId: m.memberUserId ?? '',
-        name: info?.name ?? 'INKREALM Member',
-        memberId: info?.memberId ?? null,
-        image: info?.image ?? '',
-        role: m.memberRole ?? 'Member',
-        joinedAt: m.joinedAt ?? '',
-        isModerator: modRows.records.some((r: any) => r.moderatorUserId === m.memberUserId),
-      };
-    });
-  const reports = supervisor || moderator
-    ? (await zite.platformReports.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] }))).records
-        .filter((r: any) => (r.targetId === guild.id || guildPosts.some((p: any) => p.id === r.targetId)) && !['Resolved', 'Dismissed'].includes(String(r.status ?? '')))
-        .map((r: any) => ({ id: r.id, reference: r.reportReference ?? '', category: r.category ?? '', description: r.description ?? '', status: r.status ?? 'New', targetType: r.targetType ?? '', targetId: r.targetId ?? '', createdAt: r.createdAt ?? '' }))
-    : [];
-  const featuredStories = await (async () => {
-    const stories = await zite.stories.findAll({ filters: { storyStatus: 'Published' }, sort: [{ field: 'totalChapterOpens', direction: 'desc' }], limit: 200 }).catch(() => ({ records: [] as any[] }));
-    const category = String(guild.guildCategory ?? '').toLowerCase();
-    return stories.records
-      .map((s: any) => ({ s, genres: Array.isArray(s.genres) ? s.genres.map((g: string) => String(g).toLowerCase()) : [] }))
-      .filter(({ genres }: any) => !category || category === 'general' || genres.some((g: string) => g.includes(category.split(' ')[0])))
-      .slice(0, 6)
-      .map(({ s }: any) => ({ id: s.id, title: s.storyTitle ?? 'Untitled', author: s.author ?? 'INKREALM Author', cover: s.coverImage?.[0]?.url ?? '', opens: s.totalChapterOpens ?? 0 }));
-  })();
-  const eventPosts = guildPosts.filter((p: any) => p.category === 'Guild Event');
-  const announcementPosts = guildPosts.filter((p: any) => p.category === 'Guild Announcement');
-  const discussionPosts = guildPosts.filter((p: any) => !['Guild Event', 'Guild Announcement'].includes(p.category));
-  const stats = {
-    posts: guildPosts.length,
-    members: activeMembers.length,
-    moderators: modRows.records.length,
-    reports: reports.length,
-    events: eventPosts.length,
-    activeLast7Days: guildPosts.filter((p: any) => Date.now() - new Date(p.createdAt || 0).getTime() < 7 * 24 * 3600 * 1000).length,
-  };
+  const viewerId = context.user?.id ?? '';
+  const guild = await loadGuild(data.guildId);
+  const scope = viewerId ? await guildActor(viewerId, guild.id) : null;
+  const supervisor = scope?.supervisor ?? false;
+  const status = guild.guildStatus || 'Active';
+  if (status !== 'Active' && !supervisor && guild.creatorUserId !== viewerId) throw new ZiteError('NOT_FOUND', 'That Inkwell is not available right now.');
+  const admin = scope ? isGuildAdmin(scope.actor, guild, guild.id) : false;
+  const moderator = scope ? isGuildModerator(scope.actor, guild.id) : false;
+  const membership = scope?.membership;
+  const activeMember = membership?.memberStatus === 'Active';
+
+  const [leaders, mods, memberPreview, special, stories, reports] = await Promise.all([
+    zite.guildMembers.findAll({ filters: { memberGuildId: guild.id, memberStatus: 'Active', memberRole: { in: ['Leader', 'Moderator'] } }, fields: ['memberUserId', 'memberRole'], limit: 50 }),
+    zite.guildModerators.findAll({ filters: { moderatorGuildId: guild.id, moderatorActive: true }, fields: ['moderatorUserId'], limit: 50 }),
+    zite.guildMembers.findAll({ filters: { memberGuildId: guild.id, memberStatus: 'Active' }, fields: ['memberUserId'], sort: [{ field: 'joinedAt', direction: 'desc' }], limit: 12 }),
+    zite.guildHallPosts.findAll({ filters: { guildId: guild.id, postStatus: 'Published', postCategory: { in: ['Guild Announcement', 'Guild Event'] } }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 20 }),
+    zite.stories.findAll({ filters: { storyStatus: 'Published' }, fields: ['storyTitle', 'author', 'coverImage', 'genres', 'totalChapterOpens'], sort: [{ field: 'totalChapterOpens', direction: 'desc' }], limit: 200 }).catch(() => ({ records: [] as any[] })),
+    moderator
+      ? zite.platformReports.findAll({ filters: { targetUrl: { contains: `inkwell=${guild.id}` }, status: { notIn: ['Resolved', 'Dismissed'] } }, sort: [{ field: 'reportReference', direction: 'desc' }], limit: 100 }).catch(() => ({ records: [] as any[] }))
+      : Promise.resolve({ records: [] as any[] }),
+  ]);
+  const leadershipIds = [
+    ...(guild.creatorUserId && !guild.creatorUserId.startsWith('inkrealm') ? [guild.creatorUserId] : []),
+    ...leaders.records.map(r => String(r.memberUserId)),
+    ...mods.records.map(r => String(r.moderatorUserId)),
+  ];
+  const directory = await directoryFor([...leadershipIds, ...memberPreview.records.map(r => String(r.memberUserId)), ...special.records.map(p => String(p.postAuthorUserId ?? ''))]);
+  const roleOf = (uid: string) => uid === guild.creatorUserId ? 'Founder' : leaders.records.find(r => r.memberUserId === uid)?.memberRole === 'Leader' ? 'Leader' : 'Moderator';
+  const category = String(guild.guildCategory || 'General').toLowerCase();
+  const featuredStories = (stories.records as any[])
+    .filter(s => category === 'general' || (Array.isArray(s.genres) ? s.genres : []).some((g: string) => String(g).toLowerCase().includes(category.split(/[ &]/)[0])))
+    .slice(0, 6)
+    .map(s => ({ id: s.id, title: s.storyTitle ?? 'Untitled', author: s.author ?? 'INKREALM Author', cover: s.coverImage?.[0]?.url ?? '', opens: Number(s.totalChapterOpens ?? 0) }));
+  const postLite = (p: any) => ({ id: p.id, title: p.postTitle ?? '', content: p.postContent ?? '', author: directory.get(String(p.postAuthorUserId ?? ''))?.name ?? p.postAuthorName ?? 'INKREALM Member', createdAt: p.createdAt ?? '', eventDate: p.eventDate ?? null });
+
   return {
-    found: true,
-    synced: true,
-    message: '',
-    canJoin: canJoinGuild(guild.guildStatus),
+    guild: guildShape(guild),
     viewer: {
-      userId: viewerId ?? '',
-      canJoinGuild: canJoinGuild(guild.guildStatus),
-      membership: membership ? { role: membership.role, status: membership.status } : null,
+      signedIn: Boolean(viewerId),
+      membership: membership ? { id: membership.id, role: membership.memberRole || 'Member', status: membership.memberStatus || 'Active', preferences: parseJson<{ notifications?: boolean; genres?: string[] }>(membership.memberPreferences, {}) } : null,
+      canJoin: canJoinGuild(status) && !activeMember && membership?.memberStatus !== 'Suspended',
+      canPost: Boolean(viewerId && (activeMember || admin)),
+      canAnnounce: moderator,
       isAdmin: admin,
       isModerator: moderator,
       isSupervisor: supervisor,
-      canPost: Boolean(viewerId && (membership?.status === 'Active' || admin)),
+      isCreator: Boolean(viewerId && guild.creatorUserId === viewerId),
     },
-    guild: {
-      ...guildShape(guild),
-      stats,
-      moderators: modRows.records.map((m: any) => {
-        const info = directory.get(String(m.moderatorUserId ?? ''));
-        return { id: m.id, userId: m.moderatorUserId ?? '', name: info?.name ?? 'INKREALM Moderator', memberId: info?.memberId ?? null, assignedAt: m.assignedAt ?? '' };
-      }),
-    },
-    members: activeMembers,
-    feed: guildPosts,
-    sections: { announcements: announcementPosts, discussions: discussionPosts, events: eventPosts },
+    leadership: [...new Set(leadershipIds)].map(uid => ({ userId: uid, role: roleOf(uid), ...(directory.get(uid) ?? { name: 'INKREALM Member', memberId: null, image: '' }) })),
+    memberPreview: memberPreview.records.map(r => ({ userId: String(r.memberUserId), ...(directory.get(String(r.memberUserId)) ?? { name: 'INKREALM Member', memberId: null, image: '' }) })),
+    announcements: special.records.filter(p => p.postCategory === 'Guild Announcement').slice(0, 5).map(postLite),
+    events: special.records.filter(p => p.postCategory === 'Guild Event').slice(0, 8).map(postLite),
     featuredStories,
-    reports,
+    reports: reports.records.map((r: any) => ({ id: r.id, reference: r.reportReference ?? '', category: r.category ?? '', description: r.description ?? '', status: r.status ?? 'New', targetType: r.targetType ?? '', targetId: r.targetId ?? '' })),
+  };
+});
+
+/** Paginated posts for one section of an Inkwell, with reaction and reply counts. */
+export const listInkwellPosts = publicFn({
+  method: 'GET',
+  description: 'Lists one page of an Inkwell’s posts (discussions, announcements or events) with reactions and reply counts',
+}).validator(z.object({
+  guildId: z.string().min(1),
+  section: z.enum(['discussions', 'announcements', 'events', 'all']).default('discussions'),
+  search: z.string().trim().max(120).default(''),
+  offset: z.number().int().min(0).default(0),
+}))
+.handler(async ({ data, context }) => {
+  const viewerId = context.user?.id ?? '';
+  const guild = await loadGuild(data.guildId);
+  const scope = viewerId ? await guildActor(viewerId, guild.id) : null;
+  const moderator = scope ? isGuildModerator(scope.actor, guild.id) : false;
+  const categoryFilter = data.section === 'announcements' ? 'Guild Announcement' : data.section === 'events' ? 'Guild Event' : data.section === 'discussions' ? { notIn: ['Guild Announcement', 'Guild Event'] } : undefined;
+  const filters: Record<string, unknown> = { guildId: guild.id, postStatus: moderator ? { in: ['Published', 'Hidden'] } : 'Published' };
+  if (categoryFilter) filters.postCategory = categoryFilter;
+  if (data.search) filters.postTitle = { contains: data.search };
+  const page = await zite.guildHallPosts.findAll({
+    filters: filters as any,
+    sort: [{ field: 'postPinned', direction: 'desc' }, { field: 'createdAt', direction: 'desc' }],
+    offset: data.offset,
+    limit: PAGE,
+  });
+  const ids = page.records.map(p => p.id);
+  const [reactions, replies, directory] = await Promise.all([
+    ids.length ? findAllRows<any>(zite.guildPostReactions, { filters: { reactionTargetId: { in: ids }, reactionTargetType: 'Post' }, fields: ['reactionTargetId', 'reactionType', 'reactionUserId'] }) : Promise.resolve([]),
+    ids.length ? findAllRows<any>(zite.guildHallReplies, { filters: { replyPostId: { in: ids }, replyStatus: 'Visible' }, fields: ['replyPostId'] }) : Promise.resolve([]),
+    directoryFor(page.records.map(p => String(p.postAuthorUserId ?? ''))),
+  ]);
+  return {
+    hasMore: page.hasMore,
+    nextOffset: data.offset + page.records.length,
+    posts: page.records.map(p => {
+      const mine = reactions.filter(r => r.reactionTargetId === p.id);
+      const counts: Record<string, number> = {};
+      for (const r of mine) counts[r.reactionType] = (counts[r.reactionType] ?? 0) + 1;
+      const info = directory.get(String(p.postAuthorUserId ?? ''));
+      return {
+        id: p.id,
+        title: p.postTitle ?? '',
+        content: p.postContent ?? '',
+        category: p.postCategory ?? 'Guild Discussion',
+        authorId: p.postAuthorUserId ?? '',
+        author: info?.name ?? p.postAuthorName ?? 'INKREALM Member',
+        authorImage: info?.image ?? '',
+        authorMemberId: info?.memberId ?? null,
+        image: p.postImage?.[0]?.url ?? '',
+        pinned: Boolean(p.postPinned),
+        hidden: p.postStatus === 'Hidden',
+        eventDate: p.eventDate ?? null,
+        createdAt: p.createdAt ?? '',
+        edited: Boolean(p.postUpdatedAt && p.createdAt && new Date(p.postUpdatedAt).getTime() - new Date(p.createdAt).getTime() > 60_000),
+        reactions: counts,
+        myReaction: mine.find(r => r.reactionUserId === viewerId)?.reactionType ?? null,
+        replyCount: replies.filter(r => r.replyPostId === p.id).length,
+        canEdit: Boolean(viewerId && p.postAuthorUserId === viewerId),
+        canModerate: moderator,
+      };
+    }),
+  };
+});
+
+export const listInkwellMembers = publicFn({
+  method: 'GET',
+  description: 'Lists one page of an Inkwell’s active members with their community role',
+}).validator(z.object({ guildId: z.string().min(1), offset: z.number().int().min(0).default(0) }))
+.handler(async ({ data, context }) => {
+  const guild = await loadGuild(data.guildId);
+  const scope = context.user ? await guildActor(context.user.id, guild.id) : null;
+  const admin = scope ? isGuildAdmin(scope.actor, guild, guild.id) : false;
+  const page = await zite.guildMembers.findAll({
+    filters: { memberGuildId: guild.id, memberStatus: admin ? { in: ['Active', 'Suspended'] } : 'Active' },
+    fields: ['memberUserId', 'memberRole', 'memberStatus', 'joinedAt'],
+    sort: [{ field: 'joinedAt', direction: 'asc' }],
+    offset: data.offset,
+    limit: MEMBER_PAGE,
+  });
+  const directory = await directoryFor(page.records.map(m => String(m.memberUserId)));
+  return {
+    canManage: admin,
+    canTransfer: scope ? canTransferGuildLeadership(scope.actor, guild, guild.id) : false,
+    hasMore: page.hasMore,
+    nextOffset: data.offset + page.records.length,
+    members: page.records.map(m => ({
+      membershipId: m.id,
+      userId: String(m.memberUserId),
+      role: String(m.memberUserId) === guild.creatorUserId ? 'Founder' : m.memberRole || 'Member',
+      status: m.memberStatus || 'Active',
+      joinedAt: m.joinedAt ?? '',
+      ...(directory.get(String(m.memberUserId)) ?? { name: 'INKREALM Member', memberId: null, image: '' }),
+    })),
   };
 });
 
 // ---------------------------------------------------------------------------
 // Membership
 // ---------------------------------------------------------------------------
-
 export const joinGuild = signedInFn({
   method: 'POST',
-  description: 'Joins a Guild Hall guild with interest answers and optional preferences',
+  description: 'Joins an Inkwell with optional introduction answers and interests (one membership per reader)',
 }).validator(z.object({
   guildId: z.string().min(1),
   answers: z.array(z.object({ question: z.string().trim().max(200), answer: z.string().trim().max(1000) })).max(10).default([]),
-  preferences: z.object({
-    notifications: z.boolean().default(true),
-    genres: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
-  }).default({ notifications: true, genres: [] }),
+  preferences: z.object({ notifications: z.boolean().default(true), genres: z.array(z.string().trim().min(1).max(60)).max(10).default([]) }).default({ notifications: true, genres: [] }),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers');
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  if (!canJoinGuild(guild.guildStatus)) throw new ZiteError('FORBIDDEN', 'This guild is not accepting members right now.');
-  const table = tableClient('guildMembers');
-  const existing = (await table.findAll({ filters: { memberGuildId: data.guildId, memberUserId: context.user.id }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-  if (existing && existing.memberStatus === 'Active') {
-    return { joined: true, alreadyMember: true, membershipId: existing.id };
+  const guild = await loadGuild(data.guildId);
+  if (!canJoinGuild(guild.guildStatus)) throw new ZiteError('FORBIDDEN', 'This Inkwell is not accepting members right now.');
+  const key = membershipKey(guild.id, context.user.id);
+  const existing = await zite.guildMembers.findOne({ filters: { membershipKey: key } });
+  if (existing?.memberStatus === 'Active') return { joined: true, alreadyMember: true };
+  if (existing?.memberStatus === 'Suspended') throw new ZiteError('FORBIDDEN', 'Your membership in this Inkwell is suspended. Contact its moderators.');
+  // Upsert on the membership key: repeated clicks can never create a second membership row.
+  await zite.guildMembers.bulkCreate({
+    matchOn: ['membershipKey'],
+    records: [{
+      membershipKey: key, memberGuildId: guild.id, memberUserId: context.user.id, memberRole: 'Member', memberStatus: 'Active',
+      interestAnswers: JSON.stringify(data.answers.filter(a => a.answer)), memberPreferences: JSON.stringify(data.preferences), joinedAt: nowIso(), lastActiveAt: nowIso(),
+    }] as any,
+  });
+  await refreshGuildCounts(guild.id);
+  if (guild.creatorUserId && guild.creatorUserId !== context.user.id) {
+    await notifyMember(guild.id, guild.creatorUserId, 'A new member joined your Inkwell', `${publicAccountName(context.user.name, 'An INKREALM reader')} joined ${guild.guildName ?? 'your Inkwell'}.`);
   }
-  if (existing && existing.memberStatus === 'Suspended') {
-    throw new ZiteError('FORBIDDEN', 'Your membership in this guild is suspended. Contact a guild moderator.');
-  }
-  const record = {
-    memberGuildId: data.guildId,
-    memberUserId: context.user.id,
-    memberRole: 'Member',
-    memberStatus: 'Active',
-    interestAnswers: JSON.stringify(data.answers),
-    memberPreferences: JSON.stringify(data.preferences),
-    joinedAt: nowIso(),
-    lastActiveAt: nowIso(),
-  };
-  const saved = existing
-    ? await table.update({ id: existing.id, record })
-    : await table.create({ record });
-  await refreshGuildCount(data.guildId);
-  await notifyGuildLeader(guild, 'A new member joined your guild', `${publicAccountName(context.user.name, 'An INKREALM member')} joined ${guild.guildName ?? 'your guild'}.`);
-  return { joined: true, alreadyMember: false, membershipId: saved.id };
+  return { joined: true, alreadyMember: false };
 });
 
 export const leaveGuild = signedInFn({
   method: 'POST',
-  description: 'Leaves a Guild Hall guild',
+  description: 'Leaves an Inkwell',
 }).validator(z.object({ guildId: z.string().min(1) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers');
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  if (String(guild.creatorUserId ?? '') === context.user.id) {
-    throw new ZiteError('FORBIDDEN', 'Guild creators cannot leave their own guild. Transfer ownership or ask platform staff to reassign it.');
-  }
-  const table = tableClient('guildMembers');
-  const existing = (await table.findAll({ filters: { memberGuildId: data.guildId, memberUserId: context.user.id }, limit: 5 }).catch(() => ({ records: [] as any[] }))).records;
-  for (const row of existing) {
-    if (row.memberStatus === 'Removed') continue;
-    await table.update({ id: row.id, record: { memberStatus: 'Removed', lastActiveAt: nowIso() } }).catch(() => undefined);
-  }
-  await refreshGuildCount(data.guildId);
+  const guild = await loadGuild(data.guildId);
+  if (guild.creatorUserId === context.user.id) throw new ZiteError('FORBIDDEN', 'Founders cannot leave their own Inkwell. Transfer leadership first, or ask platform staff to reassign it.');
+  const existing = await zite.guildMembers.findOne({ filters: { membershipKey: membershipKey(guild.id, context.user.id) } });
+  if (!existing || existing.memberStatus !== 'Active') return { left: true };
+  await zite.guildMembers.update({ id: existing.id, record: { memberStatus: 'Removed', memberRole: 'Member', lastActiveAt: nowIso() } as any });
+  const mod = await zite.guildModerators.findOne({ filters: { moderatorGuildId: guild.id, moderatorUserId: context.user.id, moderatorActive: true } });
+  if (mod) await zite.guildModerators.update({ id: mod.id, record: { moderatorActive: false } as any });
+  await refreshGuildCounts(guild.id);
   return { left: true };
 });
 
 export const updateGuildPreferences = signedInFn({
   method: 'POST',
-  description: 'Updates a member’s interest answers and preferences inside a guild',
+  description: 'Updates a member’s introduction answers, interests and notification preference inside an Inkwell',
 }).validator(z.object({
   guildId: z.string().min(1),
   answers: z.array(z.object({ question: z.string().trim().max(200), answer: z.string().trim().max(1000) })).max(10).optional(),
@@ -457,160 +372,117 @@ export const updateGuildPreferences = signedInFn({
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guildMembers');
-  const table = tableClient('guildMembers');
-  const existing = (await table.findAll({ filters: { memberGuildId: data.guildId, memberUserId: context.user.id }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-  if (!existing || existing.memberStatus !== 'Active') throw new ZiteError('NOT_FOUND', 'Join this guild before updating your preferences.');
+  const existing = await zite.guildMembers.findOne({ filters: { membershipKey: membershipKey(data.guildId, context.user.id) } });
+  if (!existing || existing.memberStatus !== 'Active') throw new ZiteError('NOT_FOUND', 'Join this Inkwell before updating your preferences.');
   const record: Record<string, unknown> = { lastActiveAt: nowIso() };
   if (data.answers) record.interestAnswers = JSON.stringify(data.answers);
   if (data.preferences) record.memberPreferences = JSON.stringify(data.preferences);
-  await table.update({ id: existing.id, record });
+  await zite.guildMembers.update({ id: existing.id, record: record as any });
   return { saved: true };
 });
 
-async function refreshGuildCount(guildId: string) {
-  try {
-    const active = await tableClient('guildMembers').findAll({ filters: { memberGuildId: guildId, memberStatus: 'Active' }, limit: 2000 });
-    await tableClient('guilds').update({ id: guildId, record: { memberCount: active.records.length, lastActivityAt: nowIso() } });
-  } catch {
-    // Count refresh is best-effort.
-  }
-}
-
-async function notifyGuildLeader(guild: any, title: string, message: string) {
-  if (!guild?.creatorUserId || String(guild.creatorUserId).startsWith('inkrealm')) return;
-  try {
-    await zite.platformNotifications.create({ record: { notificationTitle: title, notificationMessage: message, recipientUserId: guild.creatorUserId, notificationType: 'Community', read: false } });
-  } catch {
-    // best-effort
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Create Your Guild — costs 10 InkDrops, server-verified, idempotent
+// Create an Inkwell — 10 InkDrops, charged once, only when creation succeeds
 // ---------------------------------------------------------------------------
-
 export const getGuildCreationQuote = signedInFn({
   method: 'GET',
-  description: 'Returns the InkDrops cost to create a guild and the signed-in member’s verified balance',
+  description: 'Returns the InkDrops cost to create an Inkwell and the signed-in reader’s verified balance',
 }).handler(async ({ context }) => {
   await requireNotRestricted(context.user.id);
-  const email = String((context.user as any).email ?? '').trim();
-  const profile = email ? (await zite.readerProfiles.findAll({ filters: { accountEmail: email }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0] : undefined;
+  const profile = await profileForEmail(String(context.user.email ?? '').trim());
   const balance = readInkDropsBalance(profile?.inkDropsBalance);
   const spend = checkInkDropsSpend(balance, GUILD_CREATION_COST_INKDROPS);
   return {
     cost: GUILD_CREATION_COST_INKDROPS,
     balance: balance ?? 0,
-    hasBalance: balance !== null,
+    hasProfile: Boolean(profile),
     canAfford: spend.ok,
-    message: spend.ok ? `You have ${balance} InkDrops. Creating a guild costs ${GUILD_CREATION_COST_INKDROPS} InkDrops.` : spend.message,
-    guildsSynced: await hasCapability('guilds'),
-    ledgerSynced: await hasCapability('inkDropsTransactions'),
+    message: !profile ? 'Complete your member profile before creating an Inkwell.' : spend.ok ? `You have ${balance} InkDrops.` : spend.message,
   };
 });
 
 export const createMemberGuild = signedInFn({
   method: 'POST',
-  description: 'Creates a member guild for 10 InkDrops, deducted once and recorded in the InkDrops ledger',
+  description: 'Creates a reader Inkwell with its own banner and emblem for 10 InkDrops, deducted once and recorded in the InkDrops ledger',
 }).validator(z.object({
   name: z.string().trim().min(3).max(80),
-  category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).default('General'),
+  category: categoryEnum.default('General'),
   description: z.string().trim().min(10).max(2000),
   rules: z.string().trim().max(4000).default(''),
+  banner: z.string().max(2000).optional(),
+  bannerFocalX: focal.default(50),
+  bannerFocalY: focal.default(50),
+  emblem: z.string().max(2000).optional(),
+  introQuestions: z.array(z.string().trim().min(3).max(200)).max(5).default([]),
   requestKey: z.string().trim().min(8).max(120),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers', 'inkDropsTransactions');
+  const userId = context.user.id;
+  const key = guildCreationIdempotencyKey(userId, data.requestKey);
 
-  // Idempotency: a retried request with the same key returns the original result and never deducts twice.
-  const key = guildCreationIdempotencyKey(context.user.id, data.requestKey);
-  const ledgerTable = tableClient('inkDropsTransactions');
-  const priorLedger = (await ledgerTable.findAll({ filters: { idempotencyKey: key }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-  if (priorLedger) {
-    const priorGuild = priorLedger.referenceGuildId ? await tableClient('guilds').findOne({ id: priorLedger.referenceGuildId }).catch(() => undefined) : undefined;
-    return { created: true, idempotentReplay: true, guildId: priorGuild?.id ?? null, charged: 0, balance: readInkDropsBalance(priorLedger.transactionBalanceAfter) ?? 0 };
-  }
+  return inkDropsSpendMutex.runExclusive(async () => {
+    // Idempotent replay: a retried submission returns the original Inkwell and never charges again.
+    const prior = await zite.inkDropsTransactions.findOne({ filters: { idempotencyKey: key } });
+    if (prior) return { created: true, idempotentReplay: true, guildId: prior.referenceGuildId ?? null, charged: 0, balance: Number(prior.transactionBalanceAfter ?? 0) };
 
-  // Resolve the member profile the real balance lives on.
-  const email = String((context.user as any).email ?? '').trim();
-  const profile = email ? (await zite.readerProfiles.findAll({ filters: { accountEmail: email }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0] : undefined;
-  if (!profile) throw new ZiteError('BAD_REQUEST', 'Complete your member profile before creating a guild.');
+    const profile = await profileForEmail(String(context.user.email ?? '').trim());
+    if (!profile) throw new ZiteError('BAD_REQUEST', 'Complete your member profile before creating an Inkwell.');
+    const spendCheck = checkInkDropsSpend(readInkDropsBalance(profile.inkDropsBalance), GUILD_CREATION_COST_INKDROPS);
+    if (!spendCheck.ok) throw new ZiteError('FORBIDDEN', spendCheck.message);
+    const clash = await zite.guilds.findOne({ filters: { guildName: data.name }, fields: ['id'] });
+    if (clash) throw new ZiteError('CONFLICT', 'An Inkwell with that name already exists. Choose another name.');
+    // Verify images BEFORE charging: an invalid upload fails with nothing deducted.
+    const banner = data.banner ? await verifyImageAsset(data.banner, 'banner', 'new') : null;
+    const emblem = data.emblem ? await verifyImageAsset(data.emblem, 'emblem', 'new') : null;
 
-  // Check name uniqueness before charging.
-  const guildsTable = tableClient('guilds');
-  const existingGuilds = await findAllRows<any>(guildsTable, {});
-  if (existingGuilds.some(g => String(g.guildName ?? '').toLowerCase() === data.name.toLowerCase())) {
-    throw new ZiteError('CONFLICT', 'A guild with that name already exists. Choose another name.');
-  }
+    const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'inkwell';
+    let guild: GuildRow;
+    try {
+      guild = await zite.guilds.create({ record: {
+        guildName: data.name, guildSlug: `${slug}-${Math.random().toString(36).slice(2, 7)}`, guildCategory: data.category,
+        guildDescription: data.description, guildRules: data.rules, guildBanner: banner, bannerFocalX: data.bannerFocalX, bannerFocalY: data.bannerFocalY,
+        guildEmblem: emblem, guildStatus: 'Active', guildOfficial: false, guildFeatured: false, creatorUserId: userId, memberCount: 1, postCount: 0,
+        introQuestions: JSON.stringify(data.introQuestions), lastActivityAt: nowIso(),
+      } as any });
+    } catch (error) {
+      console.error('Inkwell creation failed before charging', error);
+      throw new ZiteError('CONFLICT', 'Your Inkwell could not be created. No InkDrops were deducted — please try again.');
+    }
 
-  // Charge first, atomically: the debit applies only while the stored balance
-  // still covers the cost, so concurrent spends can never double-charge, lose an
-  // update, or drive the balance negative (the old read-check-write allowed all
-  // three). Insufficient balance fails here, before any guild row exists.
-  const spend = await debitInkDropsAtomically(profile.id, GUILD_CREATION_COST_INKDROPS);
-
-  // Create the guild; if that fails, refund the charge.
-  const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'guild';
-  let guild: any;
-  try {
-    guild = await guildsTable.create({
-      record: {
-        guildName: data.name,
-        guildSlug: `${slug}-${Math.random().toString(36).slice(2, 7)}`,
-        guildCategory: data.category,
-        guildDescription: data.description,
-        guildRules: data.rules,
-        guildStatus: 'Active',
-        guildOfficial: false,
-        creatorUserId: context.user.id,
-        memberCount: 1,
-      },
-    });
-  } catch (error) {
-    await refundInkDrops(profile.id, spend.amount);
-    throw error;
-  }
-  // Record the transaction (idempotent key ensures retries never double-charge).
-  const entry = buildDebitEntry({
-    userId: context.user.id,
-    amount: spend.amount,
-    balanceBefore: spend.balanceBefore,
-    balanceAfter: spend.balanceAfter,
-    key,
-    reason: `Created guild "${data.name}"`,
+    // The Inkwell exists — now charge. Any failure from here rolls the Inkwell back and refunds.
+    let spend: Awaited<ReturnType<typeof debitInkDrops>>;
+    try {
+      spend = await debitInkDrops(profile.id, GUILD_CREATION_COST_INKDROPS);
+    } catch (error) {
+      await zite.guilds.delete({ id: guild.id }).catch(e => console.error('Rollback of Inkwell failed', guild.id, e));
+      throw error;
+    }
+    try {
+      const entry = buildDebitEntry({ userId, amount: spend.amount, balanceBefore: spend.balanceBefore, balanceAfter: spend.balanceAfter, key, reason: `Created Inkwell "${data.name}"` });
+      await zite.inkDropsTransactions.create({ record: {
+        transactionReference: key, transactionUserId: userId, transactionAmount: entry.amount, transactionType: 'Debit',
+        transactionReason: entry.reason, transactionBalanceAfter: entry.balanceAfter, idempotencyKey: key, referenceGuildId: guild.id,
+      } as any });
+      await zite.guildMembers.bulkCreate({ matchOn: ['membershipKey'], records: [{
+        membershipKey: membershipKey(guild.id, userId), memberGuildId: guild.id, memberUserId: userId, memberRole: 'Leader', memberStatus: 'Active', joinedAt: nowIso(), lastActiveAt: nowIso(),
+      }] as any });
+      // Rename the stored assets to carry this Inkwell's real id.
+      if (banner || emblem) {
+        await zite.guilds.update({ id: guild.id, record: {
+          ...(banner ? { guildBanner: [{ url: banner[0].url, filename: banner[0].filename.replace('-new-', `-${guild.id}-`) }] } : {}),
+          ...(emblem ? { guildEmblem: [{ url: emblem[0].url, filename: emblem[0].filename.replace('-new-', `-${guild.id}-`) }] } : {}),
+        } as any }).catch(() => undefined);
+      }
+    } catch (error) {
+      console.error('Inkwell finalisation failed; refunding', error);
+      await refundInkDrops(profile.id, spend.amount);
+      await zite.guilds.delete({ id: guild.id }).catch(() => undefined);
+      throw new ZiteError('CONFLICT', 'Your Inkwell could not be finished, so no InkDrops were deducted. Please try again.');
+    }
+    await auditGuild(guild.id, 'Inkwell created', `${data.name}; charged ${spend.amount} InkDrops`, userId);
+    return { created: true, idempotentReplay: false, guildId: guild.id, charged: spend.amount, balance: spend.balanceAfter };
   });
-  try {
-    await ledgerTable.create({ record: {
-      transactionReference: key,
-      transactionUserId: context.user.id,
-      transactionAmount: entry.amount,
-      transactionType: entry.type,
-      transactionReason: entry.reason,
-      transactionBalanceAfter: entry.balanceAfter,
-      idempotencyKey: key,
-      referenceGuildId: guild.id,
-    } });
-  } catch {
-    // If the ledger write fails, refund the charge (additively, so it cannot
-    // clobber a concurrent balance change) and remove the guild, so the user is
-    // never charged without a record.
-    await refundInkDrops(profile.id, spend.amount);
-    await guildsTable.delete({ id: guild.id }).catch(() => undefined);
-    throw new ZiteError('CONFLICT', 'Could not record the InkDrops transaction, so no InkDrops were deducted. Please try again.');
-  }
-  // Creator becomes the guild Leader.
-  await tableClient('guildMembers').create({ record: {
-    memberGuildId: guild.id,
-    memberUserId: context.user.id,
-    memberRole: 'Leader',
-    memberStatus: 'Active',
-    joinedAt: nowIso(),
-    lastActiveAt: nowIso(),
-  } }).catch(() => undefined);
-  await auditGuild(guild.id, 'Guild created', `${data.name}; charged ${spend.amount} InkDrops`, context.user.id);
-  return { created: true, idempotentReplay: false, guildId: guild.id, charged: spend.amount, balance: spend.balanceAfter };
 });
 
 export const getMyInkDropsLedger = signedInFn({
@@ -618,336 +490,379 @@ export const getMyInkDropsLedger = signedInFn({
   description: 'Returns the signed-in member’s real InkDrops balance and transaction history',
 }).handler(async ({ context }) => {
   await requireNotRestricted(context.user.id);
-  const email = String((context.user as any).email ?? '').trim();
-  const profile = email ? (await zite.readerProfiles.findAll({ filters: { accountEmail: email }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0] : undefined;
+  const profile = await profileForEmail(String(context.user.email ?? '').trim());
   const balance = readInkDropsBalance(profile?.inkDropsBalance);
-  const synced = await hasCapability('inkDropsTransactions');
-  const transactions = synced
-    ? (await tableClient('inkDropsTransactions').findAll({ filters: { transactionUserId: context.user.id }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 100 }).catch(() => ({ records: [] as any[] }))).records.map((t: any) => ({
-        id: t.id, reference: t.transactionReference ?? '', amount: Number(t.transactionAmount ?? 0), type: t.transactionType ?? 'Debit', reason: t.transactionReason ?? '', balanceAfter: t.transactionBalanceAfter ?? null, createdAt: t.createdAt ?? '',
-      }))
-    : [];
-  return { balance: balance ?? 0, hasBalance: balance !== null, ledgerSynced: synced, transactions };
+  const rows = await zite.inkDropsTransactions.findAll({ filters: { transactionUserId: context.user.id }, sort: [{ field: 'createdAt', direction: 'desc' }], limit: 100 });
+  return {
+    balance: balance ?? 0,
+    hasBalance: balance !== null,
+    ledgerSynced: true as boolean,
+    transactions: rows.records.map(t => ({ id: t.id, reference: t.transactionReference ?? '', amount: Number(t.transactionAmount ?? 0), type: t.transactionType ?? 'Debit', reason: t.transactionReason ?? '', balanceAfter: t.transactionBalanceAfter ?? null, createdAt: t.createdAt ?? '' })),
+  };
 });
 
 // ---------------------------------------------------------------------------
-// Guild feed (posts, replies, reactions, pin, reports)
+// Posts, replies, reactions, reports
 // ---------------------------------------------------------------------------
+async function postInGuild(postId: string) {
+  const post = await zite.guildHallPosts.findOne({ id: postId });
+  if (!post || !post.guildId) throw new ZiteError('NOT_FOUND', 'That post is not available.');
+  return post;
+}
 
 export const createGuildFeedPost = signedInFn({
   method: 'POST',
-  description: 'Publishes a post in a guild feed (text + optional image)',
+  description: 'Publishes a post in an Inkwell (members); announcements and events are for Inkwell moderators',
 }).validator(z.object({
   guildId: z.string().min(1),
   title: z.string().trim().min(2).max(180),
   content: z.string().trim().min(1).max(8000),
-  category: z.enum(['Guild Announcement', 'Guild Discussion', 'Guild Question', 'Guild Event', 'Featured Story']).default('Guild Discussion'),
-  image: safeAsset().optional().or(z.literal('')),
+  category: z.enum(POST_CATEGORIES).default('Guild Discussion'),
+  eventDate: z.string().datetime().optional(),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers');
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  const actor = await actorFor(context.user.id);
-  const admin = isGuildAdmin(actor, guild, guild.id!);
-  const membership = actor.guildMemberships.find(m => m.guildId === data.guildId);
-  if (!(membership?.status === 'Active' || admin)) throw new ZiteError('FORBIDDEN', 'Join this guild before posting in its feed.');
-  if (['Guild Announcement', 'Guild Event'].includes(data.category) && !isGuildModerator(actor, guild.id!)) {
-    throw new ZiteError('FORBIDDEN', 'Only guild moderators can publish announcements and events.');
+  const guild = await loadGuild(data.guildId);
+  if (!canJoinGuild(guild.guildStatus)) throw new ZiteError('FORBIDDEN', 'This Inkwell is not open for new posts right now.');
+  const { actor, membership } = await guildActor(context.user.id, guild.id);
+  const admin = isGuildAdmin(actor, guild, guild.id);
+  if (!(membership?.memberStatus === 'Active' || admin)) throw new ZiteError('FORBIDDEN', 'Join this Inkwell before posting.');
+  const announcing = data.category === 'Guild Announcement' || data.category === 'Guild Event';
+  if (announcing && !isGuildModerator(actor, guild.id)) throw new ZiteError('FORBIDDEN', 'Only this Inkwell’s leaders and moderators can publish announcements and events.');
+  if (data.category === 'Guild Event' && !data.eventDate) throw new ZiteError('BAD_REQUEST', 'Events need a date and time.');
+  const created = await zite.guildHallPosts.create({ record: {
+    postTitle: data.title, postContent: data.content, postAuthorUserId: context.user.id, postAuthorName: publicAccountName(context.user.name, 'INKREALM Member'),
+    postCategory: data.category, postStatus: 'Published', guildId: guild.id, postPinned: false, postUpdatedAt: nowIso(), eventDate: data.eventDate ?? null,
+  } as any });
+  await refreshGuildCounts(guild.id);
+  if (announcing) {
+    const label = data.category === 'Guild Event' ? 'New event' : 'New announcement';
+    await notifyGuildMembers(guild.id, context.user.id, `${label} in ${guild.guildName ?? 'your Inkwell'}`, data.title);
   }
-  const record: Record<string, unknown> = {
-    postTitle: data.title,
-    postContent: data.content,
-    postAuthorUserId: context.user.id,
-    postAuthorName: publicAccountName(context.user.name, 'INKREALM Member'),
-    postCategory: data.category,
-    postStatus: 'Published',
-    guildId: data.guildId,
-    postPinned: false,
-    postUpdatedAt: nowIso(),
-  };
-  if (data.image) record.postImage = [{ url: data.image, filename: 'guild-post-image' }];
-  const created = await zite.guildHallPosts.create({ record }).catch(async error => {
-    // Pre-sync: Guild Hall Posts lacks the guildId column yet — refuse clearly rather than posting to the wrong place.
-    throw error;
-  });
-  await tableClient('guilds').update({ id: data.guildId, record: { lastActivityAt: nowIso() } }).catch(() => undefined);
   return { created: true, id: created.id };
 });
 
 export const updateGuildFeedPost = signedInFn({
   method: 'POST',
-  description: 'Edits a guild feed post (author or guild moderator) or pins/unpins it',
+  description: 'Edits an Inkwell post (its author) or pins/unpins it (Inkwell moderators)',
 }).validator(z.object({ postId: z.string().min(1), title: z.string().trim().min(2).max(180).optional(), content: z.string().trim().min(1).max(8000).optional(), pinned: z.boolean().optional() }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers');
-  const post = await zite.guildHallPosts.findOne({ id: data.postId }).catch(() => undefined);
-  if (!post) throw new ZiteError('NOT_FOUND', 'That post no longer exists.');
-  const guildId = String((post as any).guildId ?? '');
-  if (!guildId) throw new ZiteError('BAD_REQUEST', 'That post is not in a guild.');
-  const actor = await actorFor(context.user.id);
-  const guild = await tableClient('guilds').findOne({ id: guildId }).catch(() => undefined);
-  const isModerator = guild ? isGuildModerator(actor, guildId) : false;
-  const isAuthor = post.postAuthorUserId === context.user.id;
-  if (data.pinned !== undefined && !isModerator) throw new ZiteError('FORBIDDEN', 'Only guild moderators can pin posts.');
-  if ((data.title !== undefined || data.content !== undefined) && !isAuthor && !isModerator) throw new ZiteError('FORBIDDEN', 'You can only edit your own posts.');
-  const record: Record<string, unknown> = { postUpdatedAt: nowIso() };
+  const post = await postInGuild(data.postId);
+  const { actor } = await guildActor(context.user.id, post.guildId!);
+  const moderator = isGuildModerator(actor, post.guildId!);
+  const author = post.postAuthorUserId === context.user.id;
+  if (data.pinned !== undefined && !moderator) throw new ZiteError('FORBIDDEN', 'Only Inkwell moderators can pin posts.');
+  if ((data.title !== undefined || data.content !== undefined) && !author) throw new ZiteError('FORBIDDEN', 'You can only edit your own posts.');
+  const record: Record<string, unknown> = {};
   if (data.title !== undefined) record.postTitle = data.title;
   if (data.content !== undefined) record.postContent = data.content;
+  if (data.title !== undefined || data.content !== undefined) record.postUpdatedAt = nowIso();
   if (data.pinned !== undefined) record.postPinned = data.pinned;
-  await zite.guildHallPosts.update({ id: post.id, record });
-  return { saved: true, pinned: data.pinned ?? Boolean((post as any).postPinned) };
+  await zite.guildHallPosts.update({ id: post.id, record: record as any });
+  return { saved: true };
 });
 
 export const deleteGuildFeedPost = signedInFn({
   method: 'POST',
-  description: 'Deletes a guild feed post (author or guild moderator)',
+  description: 'Deletes an Inkwell post (its author or Inkwell moderators)',
 }).validator(z.object({ postId: z.string().min(1) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers');
-  const post = await zite.guildHallPosts.findOne({ id: data.postId }).catch(() => undefined);
-  if (!post) throw new ZiteError('NOT_FOUND', 'That post no longer exists.');
-  const guildId = String((post as any).guildId ?? '');
-  const actor = await actorFor(context.user.id);
-  const isModerator = guildId ? isGuildModerator(actor, guildId) : false;
-  const isAuthor = post.postAuthorUserId === context.user.id;
-  if (!isAuthor && !isModerator) throw new ZiteError('FORBIDDEN', 'You can only delete your own posts.');
+  const post = await postInGuild(data.postId);
+  const { actor } = await guildActor(context.user.id, post.guildId!);
+  const moderator = isGuildModerator(actor, post.guildId!);
+  if (post.postAuthorUserId !== context.user.id && !moderator) throw new ZiteError('FORBIDDEN', 'You can only delete your own posts.');
   await zite.guildHallPosts.delete({ id: post.id });
+  if (moderator && post.postAuthorUserId !== context.user.id) await auditGuild(post.guildId!, 'Inkwell post removed by moderator', `Post ${post.id}: ${post.postTitle ?? ''}`, context.user.id);
+  await refreshGuildCounts(post.guildId!);
   return { deleted: true };
 });
 
 export const listGuildFeedReplies = publicFn({
   method: 'GET',
-  description: 'Lists visible replies to a guild feed post',
+  description: 'Lists visible replies to an Inkwell post with reactions, threaded by parent reply',
 }).validator(z.object({ postId: z.string().min(1) }))
-.handler(async ({ data }) => {
-  if (!(await hasCapability('guilds'))) return { synced: false, replies: [] };
-  const rows = await zite.guildHallReplies.findAll({ filters: { replyPostId: data.postId, replyStatus: 'Visible' }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 250 }).catch(() => ({ records: [] as any[] }));
-  const directory = await memberDirectory();
+.handler(async ({ data, context }) => {
+  const viewerId = context.user?.id ?? '';
+  const post = await postInGuild(data.postId);
+  if (post.postStatus !== 'Published') return { replies: [] };
+  const rows = await zite.guildHallReplies.findAll({ filters: { replyPostId: post.id, replyStatus: 'Visible' }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 300 });
+  const ids = rows.records.map(r => r.id);
+  const [reactions, directory, scope] = await Promise.all([
+    ids.length ? findAllRows<any>(zite.guildPostReactions, { filters: { reactionTargetId: { in: ids }, reactionTargetType: 'Reply' }, fields: ['reactionTargetId', 'reactionType', 'reactionUserId'] }) : Promise.resolve([]),
+    directoryFor(rows.records.map(r => String(r.replyAuthorUserId ?? ''))),
+    viewerId ? guildActor(viewerId, post.guildId!) : Promise.resolve(null),
+  ]);
+  const moderator = scope ? isGuildModerator(scope.actor, post.guildId!) : false;
   return {
-    synced: true,
-    replies: rows.records.map((r: any) => ({
-      id: r.id,
-      content: r.replyContent ?? '',
-      authorId: r.replyAuthorUserId ?? '',
-      author: directory.get(String(r.replyAuthorUserId ?? ''))?.name ?? r.replyAuthorName ?? 'INKREALM Member',
-      authorMemberId: directory.get(String(r.replyAuthorUserId ?? ''))?.memberId ?? null,
-      parentReplyId: r.parentReplyId ?? null,
-      createdAt: r.createdAt ?? '',
-    })),
+    replies: rows.records.map(r => {
+      const mine = reactions.filter(x => x.reactionTargetId === r.id);
+      const counts: Record<string, number> = {};
+      for (const x of mine) counts[x.reactionType] = (counts[x.reactionType] ?? 0) + 1;
+      const info = directory.get(String(r.replyAuthorUserId ?? ''));
+      return {
+        id: r.id, content: r.replyContent ?? '', authorId: r.replyAuthorUserId ?? '', author: info?.name ?? r.replyAuthorName ?? 'INKREALM Member', authorImage: info?.image ?? '',
+        parentReplyId: r.parentReplyId || null, createdAt: r.createdAt ?? '', reactions: counts, myReaction: mine.find(x => x.reactionUserId === viewerId)?.reactionType ?? null,
+        canDelete: Boolean(viewerId && (r.replyAuthorUserId === viewerId || moderator)),
+      };
+    }),
   };
 });
 
 export const createGuildFeedReply = signedInFn({
   method: 'POST',
-  description: 'Replies to a guild feed post or another reply',
+  description: 'Replies to an Inkwell post or to another reply on the same post',
 }).validator(z.object({ postId: z.string().min(1), content: z.string().trim().min(1).max(4000), parentReplyId: z.string().optional() }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers');
-  const post = await zite.guildHallPosts.findOne({ id: data.postId }).catch(() => undefined);
-  if (!post || post.postStatus === 'Hidden') throw new ZiteError('NOT_FOUND', 'That post is not available.');
-  const guildId = String((post as any).guildId ?? '');
-  const actor = await actorFor(context.user.id);
-  const membership = actor.guildMemberships.find(m => m.guildId === guildId);
-  if (!(membership?.status === 'Active' || (guildId && isGuildModerator(actor, guildId)))) throw new ZiteError('FORBIDDEN', 'Join this guild before replying.');
-  const created = await zite.guildHallReplies.create({
-    record: {
-      replyContent: data.content,
-      replyPostId: data.postId,
-      replyAuthorUserId: context.user.id,
-      replyAuthorName: publicAccountName(context.user.name, 'INKREALM Member'),
-      replyStatus: 'Visible',
-      parentReplyId: data.parentReplyId ?? null,
-    } as any,
-  }).catch(async () => zite.guildHallReplies.create({ record: {
-    replyContent: data.content,
-    replyPostId: data.postId,
-    replyAuthorUserId: context.user.id,
-    replyAuthorName: publicAccountName(context.user.name, 'INKREALM Member'),
-    replyStatus: 'Visible',
-  } }));
+  const post = await postInGuild(data.postId);
+  if (post.postStatus !== 'Published') throw new ZiteError('NOT_FOUND', 'That post is not available.');
+  const { actor, membership } = await guildActor(context.user.id, post.guildId!);
+  if (!(membership?.memberStatus === 'Active' || isGuildModerator(actor, post.guildId!))) throw new ZiteError('FORBIDDEN', 'Join this Inkwell before replying.');
+  let parentAuthor = '';
+  if (data.parentReplyId) {
+    const parent = await zite.guildHallReplies.findOne({ id: data.parentReplyId });
+    if (!parent || parent.replyPostId !== post.id || parent.replyStatus !== 'Visible') throw new ZiteError('BAD_REQUEST', 'The reply you are answering is not on this post.');
+    parentAuthor = parent.replyAuthorUserId ?? '';
+  }
+  const created = await zite.guildHallReplies.create({ record: {
+    replyContent: data.content, replyPostId: post.id, replyAuthorUserId: context.user.id, replyAuthorName: publicAccountName(context.user.name, 'INKREALM Member'),
+    replyStatus: 'Visible', parentReplyId: data.parentReplyId ?? null, replyGuildId: post.guildId,
+  } as any });
+  const who = publicAccountName(context.user.name, 'A reader');
+  const targets = new Set([post.postAuthorUserId ?? '', parentAuthor].filter(uid => uid && uid !== context.user.id));
+  for (const uid of targets) await notifyMember(post.guildId!, uid, 'New reply in your Inkwell thread', `${who} replied to “${post.postTitle ?? 'a post'}”.`);
   return { created: true, id: created.id };
+});
+
+export const deleteGuildFeedReply = signedInFn({
+  method: 'POST',
+  description: 'Removes an Inkwell reply (its author or Inkwell moderators)',
+}).validator(z.object({ replyId: z.string().min(1) }))
+.handler(async ({ data, context }) => {
+  await requireNotRestricted(context.user.id);
+  const reply = await zite.guildHallReplies.findOne({ id: data.replyId });
+  if (!reply) throw new ZiteError('NOT_FOUND', 'That reply no longer exists.');
+  const post = await postInGuild(String(reply.replyPostId ?? ''));
+  const { actor } = await guildActor(context.user.id, post.guildId!);
+  if (reply.replyAuthorUserId !== context.user.id && !isGuildModerator(actor, post.guildId!)) throw new ZiteError('FORBIDDEN', 'You can only remove your own replies.');
+  // Hide instead of delete so threaded children keep a valid parent.
+  await zite.guildHallReplies.update({ id: reply.id, record: { replyStatus: 'Hidden' } as any });
+  return { deleted: true };
 });
 
 export const reactToGuildContent = signedInFn({
   method: 'POST',
-  description: 'Adds or removes a reaction on a guild post or reply',
-}).validator(z.object({ targetId: z.string().min(1), targetType: z.enum(['Post', 'Reply']), reaction: z.enum(['Like', 'Love', 'Insightful', 'Support', 'Funny']) }))
+  description: 'Sets, changes or removes the reader’s single reaction on an Inkwell post or reply',
+}).validator(z.object({ targetId: z.string().min(1), targetType: z.enum(['Post', 'Reply']), reaction: z.enum(REACTIONS) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guildPostReactions');
-  const table = tableClient('guildPostReactions');
-  const existing = (await table.findAll({ filters: { reactionTargetId: data.targetId, reactionTargetType: data.targetType, reactionUserId: context.user.id }, limit: 10 }).catch(() => ({ records: [] as any[] }))).records;
-  const same = existing.find((r: any) => r.reactionType === data.reaction);
-  if (same) {
-    await table.delete({ id: same.id });
-    return { reacted: false };
+  let guildId = '';
+  let authorId = '';
+  let title = '';
+  if (data.targetType === 'Post') {
+    const post = await postInGuild(data.targetId);
+    if (post.postStatus !== 'Published') throw new ZiteError('NOT_FOUND', 'That post is not available.');
+    guildId = post.guildId!; authorId = post.postAuthorUserId ?? ''; title = post.postTitle ?? '';
+  } else {
+    const reply = await zite.guildHallReplies.findOne({ id: data.targetId });
+    if (!reply || reply.replyStatus !== 'Visible') throw new ZiteError('NOT_FOUND', 'That reply is not available.');
+    const post = await postInGuild(String(reply.replyPostId ?? ''));
+    guildId = post.guildId!; authorId = reply.replyAuthorUserId ?? ''; title = post.postTitle ?? '';
   }
-  for (const row of existing) await table.delete({ id: row.id }).catch(() => undefined);
-  await table.create({ record: { reactionTargetId: data.targetId, reactionTargetType: data.targetType, reactionUserId: context.user.id, reactionType: data.reaction } });
-  return { reacted: true };
+  const { actor, membership } = await guildActor(context.user.id, guildId);
+  if (!(membership?.memberStatus === 'Active' || isGuildModerator(actor, guildId))) throw new ZiteError('FORBIDDEN', 'Join this Inkwell to react.');
+  const key = `${data.targetType}:${data.targetId}:${context.user.id}`;
+  const existing = await zite.guildPostReactions.findOne({ filters: { reactionKey: key } });
+  if (existing?.reactionType === data.reaction) {
+    await zite.guildPostReactions.delete({ id: existing.id });
+    return { reacted: false, reaction: null };
+  }
+  await zite.guildPostReactions.bulkCreate({ matchOn: ['reactionKey'], records: [{
+    reactionKey: key, reactionTargetId: data.targetId, reactionTargetType: data.targetType, reactionUserId: context.user.id, reactionType: data.reaction, reactionGuildId: guildId,
+  }] as any });
+  if (!existing && authorId && authorId !== context.user.id) {
+    await notifyMember(guildId, authorId, 'Someone reacted in your Inkwell', `${publicAccountName(context.user.name, 'A reader')} reacted “${data.reaction}” to your ${data.targetType === 'Post' ? 'post' : 'reply'} in “${title}”.`);
+  }
+  return { reacted: true, reaction: data.reaction };
 });
 
 export const reportGuildContent = signedInFn({
   method: 'POST',
-  description: 'Reports a guild or guild post to platform moderators (stored in Platform Reports)',
-}).validator(z.object({ guildId: z.string().min(1), targetType: z.enum(['Guild', 'Guild Post', 'Guild Reply']), targetId: z.string().min(1), category: z.enum(['Harassment', 'Bullying', 'Threats', 'Hate or discrimination', 'Impersonation', 'Spam', 'Inappropriate content', 'Other']), description: z.string().trim().min(5).max(2000) }))
-.handler(async ({ data, context }) => {
-  await requireNotRestricted(context.user.id);
-  const created = await zite.platformReports.create({ record: {
-    reportReference: `GR-${Date.now().toString(36).toUpperCase()}`,
-    reporterUserId: context.user.id,
-    targetType: data.targetType as any,
-    targetId: data.targetId,
-    category: data.category as any,
-    description: `${data.description}\nGuild: ${data.guildId}`,
-    status: 'New',
-  } } as any).catch(async () => zite.platformReports.create({ record: {
-    reportReference: `GR-${Date.now().toString(36).toUpperCase()}`,
-    reporterUserId: context.user.id,
-    targetType: 'Other',
-    targetId: data.targetId,
-    category: 'Other',
-    description: `${data.description}\nTarget: ${data.targetType} ${data.targetId}\nGuild: ${data.guildId}`,
-    status: 'New',
-  } }));
-  return { reported: true, id: created.id };
-});
-
-// ---------------------------------------------------------------------------
-// Guild admin + platform supervision
-// ---------------------------------------------------------------------------
-
-export const updateGuildSettings = signedInFn({
-  method: 'POST',
-  description: 'Updates guild banner, emblem, description, rules and category (guild admin or platform staff)',
+  description: 'Reports an Inkwell, post or reply to its moderators and platform staff (stored in Platform Reports)',
 }).validator(z.object({
   guildId: z.string().min(1),
-  name: z.string().trim().min(3).max(80).optional(),
-  category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).optional(),
-  description: z.string().trim().max(2000).optional(),
-  rules: z.string().trim().max(4000).optional(),
-  banner: safeAsset().optional().or(z.literal('')),
-  emblem: safeAsset().optional().or(z.literal('')),
+  targetType: z.enum(['Guild', 'Guild Post', 'Guild Reply']),
+  targetId: z.string().min(1),
+  category: z.enum(['Harassment', 'Bullying', 'Threats', 'Hate or discrimination', 'Impersonation', 'Spam', 'Inappropriate content', 'Other']),
+  description: z.string().trim().min(5).max(2000),
 }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds');
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  const actor = await actorFor(context.user.id);
-  if (!isGuildAdmin(actor, guild, guild.id!)) throw new ZiteError('FORBIDDEN', 'Only this guild’s admins, moderators or platform staff can change its settings.');
+  const guild = await loadGuild(data.guildId);
+  let reportedUserId: string | null = guild.creatorUserId?.startsWith('inkrealm') ? null : guild.creatorUserId ?? null;
+  if (data.targetType === 'Guild Post') {
+    const post = await postInGuild(data.targetId);
+    if (post.guildId !== guild.id) throw new ZiteError('BAD_REQUEST', 'That post is not in this Inkwell.');
+    reportedUserId = post.postAuthorUserId ?? null;
+  } else if (data.targetType === 'Guild Reply') {
+    const reply = await zite.guildHallReplies.findOne({ id: data.targetId });
+    if (!reply || reply.replyGuildId !== guild.id) throw new ZiteError('BAD_REQUEST', 'That reply is not in this Inkwell.');
+    reportedUserId = reply.replyAuthorUserId ?? null;
+  } else if (data.targetId !== guild.id) {
+    throw new ZiteError('BAD_REQUEST', 'Report target does not match this Inkwell.');
+  }
+  if (reportedUserId === context.user.id) throw new ZiteError('BAD_REQUEST', 'You cannot report your own content.');
+  const duplicate = await zite.platformReports.findOne({ filters: { reporterUserId: context.user.id, targetId: data.targetId, status: { notIn: ['Resolved', 'Dismissed'] } }, fields: ['id'] });
+  if (duplicate) return { reported: true, duplicate: true };
+  const reference = `IW-${Date.now().toString(36).toUpperCase()}`;
+  await zite.platformReports.create({ record: {
+    reportReference: reference, reporterUserId: context.user.id, reportedUserId, targetType: data.targetType, targetId: data.targetId,
+    targetUrl: inkwellUrl(guild.id), category: data.category, description: data.description, status: 'New',
+  } as any });
+  return { reported: true, duplicate: false, reference };
+});
+
+// ---------------------------------------------------------------------------
+// Inkwell management (leaders/moderators) — shared with Guild Hall Community
+// ---------------------------------------------------------------------------
+export const updateGuildSettings = signedInFn({
+  method: 'POST',
+  description: 'Updates an Inkwell’s name, category, description, rules, banner (with focal point) and emblem (Inkwell admins or platform staff)',
+}).validator(z.object({
+  guildId: z.string().min(1),
+  name: z.string().trim().min(3).max(80).optional(),
+  category: categoryEnum.optional(),
+  description: z.string().trim().max(2000).optional(),
+  rules: z.string().trim().max(4000).optional(),
+  banner: z.string().max(2000).optional(),
+  removeBanner: z.boolean().optional(),
+  bannerFocalX: focal.optional(),
+  bannerFocalY: focal.optional(),
+  emblem: z.string().max(2000).optional(),
+  removeEmblem: z.boolean().optional(),
+  introQuestions: z.array(z.string().trim().min(3).max(200)).max(5).optional(),
+}))
+.handler(async ({ data, context }) => {
+  await requireNotRestricted(context.user.id);
+  const guild = await loadGuild(data.guildId);
+  const { actor } = await guildActor(context.user.id, guild.id);
+  if (!isGuildAdmin(actor, guild, guild.id)) throw new ZiteError('FORBIDDEN', 'Only this Inkwell’s leaders, moderators or platform staff can change its settings.');
+  if (data.name && data.name.toLowerCase() !== String(guild.guildName ?? '').toLowerCase()) {
+    const clash = await zite.guilds.findOne({ filters: { guildName: data.name }, fields: ['id'] });
+    if (clash && clash.id !== guild.id) throw new ZiteError('CONFLICT', 'Another Inkwell already uses that name.');
+  }
   const record: Record<string, unknown> = {};
   if (data.name !== undefined) record.guildName = data.name;
   if (data.category !== undefined) record.guildCategory = data.category;
   if (data.description !== undefined) record.guildDescription = data.description;
   if (data.rules !== undefined) record.guildRules = data.rules;
-  if (data.banner !== undefined) record.guildBanner = data.banner ? [{ url: data.banner, filename: 'guild-banner' }] : null;
-  if (data.emblem !== undefined) record.guildEmblem = data.emblem ? [{ url: data.emblem, filename: 'guild-emblem' }] : null;
-  await tableClient('guilds').update({ id: data.guildId, record });
+  if (data.introQuestions !== undefined) record.introQuestions = JSON.stringify(data.introQuestions);
+  // Verified first; the current banner is only replaced once the new one passes.
+  if (data.banner) record.guildBanner = await verifyImageAsset(data.banner, 'banner', guild.id);
+  else if (data.removeBanner) record.guildBanner = [];
+  if (data.bannerFocalX !== undefined) record.bannerFocalX = data.bannerFocalX;
+  if (data.bannerFocalY !== undefined) record.bannerFocalY = data.bannerFocalY;
+  if (data.emblem) record.guildEmblem = await verifyImageAsset(data.emblem, 'emblem', guild.id);
+  else if (data.removeEmblem) record.guildEmblem = [];
+  if (!Object.keys(record).length) return { saved: true };
+  await zite.guilds.update({ id: guild.id, record: record as any });
+  if (data.banner || data.removeBanner || data.emblem || data.removeEmblem) {
+    await auditGuild(guild.id, 'Inkwell images changed', [data.banner && 'banner replaced', data.removeBanner && 'banner removed', data.emblem && 'emblem replaced', data.removeEmblem && 'emblem removed'].filter(Boolean).join(', '), context.user.id);
+  }
   return { saved: true };
 });
 
 export const manageGuildMember = signedInFn({
   method: 'POST',
-  description: 'Suspends, restores or removes a guild member and changes their guild role (guild admin or platform staff)',
+  description: 'Suspends, restores or removes an Inkwell member and changes their community role (Inkwell admins or platform staff)',
 }).validator(z.object({ guildId: z.string().min(1), membershipId: z.string().min(1), action: z.enum(['Suspend', 'Restore', 'Remove', 'MakeModerator', 'RemoveModerator', 'MakeLeader']) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers', 'guildModerators');
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  const actor = await actorFor(context.user.id);
-  if (!isGuildAdmin(actor, guild, guild.id!)) throw new ZiteError('FORBIDDEN', 'Only this guild’s admins or platform staff can manage members.');
-  // Leadership transfer is governance, not moderation: guild moderators manage
-  // members and content but cannot mint a new Leader (that would let a moderator
-  // promote themselves). Only the creator, active Leaders or platform staff.
-  if (data.action === 'MakeLeader' && !canTransferGuildLeadership(actor, guild, guild.id!)) {
-    throw new ZiteError('FORBIDDEN', 'Only this guild’s Leader or creator (or platform staff) can transfer leadership.');
-  }
-  const membership = await tableClient('guildMembers').findOne({ id: data.membershipId }).catch(() => undefined);
-  if (!membership || membership.memberGuildId !== data.guildId) throw new ZiteError('NOT_FOUND', 'That membership could not be found.');
-  if (String(guild.creatorUserId ?? '') === membership.memberUserId && data.action !== 'MakeLeader') {
-    throw new ZiteError('FORBIDDEN', 'The guild creator cannot be suspended or removed.');
-  }
+  const guild = await loadGuild(data.guildId);
+  const { actor } = await guildActor(context.user.id, guild.id);
+  if (!isGuildAdmin(actor, guild, guild.id)) throw new ZiteError('FORBIDDEN', 'Only this Inkwell’s leaders or platform staff can manage members.');
+  if (data.action === 'MakeLeader' && !canTransferGuildLeadership(actor, guild, guild.id)) throw new ZiteError('FORBIDDEN', 'Only this Inkwell’s founder, leaders or platform staff can grant leadership.');
+  const membership = await zite.guildMembers.findOne({ id: data.membershipId });
+  if (!membership || membership.memberGuildId !== guild.id) throw new ZiteError('NOT_FOUND', 'That membership could not be found.');
   const memberUserId = String(membership.memberUserId ?? '');
-  if (data.action === 'MakeLeader' && String(membership.memberStatus ?? '') !== 'Active') {
-    throw new ZiteError('FORBIDDEN', 'Only an active guild member can become Leader.');
-  }
-  if (data.action === 'Suspend') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Suspended' } });
-  if (data.action === 'Restore') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Active' } });
-  if (data.action === 'Remove') await tableClient('guildMembers').update({ id: membership.id, record: { memberStatus: 'Removed', memberRole: 'Member' } });
-  if (data.action === 'MakeLeader') await tableClient('guildMembers').update({ id: membership.id, record: { memberRole: 'Leader' } });
-  if (data.action === 'MakeModerator') {
-    const existing = (await tableClient('guildModerators').findAll({ filters: { moderatorGuildId: data.guildId, moderatorUserId: memberUserId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
-    if (!existing) await tableClient('guildModerators').create({ record: { moderatorGuildId: data.guildId, moderatorUserId: memberUserId, assignedByUserId: context.user.id, moderatorActive: true, assignedAt: nowIso() } });
-    await tableClient('guildMembers').update({ id: membership.id, record: { memberRole: 'Moderator' } }).catch(() => undefined);
-  }
-  if (data.action === 'RemoveModerator') {
-    const rows = (await tableClient('guildModerators').findAll({ filters: { moderatorGuildId: data.guildId, moderatorUserId: memberUserId }, limit: 10 }).catch(() => ({ records: [] as any[] }))).records;
-    for (const r of rows) await tableClient('guildModerators').update({ id: r.id, record: { moderatorActive: false } }).catch(() => undefined);
-    await tableClient('guildMembers').update({ id: membership.id, record: { memberRole: 'Member' } }).catch(() => undefined);
-  }
-  if (['Suspend', 'Restore', 'Remove', 'MakeModerator', 'MakeLeader'].includes(data.action)) await refreshGuildCount(data.guildId);
-  await auditGuild(data.guildId, `Guild member ${data.action}`, `Membership ${membership.id}`, context.user.id);
+  if (memberUserId === guild.creatorUserId && data.action !== 'MakeLeader') throw new ZiteError('FORBIDDEN', 'The Inkwell founder cannot be suspended, removed or demoted.');
+  if (memberUserId === context.user.id) throw new ZiteError('BAD_REQUEST', 'You cannot change your own membership here.');
+  if ((data.action === 'MakeLeader' || data.action === 'MakeModerator') && membership.memberStatus !== 'Active') throw new ZiteError('FORBIDDEN', 'Only an active member can be given a community role.');
+  const setMod = async (active: boolean) => {
+    const existing = await zite.guildModerators.findOne({ filters: { moderatorGuildId: guild.id, moderatorUserId: memberUserId } });
+    if (existing) await zite.guildModerators.update({ id: existing.id, record: { moderatorActive: active, ...(active ? { assignedByUserId: context.user.id, assignedAt: nowIso() } : {}) } as any });
+    else if (active) await zite.guildModerators.create({ record: { moderatorGuildId: guild.id, moderatorUserId: memberUserId, assignedByUserId: context.user.id, moderatorActive: true, assignedAt: nowIso() } as any });
+  };
+  if (data.action === 'Suspend') { await zite.guildMembers.update({ id: membership.id, record: { memberStatus: 'Suspended' } as any }); await setMod(false); }
+  if (data.action === 'Restore') await zite.guildMembers.update({ id: membership.id, record: { memberStatus: 'Active' } as any });
+  if (data.action === 'Remove') { await zite.guildMembers.update({ id: membership.id, record: { memberStatus: 'Removed', memberRole: 'Member' } as any }); await setMod(false); }
+  if (data.action === 'MakeLeader') await zite.guildMembers.update({ id: membership.id, record: { memberRole: 'Leader' } as any });
+  if (data.action === 'MakeModerator') { await setMod(true); await zite.guildMembers.update({ id: membership.id, record: { memberRole: 'Moderator' } as any }); }
+  if (data.action === 'RemoveModerator') { await setMod(false); await zite.guildMembers.update({ id: membership.id, record: { memberRole: 'Member' } as any }); }
+  await refreshGuildCounts(guild.id);
+  await auditGuild(guild.id, `Inkwell member ${data.action}`, `Membership ${membership.id}`, context.user.id);
+  const messages: Record<string, string> = {
+    Suspend: 'Your membership has been suspended by the Inkwell’s moderators.', Restore: 'Your membership has been restored.', Remove: 'You have been removed from the Inkwell.',
+    MakeModerator: 'You are now a moderator.', RemoveModerator: 'Your moderator role has ended.', MakeLeader: 'You are now a leader.',
+  };
+  await notifyMember(guild.id, memberUserId, `Update from ${guild.guildName ?? 'an Inkwell'}`, messages[data.action]);
   return { updated: true };
 });
 
-/** Lists guilds for the "Guilds and Supervision" admin page with management stats. */
+export const adminResolveGuildReport = signedInFn({
+  method: 'POST',
+  description: 'Resolves or dismisses an Inkwell content report (Inkwell moderators or platform staff)',
+}).validator(z.object({ guildId: z.string().min(1), reportId: z.string().min(1), action: z.enum(['Resolve', 'Dismiss']), decision: z.string().trim().max(2000).default(''), hideTarget: z.boolean().default(false) }))
+.handler(async ({ data, context }) => {
+  await requireNotRestricted(context.user.id);
+  const guild = await loadGuild(data.guildId);
+  const { actor } = await guildActor(context.user.id, guild.id);
+  if (!isGuildModerator(actor, guild.id)) throw new ZiteError('FORBIDDEN', 'Only this Inkwell’s moderators or platform staff can review its reports.');
+  const report = await zite.platformReports.findOne({ id: data.reportId });
+  if (!report || !String(report.targetUrl ?? '').includes(`inkwell=${guild.id}`)) throw new ZiteError('NOT_FOUND', 'That report is not for this Inkwell.');
+  await zite.platformReports.update({ id: report.id, record: { status: data.action === 'Resolve' ? 'Resolved' : 'Dismissed', decision: data.decision, assignedReviewerUserId: context.user.id, resolvedAt: nowIso() } as any });
+  if (data.hideTarget && data.action === 'Resolve') {
+    if (report.targetType === 'Guild Post') {
+      const post = await zite.guildHallPosts.findOne({ id: String(report.targetId ?? '') });
+      if (post?.guildId === guild.id) await zite.guildHallPosts.update({ id: post.id, record: { postStatus: 'Hidden' } as any });
+    } else if (report.targetType === 'Guild Reply') {
+      const reply = await zite.guildHallReplies.findOne({ id: String(report.targetId ?? '') });
+      if (reply?.replyGuildId === guild.id) await zite.guildHallReplies.update({ id: reply.id, record: { replyStatus: 'Hidden' } as any });
+    }
+  }
+  await auditGuild(guild.id, `Inkwell report ${data.action.toLowerCase()}d`, `Report ${data.reportId}: ${data.decision}`, context.user.id);
+  if (report.reporterUserId) await notifyMember(guild.id, report.reporterUserId, 'Your report was reviewed', `Report ${report.reportReference ?? ''} in ${guild.guildName ?? 'an Inkwell'} was ${data.action === 'Resolve' ? 'resolved' : 'reviewed and closed'}.`);
+  return { updated: true };
+});
+
+// ---------------------------------------------------------------------------
+// Guild Hall Community (staff) — same records
+// ---------------------------------------------------------------------------
 export const listGuildsForSupervision = signedInFn({
   method: 'GET',
-  description: 'Lists every guild with creator, members, status, moderators, reported content and activity for platform supervision',
+  description: 'Guild Hall Community directory: every Inkwell with banner, creator, members, status, moderators, reported content and activity',
 }).handler(async ({ context }) => {
   await requireNotRestricted(context.user.id);
   await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
-  if (!(await hasCapability('guilds'))) return { synced: false, message: NOT_SYNCED_MESSAGE, guilds: [] };
-  const [rows, memberships, moderators, posts, reports] = await Promise.all([
-    findAllRows<any>(tableClient('guilds'), {}),
-    tableClient('guildMembers').findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] })),
-    tableClient('guildModerators').findAll({ filters: { moderatorActive: true }, limit: 2000 }).catch(() => ({ records: [] as any[] })),
-    zite.guildHallPosts.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] })),
-    zite.platformReports.findAll({ limit: 2000 }).catch(() => ({ records: [] as any[] })),
+  const [rows, moderators, reports] = await Promise.all([
+    findAllRows<GuildRow>(zite.guilds, {}),
+    findAllRows<any>(zite.guildModerators, { filters: { moderatorActive: true }, fields: ['moderatorGuildId', 'moderatorUserId'] }),
+    findAllRows<any>(zite.platformReports, { filters: { targetUrl: { contains: 'inkwell=' }, status: { notIn: ['Resolved', 'Dismissed'] } }, fields: ['targetUrl'] }),
   ]);
-  const directory = await memberDirectory();
-  const reportCounts = new Map<string, number>();
-  for (const r of reports.records) {
-    if (['Resolved', 'Dismissed'].includes(String(r.status ?? ''))) continue;
-    const id = String(r.targetId ?? '');
-    if (id) reportCounts.set(id, (reportCounts.get(id) ?? 0) + 1);
-  }
+  const directory = await directoryFor([...rows.map(g => g.creatorUserId ?? ''), ...moderators.map(m => String(m.moderatorUserId))]);
   return {
     synced: true,
     message: '',
     guilds: rows.map(g => {
-      const memberRows = memberships.records.filter((m: any) => m.memberGuildId === g.id);
-      const modRows = moderators.records.filter((m: any) => m.moderatorGuildId === g.id);
-      const postRows = posts.records.filter((p: any) => String(p.guildId ?? '') === g.id);
-      const reported = postRows.filter((p: any) => reportCounts.has(String(p.id))).reduce((n: number, p: any) => n + (reportCounts.get(String(p.id)) ?? 0), 0) + (reportCounts.get(String(g.id)) ?? 0);
-      const creator = directory.get(String(g.creatorUserId ?? ''));
-      const lastPost = postRows.map((p: any) => String(p.createdAt ?? '')).sort().pop() ?? '';
+      const shape = guildShape(g);
+      const mods = moderators.filter(m => m.moderatorGuildId === g.id);
       return {
-        id: g.id,
-        name: g.guildName ?? 'Untitled Guild',
-        slug: g.guildSlug ?? '',
-        category: g.guildCategory ?? 'General',
-        status: g.guildStatus ?? 'Active',
-        official: Boolean(g.guildOfficial),
-        creatorUserId: g.creatorUserId ?? '',
-        creatorName: String(g.creatorUserId ?? '') === 'inkrealm-official' ? 'INKREALM Official' : creator?.name ?? 'INKREALM Member',
-        memberCount: memberRows.filter((m: any) => (m.memberStatus ?? 'Active') === 'Active').length,
-        createdAt: g.createdAt ?? null,
-        moderators: modRows.map((m: any) => ({ userId: m.moderatorUserId ?? '', name: directory.get(String(m.moderatorUserId ?? ''))?.name ?? 'INKREALM Moderator', memberId: directory.get(String(m.moderatorUserId ?? ''))?.memberId ?? null })),
-        reportedContent: reported,
-        postCount: postRows.length,
-        lastActivityAt: lastPost || g.lastActivityAt || null,
-        banner: g.guildBanner?.[0]?.url ?? '',
-        emblem: g.guildEmblem?.[0]?.url ?? '',
-        description: g.guildDescription ?? '',
-        rules: g.guildRules ?? '',
+        ...shape,
+        creatorName: shape.creatorUserId.startsWith('inkrealm') ? 'INKREALM Official' : directory.get(shape.creatorUserId)?.name ?? 'INKREALM Member',
+        moderators: mods.map(m => ({ userId: String(m.moderatorUserId), name: directory.get(String(m.moderatorUserId))?.name ?? 'INKREALM Moderator', memberId: directory.get(String(m.moderatorUserId))?.memberId ?? null })),
+        reportedContent: reports.filter(r => String(r.targetUrl ?? '').includes(`inkwell=${g.id}`)).length,
       };
     }),
   };
@@ -955,129 +870,95 @@ export const listGuildsForSupervision = signedInFn({
 
 const officialGuildInput = z.object({
   name: z.string().trim().min(3).max(80),
-  category: z.enum(['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General']).default('General'),
+  category: categoryEnum.default('General'),
   description: z.string().trim().min(10).max(2000),
   rules: z.string().trim().max(4000).default(''),
-  banner: safeAsset().optional().or(z.literal('')),
-  emblem: safeAsset().optional().or(z.literal('')),
+  banner: z.string().max(2000).optional(),
+  emblem: z.string().max(2000).optional(),
 });
 
 export const adminCreateOfficialGuild = signedInFn({
   method: 'POST',
-  description: 'Creates an official INKREALM guild (Owner/Co-owner/Admin only, no InkDrops cost)',
+  description: 'Creates an official INKREALM Inkwell (Owner/Co-owner/Admin only, no InkDrops cost)',
 }).validator(officialGuildInput)
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
   await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
-  await capabilityOrThrow('guilds');
-  const table = tableClient('guilds');
-  const existing = await findAllRows<any>(table, {});
-  if (existing.some(g => String(g.guildName ?? '').toLowerCase() === data.name.toLowerCase())) throw new ZiteError('CONFLICT', 'A guild with that name already exists.');
-  const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'guild';
-  const created = await table.create({ record: {
-    guildName: data.name,
-    guildSlug: slug,
-    guildCategory: data.category,
-    guildDescription: data.description,
-    guildRules: data.rules,
-    guildBanner: data.banner ? [{ url: data.banner, filename: 'guild-banner' }] : null,
-    guildEmblem: data.emblem ? [{ url: data.emblem, filename: 'guild-emblem' }] : null,
-    guildStatus: 'Active',
-    guildOfficial: true,
-    creatorUserId: 'inkrealm-official',
-    memberCount: 0,
-  } });
-  await auditGuild(created.id, 'Official guild created', `${data.name}`, context.user.id);
+  const clash = await zite.guilds.findOne({ filters: { guildName: data.name }, fields: ['id'] });
+  if (clash) throw new ZiteError('CONFLICT', 'An Inkwell with that name already exists.');
+  const banner = data.banner ? await verifyImageAsset(data.banner, 'banner', 'official') : [];
+  const emblem = data.emblem ? await verifyImageAsset(data.emblem, 'emblem', 'official') : [];
+  const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'inkwell';
+  const created = await zite.guilds.create({ record: {
+    guildName: data.name, guildSlug: slug, guildCategory: data.category, guildDescription: data.description, guildRules: data.rules,
+    guildBanner: banner, guildEmblem: emblem, bannerFocalX: 50, bannerFocalY: 50, guildStatus: 'Active', guildOfficial: true, guildFeatured: false,
+    creatorUserId: 'inkrealm-official', memberCount: 0, postCount: 0, lastActivityAt: nowIso(),
+  } as any });
+  await auditGuild(created.id, 'Official Inkwell created', data.name, context.user.id);
   return { created: true, id: created.id };
 });
 
 export const adminSetGuildStatus = signedInFn({
   method: 'POST',
-  description: 'Suspends, restores or archives a guild (Owner/Co-owner/Admin only)',
+  description: 'Suspends, restores or archives an Inkwell (Owner/Co-owner/Admin only)',
 }).validator(z.object({ guildId: z.string().min(1), status: z.enum(['Active', 'Suspended', 'Archived']) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
   await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
-  await capabilityOrThrow('guilds');
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  await tableClient('guilds').update({ id: data.guildId, record: { guildStatus: data.status } });
-  await auditGuild(data.guildId, `Guild status set to ${data.status}`, String(guild.guildName ?? ''), context.user.id);
+  const guild = await loadGuild(data.guildId);
+  await zite.guilds.update({ id: guild.id, record: { guildStatus: data.status } as any });
+  await auditGuild(guild.id, `Inkwell status set to ${data.status}`, String(guild.guildName ?? ''), context.user.id);
+  if (guild.creatorUserId) await notifyMember(guild.id, guild.creatorUserId, `Your Inkwell is now ${data.status}`, `Platform staff set ${guild.guildName ?? 'your Inkwell'} to ${data.status}.`);
   return { updated: true, status: data.status };
+});
+
+export const adminSetGuildFeatured = signedInFn({
+  method: 'POST',
+  description: 'Features or un-features an Inkwell on the discovery page (Owner/Co-owner/Admin only)',
+}).validator(z.object({ guildId: z.string().min(1), featured: z.boolean() }))
+.handler(async ({ data, context }) => {
+  await requireNotRestricted(context.user.id);
+  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
+  const guild = await loadGuild(data.guildId);
+  await zite.guilds.update({ id: guild.id, record: { guildFeatured: data.featured } as any });
+  await auditGuild(guild.id, data.featured ? 'Inkwell featured' : 'Inkwell un-featured', String(guild.guildName ?? ''), context.user.id);
+  return { updated: true };
 });
 
 export const adminAssignGuildModerator = signedInFn({
   method: 'POST',
-  description: 'Assigns or removes a member as a moderator scoped to one guild (Owner/Co-owner/Admin only)',
+  description: 'Assigns or removes a moderator scoped to one Inkwell (Owner/Co-owner/Admin only)',
 }).validator(z.object({ guildId: z.string().min(1), userId: z.string().min(1), action: z.enum(['Assign', 'Remove']) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
   await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
-  await capabilityOrThrow('guilds', 'guildModerators');
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  const user = await findAuthUser(data.userId);
-  if (!user) throw new ZiteError('NOT_FOUND', 'That member account does not exist.');
-  const table = tableClient('guildModerators');
-  const existing = (await table.findAll({ filters: { moderatorGuildId: data.guildId, moderatorUserId: data.userId }, limit: 1 }).catch(() => ({ records: [] as any[] }))).records[0];
+  const guild = await loadGuild(data.guildId);
+  if (!(await findAuthUser(data.userId))) throw new ZiteError('NOT_FOUND', 'That member account does not exist.');
+  const existing = await zite.guildModerators.findOne({ filters: { moderatorGuildId: guild.id, moderatorUserId: data.userId } });
   if (data.action === 'Assign') {
-    if (existing) await table.update({ id: existing.id, record: { moderatorActive: true, assignedByUserId: context.user.id, assignedAt: nowIso() } });
-    else await table.create({ record: { moderatorGuildId: data.guildId, moderatorUserId: data.userId, assignedByUserId: context.user.id, moderatorActive: true, assignedAt: nowIso() } });
+    if (existing) await zite.guildModerators.update({ id: existing.id, record: { moderatorActive: true, assignedByUserId: context.user.id, assignedAt: nowIso() } as any });
+    else await zite.guildModerators.create({ record: { moderatorGuildId: guild.id, moderatorUserId: data.userId, assignedByUserId: context.user.id, moderatorActive: true, assignedAt: nowIso() } as any });
   } else if (existing) {
-    await table.update({ id: existing.id, record: { moderatorActive: false } });
+    await zite.guildModerators.update({ id: existing.id, record: { moderatorActive: false } as any });
   }
-  await auditGuild(data.guildId, `Guild moderator ${data.action}`, `User ${data.userId}`, context.user.id);
+  await auditGuild(guild.id, `Inkwell moderator ${data.action}`, `User ${data.userId}`, context.user.id);
   return { updated: true };
 });
-
-export const adminResolveGuildReport = signedInFn({
-  method: 'POST',
-  description: 'Resolves or dismisses a guild content report (guild moderator or platform staff)',
-}).validator(z.object({ guildId: z.string().min(1), reportId: z.string().min(1), action: z.enum(['Resolve', 'Dismiss']), decision: z.string().trim().max(2000).default(''), hideTarget: z.boolean().default(false) }))
-.handler(async ({ data, context }) => {
-  await requireNotRestricted(context.user.id);
-  await capabilityOrThrow('guilds', 'guildMembers');
-  const actor = await actorFor(context.user.id);
-  const guild = await tableClient('guilds').findOne({ id: data.guildId }).catch(() => undefined);
-  if (!guild) throw new ZiteError('NOT_FOUND', 'That guild does not exist.');
-  if (!isGuildModerator(actor, data.guildId)) throw new ZiteError('FORBIDDEN', 'Only this guild’s moderators or platform staff can review its reports.');
-  const report = await zite.platformReports.findOne({ id: data.reportId });
-  if (!report) throw new ZiteError('NOT_FOUND', 'That report no longer exists.');
-  const record: Record<string, unknown> = { status: data.action === 'Resolve' ? 'Resolved' : 'Dismissed', decision: data.decision, assignedReviewerUserId: context.user.id, resolvedAt: nowIso() };
-  await zite.platformReports.update({ id: report.id, record: record as any }).catch(() => zite.platformReports.update({ id: report.id, record: { status: data.action === 'Resolve' ? 'Resolved' : 'Dismissed', decision: data.decision } as any }));
-  if (data.hideTarget && data.action === 'Resolve') {
-    const post = await zite.guildHallPosts.findOne({ id: String(report.targetId ?? '') }).catch(() => undefined);
-    if (post && String((post as any).guildId ?? '') === data.guildId) {
-      await zite.guildHallPosts.update({ id: post.id, record: { postStatus: 'Hidden' } });
-    }
-  }
-  await auditGuild(data.guildId, `Guild report ${data.action.toLowerCase()}d`, `Report ${data.reportId}: ${data.decision}`, context.user.id);
-  return { updated: true };
-});
-
-async function auditGuild(targetId: string, reason: string, notes: string, actorId: string) {
-  try {
-    await zite.moderationAndAudit.create({ record: { targetType: 'Guild', targetId, caseType: 'Security', caseStatus: 'Actioned', reasonAndEvidence: reason, decisionNotes: notes, reviewedBy: actorId } });
-  } catch {
-    // best-effort
-  }
-}
 
 export const getGuildModerationContext = signedInFn({
   method: 'GET',
-  description: 'Returns guilds a moderator can act on and platform staff candidate moderators',
+  description: 'Returns the Inkwells a moderator can act on and, for platform staff, candidate moderators',
 }).handler(async ({ context }) => {
   await requireNotRestricted(context.user.id);
-  if (!(await hasCapability('guilds'))) return { synced: false, guilds: [], candidates: [] };
-  const actor = await actorFor(context.user.id);
-  const supervisor = isPlatformGuildSupervisor(actor.roles);
-  const rows = await findAllRows<any>(tableClient('guilds'), {});
-  const dir = await memberDirectory();
+  const roles = await listActiveRoles(context.user.id);
+  const supervisor = isPlatformGuildSupervisor(roles);
+  const modRows = await zite.guildModerators.findAll({ filters: { moderatorUserId: context.user.id, moderatorActive: true }, fields: ['moderatorGuildId'], limit: 200 });
+  const modIds = new Set(modRows.records.map(r => String(r.moderatorGuildId)));
+  const rows = await findAllRows<GuildRow>(zite.guilds, {});
+  const users = supervisor ? (await zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 500 }).catch(() => ({ records: [] as any[] }))).records as any[] : [];
   return {
     synced: true,
-    guilds: rows.filter(g => supervisor || actor.moderatorGuildIds.includes(String(g.id)) || String(g.creatorUserId ?? '') === context.user.id).map(guildShape),
-    candidates: supervisor
-      ? [...dir.entries()].slice(0, 500).map(([id, info]) => ({ id, name: info.name, memberId: info.memberId }))
-      : [],
+    guilds: rows.filter(g => supervisor || modIds.has(g.id) || g.creatorUserId === context.user.id).map(guildShape),
+    candidates: users.map(u => ({ id: String(u.id), name: publicAccountName(u.name, 'INKREALM Member'), memberId: null as string | null })),
   };
 });

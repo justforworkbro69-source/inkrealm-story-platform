@@ -2076,6 +2076,31 @@
                   "value": "hKqT",
                   "label": "Community Event",
                   "color": "green"
+                },
+                {
+                  "value": "mr2Y",
+                  "label": "Guild Discussion",
+                  "color": "red"
+                },
+                {
+                  "value": "hK9q",
+                  "label": "Guild Question",
+                  "color": "yellow"
+                },
+                {
+                  "value": "iCCm",
+                  "label": "Guild Announcement",
+                  "color": "green"
+                },
+                {
+                  "value": "pUTy",
+                  "label": "Guild Event",
+                  "color": "pink"
+                },
+                {
+                  "value": "nXCL",
+                  "label": "Featured Story",
+                  "color": "lime"
                 }
               ],
               "disableColors": false
@@ -2102,6 +2127,75 @@
                 }
               ],
               "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "ftxjYDJGi9d",
+          "sdkName": "guildId",
+          "definition": {
+            "name": "Guild Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcJb6j8C1sQ",
+          "sdkName": "postPinned",
+          "definition": {
+            "name": "Post Pinned",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpRUuPYc1SS",
+          "sdkName": "postImage",
+          "definition": {
+            "name": "Post Image",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdLHyD8kBpZ",
+          "sdkName": "postUpdatedAt",
+          "definition": {
+            "name": "Post Updated At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fvsvddvCjsD",
+          "sdkName": "eventDate",
+          "definition": {
+            "name": "Event Date",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fsUY7rmMmqC",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
             }
           }
         }
@@ -2169,6 +2263,38 @@
                 }
               ],
               "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "frXnxquj488",
+          "sdkName": "parentReplyId",
+          "definition": {
+            "name": "Parent Reply Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpomEfkoYYx",
+          "sdkName": "replyGuildId",
+          "definition": {
+            "name": "Reply Guild Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxhkTMotdKV",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
             }
           }
         }
@@ -4438,6 +4564,21 @@
                   "value": "ttV8",
                   "label": "Other",
                   "color": "pink"
+                },
+                {
+                  "value": "u3YR",
+                  "label": "Guild",
+                  "color": "lime"
+                },
+                {
+                  "value": "9GnD",
+                  "label": "Guild Post",
+                  "color": "tangerine"
+                },
+                {
+                  "value": "agHB",
+                  "label": "Guild Reply",
+                  "color": "emerald"
                 }
               ],
               "disableColors": false
@@ -6342,6 +6483,687 @@
           "definition": {
             "name": "Added At",
             "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "to544z9WkDU",
+      "sdkName": "guilds",
+      "name": "Guilds",
+      "primaryFieldId": "fqdka7FqACy",
+      "fields": [
+        {
+          "id": "fqdka7FqACy",
+          "sdkName": "guildName",
+          "definition": {
+            "name": "Guild Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f64STuYhYpA",
+          "sdkName": "guildSlug",
+          "definition": {
+            "name": "Guild Slug",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fck7iKVwVFz",
+          "sdkName": "guildCategory",
+          "definition": {
+            "name": "Guild Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "cJg1",
+                  "label": "General",
+                  "color": "purple"
+                },
+                {
+                  "value": "28yh",
+                  "label": "Fantasy",
+                  "color": "orange"
+                },
+                {
+                  "value": "wuUT",
+                  "label": "Science Fiction",
+                  "color": "blue"
+                },
+                {
+                  "value": "uRT9",
+                  "label": "Romance",
+                  "color": "gray"
+                },
+                {
+                  "value": "ugJE",
+                  "label": "Mystery & Detective",
+                  "color": "red"
+                },
+                {
+                  "value": "k1mq",
+                  "label": "Horror",
+                  "color": "yellow"
+                },
+                {
+                  "value": "3f5Z",
+                  "label": "Action & Adventure",
+                  "color": "green"
+                },
+                {
+                  "value": "dgrT",
+                  "label": "Historical Fiction",
+                  "color": "pink"
+                },
+                {
+                  "value": "61aA",
+                  "label": "Cultivation & Martial Arts",
+                  "color": "lime"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f9PFsqS1bPN",
+          "sdkName": "guildDescription",
+          "definition": {
+            "name": "Guild Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgm983yMTXb",
+          "sdkName": "guildRules",
+          "definition": {
+            "name": "Guild Rules",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjHi9GNffN2",
+          "sdkName": "guildBanner",
+          "definition": {
+            "name": "Guild Banner",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxAK4iPSFqa",
+          "sdkName": "bannerFocalX",
+          "definition": {
+            "name": "Banner Focal X",
+            "type": "number",
+            "template": {
+              "defaultValue": 50,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "foQVtdo6dME",
+          "sdkName": "bannerFocalY",
+          "definition": {
+            "name": "Banner Focal Y",
+            "type": "number",
+            "template": {
+              "defaultValue": 50,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f2KqmaVusNq",
+          "sdkName": "guildEmblem",
+          "definition": {
+            "name": "Guild Emblem",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fm2GcPkFsfy",
+          "sdkName": "guildStatus",
+          "definition": {
+            "name": "Guild Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "32bo",
+                  "label": "Active",
+                  "color": "purple"
+                },
+                {
+                  "value": "5Qux",
+                  "label": "Suspended",
+                  "color": "orange"
+                },
+                {
+                  "value": "ugYh",
+                  "label": "Archived",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fssMR2LWZSi",
+          "sdkName": "guildOfficial",
+          "definition": {
+            "name": "Guild Official",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmtzjgmg7pR",
+          "sdkName": "guildFeatured",
+          "definition": {
+            "name": "Guild Featured",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftYizuj6kZp",
+          "sdkName": "creatorUserId",
+          "definition": {
+            "name": "Creator User Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fg9ZcsLsvoQ",
+          "sdkName": "memberCount",
+          "definition": {
+            "name": "Member Count",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fcurrHGGvBS",
+          "sdkName": "postCount",
+          "definition": {
+            "name": "Post Count",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fddHbGECge8",
+          "sdkName": "introQuestions",
+          "definition": {
+            "name": "Intro Questions",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdhD4MtfvcT",
+          "sdkName": "lastActivityAt",
+          "definition": {
+            "name": "Last Activity At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fkDce9VGn4J",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tjq2jBpu2Qv",
+      "sdkName": "guildMembers",
+      "name": "Guild Members",
+      "primaryFieldId": "fjqJFvYuA9D",
+      "fields": [
+        {
+          "id": "fjqJFvYuA9D",
+          "sdkName": "membershipKey",
+          "definition": {
+            "name": "Membership Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fm1fyu821Kp",
+          "sdkName": "memberGuildId",
+          "definition": {
+            "name": "Member Guild Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdUciTGxPSW",
+          "sdkName": "memberUserId",
+          "definition": {
+            "name": "Member User Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuVeFCUDGaE",
+          "sdkName": "memberRole",
+          "definition": {
+            "name": "Member Role",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "f8TV",
+                  "label": "Leader",
+                  "color": "purple"
+                },
+                {
+                  "value": "rhZS",
+                  "label": "Moderator",
+                  "color": "orange"
+                },
+                {
+                  "value": "3YVA",
+                  "label": "Member",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "frZq8HJwLjd",
+          "sdkName": "memberStatus",
+          "definition": {
+            "name": "Member Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "sdDM",
+                  "label": "Active",
+                  "color": "purple"
+                },
+                {
+                  "value": "6GQA",
+                  "label": "Suspended",
+                  "color": "orange"
+                },
+                {
+                  "value": "qgJB",
+                  "label": "Removed",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f3FM397W8tR",
+          "sdkName": "interestAnswers",
+          "definition": {
+            "name": "Interest Answers",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2jQj8nav7c",
+          "sdkName": "memberPreferences",
+          "definition": {
+            "name": "Member Preferences",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffJ2CyVUPAt",
+          "sdkName": "joinedAt",
+          "definition": {
+            "name": "Joined At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fspvkYzTYYS",
+          "sdkName": "lastActiveAt",
+          "definition": {
+            "name": "Last Active At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t7bHLnrbvCE",
+      "sdkName": "guildModerators",
+      "name": "Guild Moderators",
+      "primaryFieldId": "fpBnbTW6j9R",
+      "fields": [
+        {
+          "id": "fpBnbTW6j9R",
+          "sdkName": "moderatorGuildId",
+          "definition": {
+            "name": "Moderator Guild Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvJRUotqEmZ",
+          "sdkName": "moderatorUserId",
+          "definition": {
+            "name": "Moderator User Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9r11A4fcjE",
+          "sdkName": "assignedByUserId",
+          "definition": {
+            "name": "Assigned By User Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmms9HzzvDU",
+          "sdkName": "moderatorActive",
+          "definition": {
+            "name": "Moderator Active",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgJxnqw5Bq2",
+          "sdkName": "assignedAt",
+          "definition": {
+            "name": "Assigned At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t9VxP2qJho9",
+      "sdkName": "guildPostReactions",
+      "name": "Guild Post Reactions",
+      "primaryFieldId": "fvh84bGtyb1",
+      "fields": [
+        {
+          "id": "fvh84bGtyb1",
+          "sdkName": "reactionKey",
+          "definition": {
+            "name": "Reaction Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fg7tw88sa2m",
+          "sdkName": "reactionTargetId",
+          "definition": {
+            "name": "Reaction Target Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fn2Q6rgRwxJ",
+          "sdkName": "reactionTargetType",
+          "definition": {
+            "name": "Reaction Target Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "o2S7",
+                  "label": "Post",
+                  "color": "purple"
+                },
+                {
+                  "value": "qUtW",
+                  "label": "Reply",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fmbAhX4Mrdi",
+          "sdkName": "reactionUserId",
+          "definition": {
+            "name": "Reaction User Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvwtyDpbNeS",
+          "sdkName": "reactionType",
+          "definition": {
+            "name": "Reaction Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "ecBk",
+                  "label": "Like",
+                  "color": "purple"
+                },
+                {
+                  "value": "5K1D",
+                  "label": "Love",
+                  "color": "orange"
+                },
+                {
+                  "value": "3gSX",
+                  "label": "Insightful",
+                  "color": "blue"
+                },
+                {
+                  "value": "7Tb6",
+                  "label": "Support",
+                  "color": "gray"
+                },
+                {
+                  "value": "xjTG",
+                  "label": "Funny",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fj2LxrhgEyd",
+          "sdkName": "reactionGuildId",
+          "definition": {
+            "name": "Reaction Guild Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tb552AyXe5U",
+      "sdkName": "inkDropsTransactions",
+      "name": "InkDrops Transactions",
+      "primaryFieldId": "fn1vT9ckGPB",
+      "fields": [
+        {
+          "id": "fn1vT9ckGPB",
+          "sdkName": "transactionReference",
+          "definition": {
+            "name": "Transaction Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5j26mHnspu",
+          "sdkName": "transactionUserId",
+          "definition": {
+            "name": "Transaction User Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8h4P4zDMkw",
+          "sdkName": "transactionAmount",
+          "definition": {
+            "name": "Transaction Amount",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f8SayWatoYW",
+          "sdkName": "transactionType",
+          "definition": {
+            "name": "Transaction Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "b2KE",
+                  "label": "Debit",
+                  "color": "purple"
+                },
+                {
+                  "value": "bfc6",
+                  "label": "Credit",
+                  "color": "orange"
+                },
+                {
+                  "value": "gykq",
+                  "label": "Refund",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fwaAUhqhaoa",
+          "sdkName": "transactionReason",
+          "definition": {
+            "name": "Transaction Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpMoksMCRWx",
+          "sdkName": "transactionBalanceAfter",
+          "definition": {
+            "name": "Transaction Balance After",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f8bVDGAJtkq",
+          "sdkName": "idempotencyKey",
+          "definition": {
+            "name": "Idempotency Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsmECAkL2MS",
+          "sdkName": "referenceGuildId",
+          "definition": {
+            "name": "Reference Guild Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8QWTDFjxJ1",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
             "template": {
               "timezone": "",
               "dateFormat": "local",

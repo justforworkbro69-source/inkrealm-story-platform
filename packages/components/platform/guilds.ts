@@ -7,6 +7,10 @@
  * (Owner / Co-owner / Admin) share supervision over every guild.
  */
 
+/** Canonical Inkwell categories, shared by the UI, server validation and the Guilds table. */
+export const GUILD_CATEGORIES = ['General', 'Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts'] as const;
+export type GuildCategory = (typeof GUILD_CATEGORIES)[number];
+
 export type OfficialGuild = {
   key: string;
   name: string;

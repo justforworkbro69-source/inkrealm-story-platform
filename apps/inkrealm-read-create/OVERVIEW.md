@@ -38,6 +38,12 @@ InkRealm's central mission is to make publishing original stories accessible, or
 - Explore stories by genre and other discovery categories.
 - Access author and story information.
 
+### Community (Inkwells & Guild Hall Community)
+
+- **Inkwells** is the reader-facing community inside Read & Create: discover, join and take part in genre circles with their own banners, emblems, rules, discussions, announcements, events and members.
+- Readers can found their own Inkwell for 10 InkDrops (charged once, only when creation succeeds).
+- **Guild Hall Community** is the staff interface to the same community records (directory, status, featuring, moderators, banners).
+
 ### Writer's Studio
 
 The Writer's Studio is the creative headquarters for authors.

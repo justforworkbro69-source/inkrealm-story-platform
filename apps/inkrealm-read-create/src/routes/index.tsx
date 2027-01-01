@@ -115,7 +115,7 @@ function InkRealmHome() {
   const [stories,setStories]=useState(loadedStories.stories);
   const user = useRouteContext({ from: '__root__' }).user;
   useEffect(()=>setStories(loadedStories.stories),[loadedStories.stories]);
-  const [page, setPageState] = useState(() => { if (typeof window === 'undefined') return 'home'; const url = new URL(window.location.href); const hashParams = new URLSearchParams(url.hash.slice(1)); return url.searchParams.get('invite') || hashParams.has('invite') ? 'invites' : window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : 'home'; });
+  const [page, setPageState] = useState(() => { if (typeof window === 'undefined') return 'home'; const url = new URL(window.location.href); const hashParams = new URLSearchParams(url.hash.slice(1)); return url.searchParams.get('invite') || hashParams.has('invite') ? 'invites' : url.searchParams.get('inkwell') ? 'guild' : window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : 'home'; });
   const [cataloguePage,setCataloguePage]=useState(1);
   const [catalogueStories,setCatalogueStories]=useState<Story[]>([]);
   const [catalogueTotal,setCatalogueTotal]=useState(0);

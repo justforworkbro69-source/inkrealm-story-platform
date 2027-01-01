@@ -3,18 +3,22 @@ import { Plus, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import {
   adminAssignGuildModerator,
   adminCreateOfficialGuild,
+  adminSetGuildFeatured,
   adminSetGuildStatus,
   getGuildModerationContext,
   listGuildsForSupervision,
   updateGuildSettings,
 } from '../lib/guild.functions';
 import { MemberIdChip } from './MemberProfilePanel';
+import { GUILD_CATEGORIES } from '@project/components/platform/guilds';
+import { BannerImage } from './inkwells/ui';
+import { BannerEditor, EmblemPicker, type BannerValue } from './inkwells/BannerEditor';
 
 type SupervisionRaw = Awaited<ReturnType<typeof listGuildsForSupervision>>;
 type Row = SupervisionRaw['guilds'][number];
 type Supervision = { synced: boolean; message?: string; guilds: Row[] };
 
-const CATEGORIES = ['Fantasy', 'Science Fiction', 'Romance', 'Mystery & Detective', 'Horror', 'Action & Adventure', 'Historical Fiction', 'Cultivation & Martial Arts', 'General'] as const;
+const CATEGORIES = GUILD_CATEGORIES;
 
 export default function GuildSupervisionPanel() {
   const [data, setData] = useState<Supervision | null>(null);
@@ -127,7 +131,7 @@ export default function GuildSupervisionPanel() {
             <tbody>
               {data.guilds.filter(g => !search.trim() || (g.name + ' ' + g.category + ' ' + g.creatorName).toLowerCase().includes(search.trim().toLowerCase())).map(g => (
                 <tr key={g.id} className="border-t border-[#1b1529] align-top">
-                  <td className="p-3"><div className="font-bold">{g.name}</div>{g.official && <span className="mt-1 inline-block rounded-full bg-[#221b36] px-2 py-0.5 text-[12px] font-black uppercase">Official</span>}</td>
+                  <td className="p-3"><div className="flex items-center gap-3"><BannerImage src={g.banner} focalX={g.bannerFocalX} focalY={g.bannerFocalY} category={g.category} name={g.name} className="h-10 w-20 shrink-0 rounded-md" /><div className="font-bold">{g.name}</div></div>{g.official && <span className="mt-1 inline-block rounded-full bg-[#221b36] px-2 py-0.5 text-[12px] font-black uppercase">Official</span>}</td>
                   <td className="p-3">{g.category}</td>
                   <td className="p-3 text-xs">{g.creatorName}</td>
                   <td className="p-3">{g.memberCount}</td>
@@ -153,9 +157,12 @@ export default function GuildSupervisionPanel() {
             <div className="flex flex-wrap gap-2">
               {selected.status !== 'Active' && <button disabled={busy} onClick={() => void run(() => adminSetGuildStatus({ data: { guildId: selected.id, status: 'Active' } }), 'Guild restored to Active.')} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white">Restore guild</button>}
               {selected.status === 'Active' && <button disabled={busy} onClick={() => void run(() => adminSetGuildStatus({ data: { guildId: selected.id, status: 'Suspended' } }), 'Guild suspended.')} className="rounded-lg border border-amber-500/50 px-3 py-1.5 text-xs font-bold text-amber-200">Suspend</button>}
+              <button disabled={busy} onClick={() => void run(() => adminSetGuildFeatured({ data: { guildId: selected.id, featured: !selected.featured } }), selected.featured ? 'Removed from Featured.' : 'Now featured on Inkwells.')} className="rounded-lg border border-[#e2c27a]/50 px-3 py-1.5 text-xs font-bold text-[#ecd39a]">{selected.featured ? 'Unfeature' : 'Feature'}</button>
               {selected.status !== 'Archived' && <button disabled={busy} onClick={() => void run(() => adminSetGuildStatus({ data: { guildId: selected.id, status: 'Archived' } }), 'Guild archived.')} className="rounded-lg border px-3 py-1.5 text-xs font-bold">Archive</button>}
             </div>
           </div>
+
+          <StaffImageEditor key={selected.id} guild={selected} busy={busy} onSave={(patch, msg) => void run(() => updateGuildSettings({ data: { guildId: selected.id, ...patch } }), msg)} />
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-[#1b1529] p-3"><div className="text-[13px] font-black uppercase text-[#a39cb6]">Members</div><div className="text-2xl font-black">{selected.memberCount}</div></div>
@@ -166,7 +173,7 @@ export default function GuildSupervisionPanel() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <form onSubmit={saveGuild} className="space-y-3 rounded-lg border border-[#2a2240] p-4">
-              <h4 className="text-sm font-black">Edit guild banner, description and rules</h4>
+              <h4 className="text-sm font-black">Edit name, description and rules</h4>
               <label className="block text-xs font-bold">Guild name<input name="name" defaultValue={selected.name} minLength={3} maxLength={80} className="mt-1 w-full rounded-xl border border-[#2a2240] bg-[#09070f] p-2.5 text-sm" /></label>
               <label className="block text-xs font-bold">Category<select name="category" defaultValue={selected.category} className="mt-1 w-full rounded-xl border border-[#2a2240] bg-[#09070f] p-2.5 text-sm">{CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
               <label className="block text-xs font-bold">Description<textarea name="description" defaultValue={selected.description} rows={3} className="mt-1 w-full rounded-xl border border-[#2a2240] bg-[#09070f] p-2.5 text-sm" /></label>
@@ -196,6 +203,26 @@ export default function GuildSupervisionPanel() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Banner + emblem management for one community, writing to that community's own record. */
+function StaffImageEditor({ guild, busy, onSave }: { guild: Row; busy: boolean; onSave: (patch: Record<string, unknown>, message: string) => void }) {
+  const original: BannerValue = { url: guild.banner, focalX: guild.bannerFocalX, focalY: guild.bannerFocalY };
+  const [banner, setBanner] = useState(original);
+  const [emblem, setEmblem] = useState(guild.emblem);
+  const dirty = banner.url !== guild.banner || banner.focalX !== guild.bannerFocalX || banner.focalY !== guild.bannerFocalY || emblem !== guild.emblem;
+  const save = () => onSave({
+    ...(banner.url !== guild.banner ? (banner.url ? { banner: banner.url } : { removeBanner: true }) : {}),
+    bannerFocalX: banner.focalX, bannerFocalY: banner.focalY,
+    ...(emblem !== guild.emblem ? (emblem ? { emblem } : { removeEmblem: true }) : {}),
+  }, 'Banner and emblem saved.');
+  return (
+    <div className="grid gap-4 rounded-lg border border-[#2a2240] p-4 lg:grid-cols-[2fr_1fr]">
+      <div><h4 className="mb-2 text-sm font-black">Banner</h4><BannerEditor value={banner} onChange={setBanner} original={original} name={guild.name} category={guild.category} emblem={emblem} /></div>
+      <div className="space-y-3"><h4 className="text-sm font-black">Emblem</h4><EmblemPicker value={emblem} onChange={setEmblem} name={guild.name} />
+        <button disabled={busy || !dirty} onClick={save} className="rounded-xl bg-[#5b2fc0] px-4 py-2.5 text-sm font-extrabold text-white disabled:opacity-40">Save images</button></div>
     </div>
   );
 }

@@ -446,8 +446,17 @@ export type GuildHallPostsRecordType = {
   postContent?: string;
   postAuthorUserId?: string;
   postAuthorName?: string;
-  postCategory?: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | string;
+  postCategory?: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | "Guild Discussion" | "Guild Question" | "Guild Announcement" | "Guild Event" | "Featured Story" | string;
   postStatus?: "Published" | "Hidden" | string;
+  guildId?: string;
+  postPinned?: boolean;
+  postImage?: ZiteAttachment[];
+  /** "Post Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  postUpdatedAt?: string;
+  /** "Event Date". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  eventDate?: string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Guild Hall Posts" table. */
@@ -456,8 +465,13 @@ export type GuildHallPostsRecordInput = {
   postContent: string | null;
   postAuthorUserId: string | null;
   postAuthorName: string | null;
-  postCategory: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | string | null;
+  postCategory: "Reader Discussion" | "Author Q&A" | "Writing Advice" | "Community Event" | "Guild Discussion" | "Guild Question" | "Guild Announcement" | "Guild Event" | "Featured Story" | string | null;
   postStatus: "Published" | "Hidden" | string | null;
+  guildId: string | null;
+  postPinned: string | boolean | null;
+  postImage: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  postUpdatedAt: string | Date | null;
+  eventDate: string | Date | null;
 };
 
 /** A record in the "Guild Hall Replies" table, as it is read back. */
@@ -469,6 +483,10 @@ export type GuildHallRepliesRecordType = {
   replyAuthorUserId?: string;
   replyAuthorName?: string;
   replyStatus?: "Visible" | "Hidden" | string;
+  parentReplyId?: string;
+  replyGuildId?: string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Guild Hall Replies" table. */
@@ -478,6 +496,8 @@ export type GuildHallRepliesRecordInput = {
   replyAuthorUserId: string | null;
   replyAuthorName: string | null;
   replyStatus: "Visible" | "Hidden" | string | null;
+  parentReplyId: string | null;
+  replyGuildId: string | null;
 };
 
 /** A record in the "Chapter Draft Versions" table, as it is read back. */
@@ -980,7 +1000,7 @@ export type PlatformReportsRecordType = {
   reportReference?: string;
   reporterUserId?: string;
   reportedUserId?: string;
-  targetType?: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | string;
+  targetType?: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | "Guild" | "Guild Post" | "Guild Reply" | string;
   targetId?: string;
   targetUrl?: string;
   category?: "Copyright infringement" | "Plagiarism" | "Stolen artwork" | "Harassment" | "Bullying" | "Threats" | "Hate or discrimination" | "Impersonation" | "Spam" | "Fake reviews" | "Fraud or scams" | "Privacy violation" | "Inappropriate content" | "Incorrect age rating" | "Unsafe content" | "Technical issue" | "Payment issue" | "Other" | string;
@@ -998,7 +1018,7 @@ export type PlatformReportsRecordInput = {
   reportReference: string | null;
   reporterUserId: string | null;
   reportedUserId: string | null;
-  targetType: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | string | null;
+  targetType: "Story" | "Chapter" | "Comment" | "Review" | "User" | "Profile" | "Artwork" | "Other" | "Guild" | "Guild Post" | "Guild Reply" | string | null;
   targetId: string | null;
   targetUrl: string | null;
   category: "Copyright infringement" | "Plagiarism" | "Stolen artwork" | "Harassment" | "Bullying" | "Threats" | "Hate or discrimination" | "Impersonation" | "Spam" | "Fake reviews" | "Fraud or scams" | "Privacy violation" | "Inappropriate content" | "Incorrect age rating" | "Unsafe content" | "Technical issue" | "Payment issue" | "Other" | string | null;
@@ -1437,6 +1457,160 @@ export type ReaderCollectionStoriesRecordInput = {
   addedAt: string | Date | null;
 };
 
+/** A record in the "Guilds" table, as it is read back. */
+export type GuildsRecordType = {
+  id: string;
+  /** Primary field. "Guild Name" */
+  guildName?: string;
+  guildSlug?: string;
+  guildCategory?: "General" | "Fantasy" | "Science Fiction" | "Romance" | "Mystery & Detective" | "Horror" | "Action & Adventure" | "Historical Fiction" | "Cultivation & Martial Arts" | string;
+  guildDescription?: string;
+  guildRules?: string;
+  guildBanner?: ZiteAttachment[];
+  /** "Banner Focal X". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  bannerFocalX?: number;
+  /** "Banner Focal Y". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  bannerFocalY?: number;
+  guildEmblem?: ZiteAttachment[];
+  guildStatus?: "Active" | "Suspended" | "Archived" | string;
+  guildOfficial?: boolean;
+  guildFeatured?: boolean;
+  creatorUserId?: string;
+  /** "Member Count". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  memberCount?: number;
+  /** "Post Count". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  postCount?: number;
+  introQuestions?: string;
+  /** "Last Activity At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastActivityAt?: string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guilds" table. */
+export type GuildsRecordInput = {
+  guildName: string | null;
+  guildSlug: string | null;
+  guildCategory: "General" | "Fantasy" | "Science Fiction" | "Romance" | "Mystery & Detective" | "Horror" | "Action & Adventure" | "Historical Fiction" | "Cultivation & Martial Arts" | string | null;
+  guildDescription: string | null;
+  guildRules: string | null;
+  guildBanner: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  bannerFocalX: string | number | null;
+  bannerFocalY: string | number | null;
+  guildEmblem: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  guildStatus: "Active" | "Suspended" | "Archived" | string | null;
+  guildOfficial: string | boolean | null;
+  guildFeatured: string | boolean | null;
+  creatorUserId: string | null;
+  memberCount: string | number | null;
+  postCount: string | number | null;
+  introQuestions: string | null;
+  lastActivityAt: string | Date | null;
+};
+
+/** A record in the "Guild Members" table, as it is read back. */
+export type GuildMembersRecordType = {
+  id: string;
+  /** Primary field. "Membership Key" */
+  membershipKey?: string;
+  memberGuildId?: string;
+  memberUserId?: string;
+  memberRole?: "Leader" | "Moderator" | "Member" | string;
+  memberStatus?: "Active" | "Suspended" | "Removed" | string;
+  interestAnswers?: string;
+  memberPreferences?: string;
+  /** "Joined At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  joinedAt?: string;
+  /** "Last Active At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastActiveAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Members" table. */
+export type GuildMembersRecordInput = {
+  membershipKey: string | null;
+  memberGuildId: string | null;
+  memberUserId: string | null;
+  memberRole: "Leader" | "Moderator" | "Member" | string | null;
+  memberStatus: "Active" | "Suspended" | "Removed" | string | null;
+  interestAnswers: string | null;
+  memberPreferences: string | null;
+  joinedAt: string | Date | null;
+  lastActiveAt: string | Date | null;
+};
+
+/** A record in the "Guild Moderators" table, as it is read back. */
+export type GuildModeratorsRecordType = {
+  id: string;
+  /** Primary field. "Moderator Guild Id" */
+  moderatorGuildId?: string;
+  moderatorUserId?: string;
+  assignedByUserId?: string;
+  moderatorActive?: boolean;
+  /** "Assigned At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  assignedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Moderators" table. */
+export type GuildModeratorsRecordInput = {
+  moderatorGuildId: string | null;
+  moderatorUserId: string | null;
+  assignedByUserId: string | null;
+  moderatorActive: string | boolean | null;
+  assignedAt: string | Date | null;
+};
+
+/** A record in the "Guild Post Reactions" table, as it is read back. */
+export type GuildPostReactionsRecordType = {
+  id: string;
+  /** Primary field. "Reaction Key" */
+  reactionKey?: string;
+  reactionTargetId?: string;
+  reactionTargetType?: "Post" | "Reply" | string;
+  reactionUserId?: string;
+  reactionType?: "Like" | "Love" | "Insightful" | "Support" | "Funny" | string;
+  reactionGuildId?: string;
+};
+
+/** What you may write when creating or updating a record in the "Guild Post Reactions" table. */
+export type GuildPostReactionsRecordInput = {
+  reactionKey: string | null;
+  reactionTargetId: string | null;
+  reactionTargetType: "Post" | "Reply" | string | null;
+  reactionUserId: string | null;
+  reactionType: "Like" | "Love" | "Insightful" | "Support" | "Funny" | string | null;
+  reactionGuildId: string | null;
+};
+
+/** A record in the "InkDrops Transactions" table, as it is read back. */
+export type InkDropsTransactionsRecordType = {
+  id: string;
+  /** Primary field. "Transaction Reference" */
+  transactionReference?: string;
+  transactionUserId?: string;
+  /** "Transaction Amount". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  transactionAmount?: number;
+  transactionType?: "Debit" | "Credit" | "Refund" | string;
+  transactionReason?: string;
+  /** "Transaction Balance After". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  transactionBalanceAfter?: number;
+  idempotencyKey?: string;
+  referenceGuildId?: string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "InkDrops Transactions" table. */
+export type InkDropsTransactionsRecordInput = {
+  transactionReference: string | null;
+  transactionUserId: string | null;
+  transactionAmount: string | number | null;
+  transactionType: "Debit" | "Credit" | "Refund" | string | null;
+  transactionReason: string | null;
+  transactionBalanceAfter: string | number | null;
+  idempotencyKey: string | null;
+  referenceGuildId: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1494,6 +1668,11 @@ export const zite = {
   chapterReadingSignals: createTableClient<ChapterReadingSignalsRecordType, ChapterReadingSignalsRecordInput>('ChapterReadingSignals'), // "Chapter Reading Signals"
   readerCollections: createTableClient<ReaderCollectionsRecordType, ReaderCollectionsRecordInput>('ReaderCollections'), // "Reader Collections"
   readerCollectionStories: createTableClient<ReaderCollectionStoriesRecordType, ReaderCollectionStoriesRecordInput>('ReaderCollectionStories'), // "Reader Collection Stories"
+  guilds: createTableClient<GuildsRecordType, GuildsRecordInput>('Guilds'), // "Guilds"
+  guildMembers: createTableClient<GuildMembersRecordType, GuildMembersRecordInput>('GuildMembers'), // "Guild Members"
+  guildModerators: createTableClient<GuildModeratorsRecordType, GuildModeratorsRecordInput>('GuildModerators'), // "Guild Moderators"
+  guildPostReactions: createTableClient<GuildPostReactionsRecordType, GuildPostReactionsRecordInput>('GuildPostReactions'), // "Guild Post Reactions"
+  inkDropsTransactions: createTableClient<InkDropsTransactionsRecordType, InkDropsTransactionsRecordInput>('InkDropsTransactions'), // "InkDrops Transactions"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
