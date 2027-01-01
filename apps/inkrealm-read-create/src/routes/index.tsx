@@ -84,7 +84,7 @@ const primaryLinks = [
   { label: 'Achievements', icon: Star, key: 'achievements' },
   { label: 'Reading Statistics', icon: TrendingUp, key: 'reading-stats' },
 ];
-const WRITER_STUDIO_URL=(import.meta.env.ZITE_WRITER_STUDIO_URL as string|undefined)?.replace(/\/$/,'')||'/';
+const WRITER_STUDIO_URL='https://inkrealmapp.zite.so';
 const creatorLinks = [
   { label: 'Creator Mode', icon: PenLine, key: 'creator' },
   { label: 'Writer Studio', icon: BookOpen, key: 'studio' },
