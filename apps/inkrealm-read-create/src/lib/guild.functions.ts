@@ -9,7 +9,7 @@ import { publicFn, signedInFn, ZiteError } from 'zitejs/start';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { Mutex } from 'async-mutex';
-import { findAllRows, findAuthUser, parseJson, publicAccountName, requireNotRestricted, requirePlatformRole, listActiveRoles } from './platform-core.server';
+import { findAllRows, findAuthUser, parseJson, publicAccountName, requireNotRestricted } from './platform-core.server';
 import {
   GUILD_CREATION_COST_INKDROPS,
   buildDebitEntry,
@@ -19,7 +19,10 @@ import {
 } from '@project/components/platform/inkdrops';
 import { GUILD_CATEGORIES, OFFICIAL_GUILDS, canJoinGuild, canTransferGuildLeadership, isGuildAdmin, isGuildModerator, isPlatformGuildSupervisor } from '@project/components/platform/guilds';
 import {
+  assignedGuildIds,
   auditGuild,
+  communityAccess,
+  requireAccess,
   directoryFor,
   guildActor,
   guildShape,
@@ -845,15 +848,19 @@ export const listGuildsForSupervision = signedInFn({
   description: 'Guild Hall Community directory: every Inkwell with banner, creator, members, status, moderators, reported content and activity',
 }).handler(async ({ context }) => {
   await requireNotRestricted(context.user.id);
-  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
-  const [rows, moderators, reports] = await Promise.all([
+  const access = await communityAccess(context.user.id);
+  requireAccess(access.canView, 'Guild Hall Community is reserved for authorized staff.');
+  const scope = access.moderateAll ? null : new Set(await assignedGuildIds(context.user.id));
+  const [allRows, moderators, reports] = await Promise.all([
     findAllRows<GuildRow>(zite.guilds, {}),
     findAllRows<any>(zite.guildModerators, { filters: { moderatorActive: true }, fields: ['moderatorGuildId', 'moderatorUserId'] }),
     findAllRows<any>(zite.platformReports, { filters: { targetUrl: { contains: 'inkwell=' }, status: { notIn: ['Resolved', 'Dismissed'] } }, fields: ['targetUrl'] }),
   ]);
+  const rows = scope ? allRows.filter(g => scope.has(g.id)) : allRows;
   const directory = await directoryFor([...rows.map(g => g.creatorUserId ?? ''), ...moderators.map(m => String(m.moderatorUserId))]);
   return {
     synced: true,
+    access: { manageAll: access.manageAll, moderateAll: access.moderateAll, canAssignModerators: access.canAssignModerators, leadership: access.leadership },
     message: '',
     guilds: rows.map(g => {
       const shape = guildShape(g);
@@ -883,7 +890,7 @@ export const adminCreateOfficialGuild = signedInFn({
 }).validator(officialGuildInput)
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
+  requireAccess((await communityAccess(context.user.id)).manageAll, 'Creating official Inkwells requires community management permission.');
   const clash = await zite.guilds.findOne({ filters: { guildName: data.name }, fields: ['id'] });
   if (clash) throw new ZiteError('CONFLICT', 'An Inkwell with that name already exists.');
   const banner = data.banner ? await verifyImageAsset(data.banner, 'banner', 'official') : [];
@@ -904,10 +911,13 @@ export const adminSetGuildStatus = signedInFn({
 }).validator(z.object({ guildId: z.string().min(1), status: z.enum(['Active', 'Suspended', 'Archived']) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
+  const access = await communityAccess(context.user.id);
   const guild = await loadGuild(data.guildId);
+  const touchesArchive = data.status === 'Archived' || guild.guildStatus === 'Archived';
+  requireAccess(touchesArchive ? access.manageAll : access.moderateAll, touchesArchive ? 'Archiving or un-archiving requires community management permission.' : 'Suspending or restoring Inkwells requires guild moderation permission.');
+  if ((guild.guildStatus || 'Active') === data.status) return { updated: false, status: data.status };
   await zite.guilds.update({ id: guild.id, record: { guildStatus: data.status } as any });
-  await auditGuild(guild.id, `Inkwell status set to ${data.status}`, String(guild.guildName ?? ''), context.user.id);
+  await auditGuild(guild.id, `Inkwell status set to ${data.status}`, String(guild.guildName ?? ''), context.user.id, { from: guild.guildStatus || 'Active', to: data.status });
   if (guild.creatorUserId) await notifyMember(guild.id, guild.creatorUserId, `Your Inkwell is now ${data.status}`, `Platform staff set ${guild.guildName ?? 'your Inkwell'} to ${data.status}.`);
   return { updated: true, status: data.status };
 });
@@ -918,7 +928,7 @@ export const adminSetGuildFeatured = signedInFn({
 }).validator(z.object({ guildId: z.string().min(1), featured: z.boolean() }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
+  requireAccess((await communityAccess(context.user.id)).manageAll, 'Featuring Inkwells requires community management permission.');
   const guild = await loadGuild(data.guildId);
   await zite.guilds.update({ id: guild.id, record: { guildFeatured: data.featured } as any });
   await auditGuild(guild.id, data.featured ? 'Inkwell featured' : 'Inkwell un-featured', String(guild.guildName ?? ''), context.user.id);
@@ -931,8 +941,11 @@ export const adminAssignGuildModerator = signedInFn({
 }).validator(z.object({ guildId: z.string().min(1), userId: z.string().min(1), action: z.enum(['Assign', 'Remove']) }))
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  await requirePlatformRole(context.user.id, ['Owner', 'Co-owner', 'Admin']);
+  const access = await communityAccess(context.user.id);
   const guild = await loadGuild(data.guildId);
+  const inScope = access.moderateAll || (await assignedGuildIds(context.user.id)).includes(guild.id);
+  requireAccess(access.canAssignModerators && inScope, 'You can only assign moderators for Inkwells in your assigned scope.');
+  if (data.userId === context.user.id && !access.leadership) throw new ZiteError('FORBIDDEN', 'You cannot change your own moderator assignment.');
   if (!(await findAuthUser(data.userId))) throw new ZiteError('NOT_FOUND', 'That member account does not exist.');
   const existing = await zite.guildModerators.findOne({ filters: { moderatorGuildId: guild.id, moderatorUserId: data.userId } });
   if (data.action === 'Assign') {
@@ -941,7 +954,8 @@ export const adminAssignGuildModerator = signedInFn({
   } else if (existing) {
     await zite.guildModerators.update({ id: existing.id, record: { moderatorActive: false } as any });
   }
-  await auditGuild(guild.id, `Inkwell moderator ${data.action}`, `User ${data.userId}`, context.user.id);
+  await auditGuild(guild.id, `Inkwell moderator ${data.action}`, `User ${data.userId}`, context.user.id, { affectedUserId: data.userId });
+  if (data.action === 'Assign') await notifyMember(guild.id, data.userId, `You are a moderator of ${guild.guildName ?? 'an Inkwell'}`, 'Platform staff assigned you as a moderator of this Inkwell.');
   return { updated: true };
 });
 
@@ -950,12 +964,12 @@ export const getGuildModerationContext = signedInFn({
   description: 'Returns the Inkwells a moderator can act on and, for platform staff, candidate moderators',
 }).handler(async ({ context }) => {
   await requireNotRestricted(context.user.id);
-  const roles = await listActiveRoles(context.user.id);
-  const supervisor = isPlatformGuildSupervisor(roles);
+  const access = await communityAccess(context.user.id);
+  const supervisor = access.moderateAll;
   const modRows = await zite.guildModerators.findAll({ filters: { moderatorUserId: context.user.id, moderatorActive: true }, fields: ['moderatorGuildId'], limit: 200 });
   const modIds = new Set(modRows.records.map(r => String(r.moderatorGuildId)));
   const rows = await findAllRows<GuildRow>(zite.guilds, {});
-  const users = supervisor ? (await zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 500 }).catch(() => ({ records: [] as any[] }))).records as any[] : [];
+  const users = access.canAssignModerators ? (await zite.auth.findAllUsers({ appIds: ['9rjvb9rssf'], limit: 500 }).catch(() => ({ records: [] as any[] }))).records as any[] : [];
   return {
     synced: true,
     guilds: rows.filter(g => supervisor || modIds.has(g.id) || g.creatorUserId === context.user.id).map(guildShape),

@@ -20,7 +20,7 @@ function StaffAccessPage() {
         <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-gradient-to-r from-[#8e5cff] to-[#d0b8ff]" />
         <div className="mt-6 space-y-4 text-[15px] leading-7 text-[#dcd2f7]">
           <p>Please note that this section is reserved exclusively for authorized staff and management members.</p>
-          <p>If you have any questions, concerns, or require assistance, please submit a support ticket through our new application.</p>
+          <p>If you have any questions, concerns, or require assistance, please submit a support ticket through INKREALM Help &amp; Support.</p>
           <p>Our support team will review your request and respond through the appropriate support channel.</p>
           <p className="font-semibold text-white">Thank you for your understanding.</p>
         </div>

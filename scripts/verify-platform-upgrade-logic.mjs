@@ -136,7 +136,7 @@ try {
   check('active guild joinable', guilds.canJoinGuild('Active') === true);
   check('suspended guild not joinable', guilds.canJoinGuild('Suspended') === false && guilds.canJoinGuild('Archived') === false);
   check('unspecified guild status defaults to Active', guilds.canJoinGuild(null) === true);
-  check('owner/co-owner/admin supervise guilds', guilds.isPlatformGuildSupervisor(['Owner']) && guilds.isPlatformGuildSupervisor(['Co-owner']) && guilds.isPlatformGuildSupervisor(['Admin']));
+  check('owner/co-owner supervise guilds; Admin needs an explicit grant', guilds.isPlatformGuildSupervisor(['Owner']) && guilds.isPlatformGuildSupervisor(['Co-owner']) && !guilds.isPlatformGuildSupervisor(['Admin']));
   check('member does not supervise', guilds.isPlatformGuildSupervisor(['Reader', 'Author']) === false);
   const actor = (over = {}) => ({ userId: 'u1', roles: [], guildMemberships: [], moderatorGuildIds: [], ...over });
   const creator = actor();
@@ -147,7 +147,7 @@ try {
   check('platform supervisor is guild admin anywhere', guilds.isGuildAdmin(actor({ roles: ['Owner'] }), { creatorUserId: 'someone' }, 'g9') === true);
   check('scoped moderator is moderator for assigned guild', guilds.isGuildModerator(actor({ userId: 'u3', moderatorGuildIds: ['g1'] }), 'g1') === true);
   check('scoped moderator is not moderator elsewhere', guilds.isGuildModerator(actor({ userId: 'u3', moderatorGuildIds: ['g1'] }), 'g2') === false);
-  check('platform supervisor can post anywhere', guilds.canPostInGuild(actor({ userId: 'u4', roles: ['Admin'] }), 'g9') === true);
+  check('platform supervisor can post anywhere', guilds.canPostInGuild(actor({ userId: 'u4', roles: ['Admin'], platformSupervisor: true }), 'g9') === true && guilds.canPostInGuild(actor({ userId: 'u5', roles: ['Owner'] }), 'g9') === true);
   check('active member can post', guilds.canPostInGuild(actor({ guildMemberships: [{ guildId: 'g9', role: 'Member', status: 'Active' }] }), 'g9') === true);
   check('left member cannot post', guilds.canPostInGuild(actor({ guildMemberships: [{ guildId: 'g9', role: 'Member', status: 'Left' }] }), 'g9') === false);
   check('plain reader cannot post', guilds.canPostInGuild(actor({ userId: 'u5' }), 'g9') === false);

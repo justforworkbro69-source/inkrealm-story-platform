@@ -7,7 +7,7 @@ import AdminStoryCataloguePanel from './AdminStoryCataloguePanel';
 import ApprovedStoriesPanel from './ApprovedStoriesPanel';
 import OwnerAnalyticsDashboard from './OwnerAnalyticsDashboard';
 import AdminAnalyticsSuite from './AdminAnalyticsSuite';
-import GuildSupervisionPanel from './GuildSupervisionPanel';
+import CommunityAdminCenter from './community-admin/CommunityAdminCenter';
 import GenreManagementPanel from './GenreManagementPanel';
 import StaffManagementPanel from './StaffManagementPanel';
 import UserManagementTable from './UserManagementTable';
@@ -33,7 +33,7 @@ const NAV: { label: string; page: AdminPage; group: string; ownerOnly?: boolean;
   { label: 'Overview', page: 'Overview', group: 'CONTROL CENTER', note: 'Platform stats, recent admin activity, system health' },
   { label: 'Content Management', page: 'Content Management', group: 'CONTROL CENTER', note: 'Moderation queue, approved stories, story placement, performance' },
   { label: 'User Management', page: 'User Management', group: 'CONTROL CENTER', note: 'Users, readers, writers, staff, roles, restrictions, activity' },
-  { label: 'Guilds & Community', page: 'Guilds & Community', group: 'COMMUNITY', note: 'Guild supervision, community health' },
+  { label: 'Guilds & Community', page: 'Guilds & Community', group: 'COMMUNITY', note: 'Community dashboard, directory, leaders, moderators, reports, audit log, InkDrops' },
   { label: 'Announcements & Communication', page: 'Announcements & Communication', group: 'COMMUNITY', note: 'Scheduling, targeting, priority, support inbox' },
   { label: 'Analytics & Reports', page: 'Analytics & Reports', group: 'INSIGHT', note: 'Platform, reader, writer, story, genre, guild analytics' },
   { label: 'Platform Configuration', page: 'Platform Configuration', group: 'INSIGHT', note: 'General, reading, genres, homepage, appearance, notifications' },
@@ -299,7 +299,7 @@ export default function AdminControlCenter({ user, roles, initialPage, onNavigat
 
       {activeSection === 'Guilds & Community' && (
         <div className="space-y-4">
-          <GuildSupervisionPanel />
+          <CommunityAdminCenter />
         </div>
       )}
 

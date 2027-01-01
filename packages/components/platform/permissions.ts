@@ -78,6 +78,8 @@ export type Permission =
   | 'guild.manage_membership'
   | 'guild.assign_moderators'
   | 'guild.review_reports'
+  | 'guild.manage_communities'
+  | 'guild.view_audit'
   // Analytics
   | 'analytics.platform'
   | 'analytics.editorial'
@@ -141,6 +143,8 @@ export const PERMISSION_GROUPS: { group: PermissionGroup; permissions: Permissio
       { key: 'guild.manage_membership', label: 'Manage guild membership', description: 'Add or remove members in assigned guilds.' },
       { key: 'guild.assign_moderators', label: 'Assign guild moderators', description: 'Appoint moderators for assigned guilds.', sensitive: true },
       { key: 'guild.review_reports', label: 'Review guild reports', description: 'Handle reports about assigned guilds.' },
+      { key: 'guild.manage_communities', label: 'Manage all communities', description: 'Edit any Inkwell, its banner and emblem, leaders, featured/official status, and suspend, restore or archive communities.', sensitive: true },
+      { key: 'guild.view_audit', label: 'View community audit log', description: 'Read the community audit trail (actions, actors and details).', sensitive: true },
     ],
   },
   {

@@ -102,21 +102,33 @@ export type GuildPermissionActor = {
   roles: string[]; // platform roles
   guildMemberships: { guildId: string; role: string; status: string }[]; // this user's memberships
   moderatorGuildIds: string[]; // guilds where this user is an appointed moderator
+  /** Staff granted `guild.manage_communities` (or Owner/Co-owner): full authority over every Inkwell. */
+  platformSupervisor?: boolean;
+  /** Staff granted `moderation.moderate_guilds`: moderation authority over every Inkwell. */
+  platformModerator?: boolean;
 };
+
+function supervises(actor: GuildPermissionActor): boolean {
+  return Boolean(actor.platformSupervisor) || isPlatformGuildSupervisor(actor.roles);
+}
+function moderatesAll(actor: GuildPermissionActor): boolean {
+  return supervises(actor) || Boolean(actor.platformModerator);
+}
 
 /** Can view join/leave the guild's content (guild must be Active). */
 export function canJoinGuild(guildStatus: string | null | undefined): boolean {
   return (guildStatus ?? 'Active') === 'Active';
 }
 
-/** Platform staff share supervision over every guild. */
+/** Owner and Co-owner always supervise every guild. Other staff get it only
+ * through explicit permissions (see `platformSupervisor` / `platformModerator`). */
 export function isPlatformGuildSupervisor(roles: readonly string[]): boolean {
-  return roles.some(r => ['Owner', 'Co-owner', 'Admin'].includes(r));
+  return roles.some(r => ['Owner', 'Co-owner'].includes(r));
 }
 
 /** A guild's own leadership: creator, leader, or a moderator assigned to THIS guild. */
 export function isGuildAdmin(actor: GuildPermissionActor, guild: { creatorUserId?: string | null }, guildId: string): boolean {
-  if (isPlatformGuildSupervisor(actor.roles)) return true;
+  if (supervises(actor)) return true;
   if (guild.creatorUserId && guild.creatorUserId === actor.userId) return true;
   if (actor.moderatorGuildIds.includes(guildId)) return true;
   const membership = actor.guildMemberships.find(m => m.guildId === guildId);
@@ -128,7 +140,7 @@ export function isGuildAdmin(actor: GuildPermissionActor, guild: { creatorUserId
  * intentionally NOT included: moderators manage members and content, but must
  * not be able to promote themselves (or anyone) to guild Leader. */
 export function canTransferGuildLeadership(actor: GuildPermissionActor, guild: { creatorUserId?: string | null }, guildId: string): boolean {
-  if (isPlatformGuildSupervisor(actor.roles)) return true;
+  if (supervises(actor)) return true;
   if (guild.creatorUserId && guild.creatorUserId === actor.userId) return true;
   const membership = actor.guildMemberships.find(m => m.guildId === guildId);
   return membership?.role === 'Leader' && membership.status === 'Active';
@@ -136,7 +148,7 @@ export function canTransferGuildLeadership(actor: GuildPermissionActor, guild: {
 
 /** A moderator is scoped to the guilds they were assigned to (plus platform supervisors). */
 export function isGuildModerator(actor: GuildPermissionActor, guildId: string): boolean {
-  if (isPlatformGuildSupervisor(actor.roles)) return true;
+  if (moderatesAll(actor)) return true;
   if (actor.moderatorGuildIds.includes(guildId)) return true;
   const membership = actor.guildMemberships.find(m => m.guildId === guildId);
   return membership?.role === 'Leader' && membership.status === 'Active';

@@ -208,7 +208,7 @@ export default function GuildSupervisionPanel() {
 }
 
 /** Banner + emblem management for one community, writing to that community's own record. */
-function StaffImageEditor({ guild, busy, onSave }: { guild: Row; busy: boolean; onSave: (patch: Record<string, unknown>, message: string) => void }) {
+export function StaffImageEditor({ guild, busy, onSave }: { guild: { name: string; category: string; banner: string; bannerFocalX: number; bannerFocalY: number; emblem: string }; busy: boolean; onSave: (patch: Record<string, unknown>, message: string) => void }) {
   const original: BannerValue = { url: guild.banner, focalX: guild.bannerFocalX, focalY: guild.bannerFocalY };
   const [banner, setBanner] = useState(original);
   const [emblem, setEmblem] = useState(guild.emblem);

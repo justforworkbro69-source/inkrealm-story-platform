@@ -5,7 +5,8 @@
  */
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
-import { APP_URL, findAllRows, listActiveRoles, parseJson, publicAccountName } from './platform-core.server';
+import { APP_URL, findAllRows, parseJson, publicAccountName } from './platform-core.server';
+import { effectiveRoles, resolvePermissions, type Permission } from '@project/components/platform/permissions';
 import { isValidMemberId } from '@project/components/platform/member-id';
 import { isPlatformGuildSupervisor, type GuildPermissionActor } from '@project/components/platform/guilds';
 
@@ -56,20 +57,63 @@ export async function loadGuild(guildId: string): Promise<GuildRow> {
   return guild;
 }
 
-/** Permission actor scoped to one guild (3 small reads, not whole tables). */
+/**
+ * A signed-in account's staff authority over the community system, resolved
+ * from the existing Platform Roles rows (roles + granted permissions).
+ */
+export async function communityAccess(userId: string) {
+  const rows = (await zite.platformRoles.findAll({ filters: { userId, active: true }, limit: 50 }).catch(() => ({ records: [] as any[] }))).records as any[];
+  const roles = effectiveRoles(rows);
+  const permissions = resolvePermissions(rows) as string[];
+  const leadership = roles.includes('Owner') || roles.includes('Co-owner');
+  const has = (p: Permission) => leadership || permissions.includes(p);
+  const manageAll = has('guild.manage_communities');
+  const moderateAll = manageAll || has('moderation.moderate_guilds');
+  return {
+    roles,
+    permissions,
+    isOwner: roles.includes('Owner'),
+    leadership,
+    manageAll,
+    moderateAll,
+    canView: moderateAll || has('guild.view_assigned') || has('guild.review_reports'),
+    canReviewReports: has('guild.review_reports'),
+    canEscalate: has('moderation.escalate'),
+    canManagePosts: has('guild.manage_posts'),
+    canAssignModerators: has('guild.assign_moderators'),
+    canViewAudit: has('guild.view_audit'),
+    canViewInkDrops: leadership,
+  };
+}
+export type CommunityAccess = Awaited<ReturnType<typeof communityAccess>>;
+
+/** Guild ids this account moderates (their assigned scope). */
+export async function assignedGuildIds(userId: string): Promise<string[]> {
+  const rows = await zite.guildModerators.findAll({ filters: { moderatorUserId: userId, moderatorActive: true }, fields: ['moderatorGuildId'], limit: 500 }).catch(() => ({ records: [] as any[] }));
+  return [...new Set(rows.records.map((r: any) => String(r.moderatorGuildId ?? '')).filter(Boolean))];
+}
+
+/** Throws FORBIDDEN unless the check passes. */
+export function requireAccess(ok: boolean, message = 'You do not have permission to perform this community action.') {
+  if (!ok) throw new ZiteError('FORBIDDEN', message);
+}
+
+/** Permission actor scoped to one guild (small reads, not whole tables). */
 export async function guildActor(userId: string, guildId: string) {
-  const [roles, membership, modRow] = await Promise.all([
-    listActiveRoles(userId),
+  const [access, membership, modRow] = await Promise.all([
+    communityAccess(userId),
     zite.guildMembers.findOne({ filters: { membershipKey: membershipKey(guildId, userId) } }).catch(() => undefined),
     zite.guildModerators.findOne({ filters: { moderatorGuildId: guildId, moderatorUserId: userId, moderatorActive: true } }).catch(() => undefined),
   ]);
   const actor: GuildPermissionActor = {
     userId,
-    roles,
+    roles: access.roles,
     guildMemberships: membership ? [{ guildId, role: membership.memberRole || 'Member', status: membership.memberStatus || 'Active' }] : [],
     moderatorGuildIds: modRow ? [guildId] : [],
+    platformSupervisor: access.manageAll,
+    platformModerator: access.moderateAll,
   };
-  return { actor, membership, supervisor: isPlatformGuildSupervisor(roles) };
+  return { actor, membership, access, supervisor: access.manageAll || isPlatformGuildSupervisor(access.roles) };
 }
 
 export type DirectoryEntry = { name: string; memberId: string | null; image: string };
@@ -181,7 +225,14 @@ export async function notifyGuildMembers(guildId: string, excludeUserId: string,
   }
 }
 
-export async function auditGuild(targetId: string, reason: string, notes: string, actorId: string) {
-  await zite.moderationAndAudit.create({ record: { targetType: 'Guild', targetId, caseType: 'Security', caseStatus: 'Actioned', reasonAndEvidence: reason, decisionNotes: notes, reviewedBy: actorId } as any })
-    .catch(error => console.error('Community audit write failed', error));
+/**
+ * Append-only community audit entry (Moderation and Audit table, targetType
+ * "Guild"). No server function updates or deletes these rows. `details` is
+ * stored as JSON so the Admin Control Center can show actor/resource/details.
+ */
+export async function auditGuild(targetId: string, action: string, notes: string, actorId: string, details: Record<string, unknown> = {}) {
+  await zite.moderationAndAudit.create({ record: {
+    targetType: 'Guild', targetId, caseType: details.reportId ? 'Community Report' : 'Security', caseStatus: 'Actioned',
+    reasonAndEvidence: action, decisionNotes: JSON.stringify({ notes, actorId, at: nowIso(), ...details }).slice(0, 8000), reviewedBy: actorId,
+  } as any }).catch(error => console.error('Community audit write failed', error));
 }
