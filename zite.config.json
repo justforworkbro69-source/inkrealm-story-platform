@@ -5,26 +5,11 @@
     "basePublicIdentifier": "6ef9d271a2ee184f"
   },
   "envVars": {
-    "ZITE_APP_URL": {
-      "description": "Base public URL of the InkRealm application"
-    },
-    "ZITE_INKREALM_OWNER_EMAILS": {
-      "description": "Comma-separated owner emails for secure admin role verification"
+    "ZITE_INKREALM_COONWER_EMAIL": {
+      "description": "COfounder and cowoner of the platform"
     },
     "ZITE_INKREALM_OWNER_EMAIL": {
-      "description": "Legacy: single owner email for secure admin role verification"
-    },
-    "ZITE_INKREALM_COOWNER_EMAIL": {
-      "description": "Co-owner email for platform role verification"
-    },
-    "ZITE_INKREALM_COONWER_EMAIL": {
-      "description": "Legacy typo: co-owner email for platform role verification"
-    },
-    "ZITE_INKREALM_OWNER_TRANSFER_SECRET": {
-      "description": "Secret for owner transfer operations"
-    },
-    "ZITE_WRITER_STUDIO_URL": {
-      "description": "Base URL for Writer's Studio application"
+      "description": "INKREALM owner email for secure admin role verification"
     }
   },
   "integrations": {
