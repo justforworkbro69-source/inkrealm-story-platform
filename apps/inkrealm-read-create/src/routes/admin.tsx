@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createFileRoute, useRouteContext } from '@tanstack/react-router';
 import { loginWithRedirect } from 'zitejs/auth';
-import { getMyPlatformRole, listActiveAccountRestriction } from '../lib/stories.functions';
+import { claimPlatformCoOwner, claimPlatformOwner, getLeadershipEligibility, getMyPlatformRole, listActiveAccountRestriction } from '../lib/stories.functions';
 import AccountRestrictionScreen from '../components/AccountRestrictionScreen';
 import AdminControlCenter, { ADMIN_NAVIGATION, type AdminPage } from '../components/AdminControlCenter';
 import { AdminPanel, AuthorFeatureControls, BrandingPanel } from './index';
@@ -14,6 +14,8 @@ const EXTRA_SECTIONS: { label: AdminPage; group?: string; ownerOnly?: boolean }[
   { label: 'Support inbox' },
 ];
 
+const STAFF_ROLES = ['Owner', 'Co-owner', 'Secondary Admin', 'Admin', 'Chief Editor', 'Editor', 'Supermoderator', 'Moderator'];
+
 function InkRealmAdminRoute() {
   const user = useRouteContext({ from: '__root__' }).user;
   const [roles, setRoles] = useState<string[]>([]);
@@ -25,7 +27,14 @@ function InkRealmAdminRoute() {
 
   useEffect(() => {
     if (!user) return;
-    getMyPlatformRole().then(setRoles).catch(e => setError(e instanceof Error ? e.message : 'Could not verify staff access'));
+    (async () => {
+      let current = await getMyPlatformRole();
+      const eligible = await getLeadershipEligibility().catch(() => ({ owner: false, coOwner: false }));
+      if (eligible.owner && !current.includes('Owner')) { await claimPlatformOwner(); current = await getMyPlatformRole(); }
+      else if (eligible.coOwner && !current.includes('Co-owner')) { await claimPlatformCoOwner(); current = await getMyPlatformRole(); }
+      if (!current.some(r => STAFF_ROLES.includes(r))) { window.location.replace('/staff-access'); return; }
+      setRoles(current);
+    })().catch(e => setError(e instanceof Error ? e.message : 'Could not verify staff access'));
     listActiveAccountRestriction().then(setRestriction).catch(() => setRestriction({ restricted: false }));
   }, [user?.id]);
 

@@ -3571,3 +3571,18 @@ export const assignModerationCase = signedInFn({
     assignedAt: new Date().toISOString(),
   };
 });
+
+const secretEmails = (...values: (string | undefined)[]) =>
+  [...new Set(values.filter(Boolean).join(',').split(/[;,\n\r]+/).map(v => v.trim().toLowerCase()).filter(Boolean))];
+
+/** Tells the signed-in user whether their verified account email matches the owner or co-owner secret. Never returns the secret itself. */
+export const getLeadershipEligibility = signedInFn({
+  method: 'GET',
+  description: 'Checks whether the signed-in account email matches the configured owner or co-owner secret',
+}).handler(async ({ context }) => {
+  const email = String(context.user.email ?? '').trim().toLowerCase();
+  if (!email || !context.user.emailVerified) return { owner: false, coOwner: false };
+  const owner = secretEmails(process.env.ZITE_INKREALM_OWNER_EMAILS, process.env.ZITE_INKREALM_OWNER_EMAIL).includes(email);
+  const coOwner = !owner && secretEmails(process.env.ZITE_INKREALM_COOWNER_EMAIL, process.env.ZITE_INKREALM_COONWER_EMAIL).includes(email);
+  return { owner, coOwner };
+});

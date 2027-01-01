@@ -10,7 +10,7 @@ function ChiefEditorRoute(){
  const [roles,setRoles]=useState<string[]>([]);
  const [ready,setReady]=useState(false);
  const [error,setError]=useState('');
- useEffect(()=>{if(!user){setReady(true);return;}getMyPlatformRole().then(setRoles).catch(e=>setError(e instanceof Error?e.message:'Could not verify staff access')).finally(()=>setReady(true));},[user?.id]);
+ useEffect(()=>{if(!user){setReady(true);return;}getMyPlatformRole().then(r=>{if(!r.some(x=>['Owner','Co-owner','Secondary Admin','Admin','Chief Editor','Editor','Supermoderator','Moderator'].includes(x))){window.location.replace('/staff-access');return;}setRoles(r);}).catch(e=>setError(e instanceof Error?e.message:'Could not verify staff access')).finally(()=>setReady(true));},[user?.id]);
  if(!user)return <main className="min-h-screen bg-[#07060c] p-8 text-white">Sign in to access the Chief Editor Dashboard.</main>;
  if(!ready)return <main className="min-h-screen bg-[#07060c] p-8 text-white">Verifying staff role…</main>;
  const allowed=roles.some(r=>['Owner','Co-owner','Chief Editor','Editor'].includes(r));
