@@ -277,7 +277,7 @@ export default function StaffManagementPanel() {
                               {member.status === 'Suspended'
                                 ? <button type="button" onClick={() => void changeStatus(member, 'Restore')} disabled={busy} className="rounded-lg border border-emerald-500/60 px-2 py-1 font-bold text-emerald-300">Restore</button>
                                 : member.status === 'Invited'
-                                  ? <span className="text-[12px] text-[#e9cd7d]" title="Staff access stays locked until the invited account accepts from its Staff Access page.">Awaiting acceptance</span>
+                                  ? <span className="text-[12px] text-[#d7d3e6]" title="Staff access stays locked until the invited account accepts from its Staff Access page.">Awaiting acceptance</span>
                                   : <button type="button" onClick={() => void changeStatus(member, 'Suspend')} disabled={busy} className="rounded-lg border border-amber-500/60 px-2 py-1 font-bold text-amber-300">Suspend</button>}
                               <button type="button" onClick={() => void changeStatus(member, 'Remove')} disabled={busy} className="rounded-lg border border-rose-500/60 px-2 py-1 font-bold text-rose-300">Remove</button>
                             </div>

@@ -26,7 +26,7 @@ export default function ChapterDiscussion({ chapterId, user, onCountChange }: { 
     finally { setBusy(false); }
   };
   return <section id="reader-comments" className="mx-auto mt-8 max-w-3xl border-t pt-6" style={{borderColor:'var(--reader-border)',color:'var(--reader-ink)'}}>
-    <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#8a785f]">Reader community</p><h2 className="mt-1 text-xl font-black">Chapter conversation</h2></div><span className="rounded-full bg-[#f0e9fb] px-3 py-1 text-xs font-extrabold text-[#5D3FD3]">{rows.length} comments</span></div>
+    <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#7a7490]">Reader community</p><h2 className="mt-1 text-xl font-black">Chapter conversation</h2></div><span className="rounded-full bg-[#f0e9fb] px-3 py-1 text-xs font-extrabold text-[#5D3FD3]">{rows.length} comments</span></div>
     <form onSubmit={submit} className="mt-4 rounded-2xl border p-4" style={{background:'var(--reader-panel)',borderColor:'var(--reader-border)'}}>
       <label className="block text-sm font-extrabold" htmlFor="chapter-comment">Share a thought about this chapter</label>
       <textarea id="chapter-comment" value={draft} onChange={e => setDraft(e.target.value)} maxLength={2500} rows={3} className="mt-2 w-full rounded-xl border p-3 text-sm" style={{background:'var(--reader-bg)',color:'var(--reader-ink)',borderColor:'var(--reader-border)'}} placeholder="Keep it kind, spoiler-aware and focused on the chapter…"/>

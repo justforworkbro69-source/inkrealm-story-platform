@@ -238,7 +238,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
   ];
 
   return (
-    <section className={`overflow-hidden rounded-3xl border bg-[#131127] text-[#e8eaf2] ${tier==='owner'?'border-amber-400/50':tier==='coowner'?'border-fuchsia-400/45':tier==='staff'?'border-sky-400/40':'border-[#3a3255]'}`}>
+    <section className={`overflow-hidden rounded-3xl border bg-[#131127] text-[#ece9f4] ${tier==='owner'?'border-amber-400/50':tier==='coowner'?'border-fuchsia-400/45':tier==='staff'?'border-sky-400/40':'border-[#3a3255]'}`}>
       {/* Role-tier banner */}
       <div className="relative h-40 w-full overflow-hidden sm:h-52" style={{ background: tierStyle.banner }}>
         <div className="absolute inset-0 opacity-25" style={{ backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,.35) 0, transparent 32%), radial-gradient(circle at 82% 70%, rgba(0,0,0,.28) 0, transparent 40%)' }} />

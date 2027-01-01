@@ -93,13 +93,13 @@ export default function StaffPortalLinks({ user }: { user: any }) {
       {notice && <p role="status" className="mt-4 rounded-xl border border-emerald-700 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
       {pending.length > 0 && (
         <section className="mt-6 rounded-2xl border border-[#cfcbe0] bg-[#1c1735] p-5" aria-label="Pending staff appointments">
-          <h2 className="text-lg font-black text-[#e9cd7d]">Staff appointments awaiting your acceptance</h2>
+          <h2 className="text-lg font-black text-[#d7d3e6]">Staff appointments awaiting your acceptance</h2>
           <p className="mt-1 text-sm text-[#aaa3bd]">Your staff role and permissions stay locked until you explicitly accept. Accepting is recorded in the staff audit log.</p>
           <ul className="mt-4 space-y-2">
             {pending.map(item => (
               <li key={item.rowId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#51446e] bg-[#19172e] p-3">
                 <span className="text-sm"><b>{item.role}</b>{item.note ? <span className="block text-xs text-[#aaa3bd]">{item.note}</span> : null}</span>
-                <button type="button" onClick={() => void accept(item.rowId)} disabled={accepting === item.rowId} className="rounded-lg bg-[#315da8] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{accepting === item.rowId ? 'Accepting…' : `Accept ${item.role} appointment`}</button>
+                <button type="button" onClick={() => void accept(item.rowId)} disabled={accepting === item.rowId} className="rounded-lg bg-[#5b2fc0] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{accepting === item.rowId ? 'Accepting…' : `Accept ${item.role} appointment`}</button>
               </li>
             ))}
           </ul>
@@ -111,13 +111,13 @@ export default function StaffPortalLinks({ user }: { user: any }) {
             <a key={card.href} href={card.href} className={`rounded-xl border p-5 ${card.href === '/admin' ? 'border-[#cfcbe0] bg-[#1c1735]' : 'border-[#51446e] bg-[#19172e]'}`}>
               <b className="text-lg">{card.title}</b>
               <p className="mt-2 text-sm text-[#aaa3bd]">{card.blurb}</p>
-              <span className={`mt-3 inline-block text-sm font-bold ${card.href === '/admin' ? 'text-[#e9cd7d]' : 'text-[#b9a9e6]'}`}>{card.cta}</span>
+              <span className={`mt-3 inline-block text-sm font-bold ${card.href === '/admin' ? 'text-[#d7d3e6]' : 'text-[#b9a9e6]'}`}>{card.cta}</span>
             </a>
           ))}
           {!roles.some(role => STAFF_ROLES.includes(role)) && <p className="rounded-xl border border-[#51446e] p-5 text-sm">No staff role is assigned to this account. Contact the Platform Owner if you believe this is incorrect.</p>}
         </div>
       )}
-      <a href="/" className="mt-7 inline-block rounded-xl bg-[#315da8] px-5 py-3 text-sm font-bold text-white">Return to INKREALM</a>
+      <a href="/" className="mt-7 inline-block rounded-xl bg-[#5b2fc0] px-5 py-3 text-sm font-bold text-white">Return to INKREALM</a>
     </section>
   );
 }

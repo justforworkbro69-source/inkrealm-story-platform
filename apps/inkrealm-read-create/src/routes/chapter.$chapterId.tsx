@@ -179,11 +179,11 @@ function PublicChapterPage() {
         <label className="flex items-center gap-1">Scroll speed
           <input type="range" min={1} max={5} value={settings.scrollSpeed} onChange={e=>updateSettings({scrollSpeed:Number(e.target.value)})} className="w-20" aria-label="Auto-scroll speed" />
         </label>
-        {!speechActive?<button onClick={startSpeech} className="rounded-lg border border-[#d4af37] px-2.5 py-1.5 text-[#f5e4b4]">Listen to Chapter</button>:<><button onClick={toggleSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{speechPaused?'Resume Audio':'Pause Audio'}</button><button onClick={stopSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">Stop Audio</button></>}
+        {!speechActive?<button onClick={startSpeech} className="rounded-lg border border-[#c8c5d8] px-2.5 py-1.5 text-[#e3dff0]">Listen to Chapter</button>:<><button onClick={toggleSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{speechPaused?'Resume Audio':'Pause Audio'}</button><button onClick={stopSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">Stop Audio</button></>}
         <button onClick={()=>updateSettings({widePage:!settings.widePage})} aria-pressed={settings.widePage} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{settings.widePage?'Standard margins':'Wider page'}</button>
-        <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#d4af37] bg-[#2b2052] text-[#f5e4b4]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
+        <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#c8c5d8] bg-[#2b2052] text-[#e3dff0]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
       </div>
-      {speechNotice&&<p role="status" className="mt-3 rounded-xl bg-[#2b2052] p-3 text-sm font-bold text-[#f5e4b4]">{speechNotice}</p>}
+      {speechNotice&&<p role="status" className="mt-3 rounded-xl bg-[#2b2052] p-3 text-sm font-bold text-[#e3dff0]">{speechNotice}</p>}
       {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#dedbea]">Author note</b>{chapter.preNote}</aside>}
       {chapter.pollPosition==='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
       <div

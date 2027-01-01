@@ -14,7 +14,7 @@ type FeaturedAuthor = Awaited<ReturnType<typeof getFeaturedAuthors>>['authors'][
 /** Story card used by the innovation shelves; matches the public catalogue card shape. */
 function DiscoveryCard({ story, badge, onOpen }: { story: { id: string; title: string; author: string; cover: string | null; rating: number; chapterCount: number; genres: string[]; opens?: number }; badge?: string; onOpen: (id: string) => void }) {
   return <button type="button" onClick={() => onOpen(story.id)} className="group flex w-full gap-3 rounded-2xl border border-[#3b2d63] bg-[#15122e] p-3 text-left transition hover:border-[#cfcbe0] hover:bg-[#1d183c]">
-    <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-[#3b2d63] bg-gradient-to-br from-[#34216e] to-[#a78342]">
+    <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-[#3b2d63] bg-gradient-to-br from-[#34216e] to-[#8f88aa]">
       {story.cover ? <img src={story.cover} alt={story.title + ' cover'} className="absolute inset-0 h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-[#f5efff]"><BookOpen size={22} /></span>}
     </div>
     <div className="min-w-0 flex-1">

@@ -47,11 +47,11 @@ export default function StaffWorkspace({ dashboard, user, children }: { dashboar
   useEffect(() => { if (user) getMyStaffContext().then(setContext).catch(() => setContext(null)); }, [user?.id]);
 
   if (!user) {
-    return <section className="min-h-screen bg-[#0b0c11] p-8 text-white"><div className="mx-auto max-w-xl rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6"><h1 className="text-2xl font-black">{tone.label}</h1><p className="mt-2 text-sm text-[#a4acc1]">Sign in with your appointed staff account to open this workspace.</p></div></section>;
+    return <section className="min-h-screen bg-[#07060c] p-8 text-white"><div className="mx-auto max-w-xl rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6"><h1 className="text-2xl font-black">{tone.label}</h1><p className="mt-2 text-sm text-[#b4aec8]">Sign in with your appointed staff account to open this workspace.</p></div></section>;
   }
 
   return (
-    <section className={`inkrealm-ds min-h-screen bg-gradient-to-br from-[#0b0c11] via-[#101021] to-[#141026] text-[#ece9f8]`}>
+    <section className={`inkrealm-ds min-h-screen bg-gradient-to-br from-[#07060c] via-[#101021] to-[#141026] text-[#ece9f8]`}>
       <header className={`border-b ${tone.ring} px-4 py-5 md:px-8`}>
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-end justify-between gap-3">
           <div>
@@ -60,9 +60,9 @@ export default function StaffWorkspace({ dashboard, user, children }: { dashboar
             <p className="mt-1 max-w-3xl text-xs leading-5 text-[#aaa5c0]">{tone.blurb}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {context && <span className="rounded-lg border border-[#343847] px-3 py-1.5 font-bold">{context.roles.join(' · ')}</span>}
-            <a href="/" className="rounded-lg border border-[#343847] px-3 py-1.5 font-bold text-[#c1c8d8]">INKREALM ↗</a>
-            <button type="button" onClick={reload} className="rounded-lg bg-[#315da8] px-3 py-1.5 font-bold text-white">Refresh</button>
+            {context && <span className="rounded-lg border border-[#2a2240] px-3 py-1.5 font-bold">{context.roles.join(' · ')}</span>}
+            <a href="/" className="rounded-lg border border-[#2a2240] px-3 py-1.5 font-bold text-[#c6c1d8]">INKREALM ↗</a>
+            <button type="button" onClick={reload} className="rounded-lg bg-[#5b2fc0] px-3 py-1.5 font-bold text-white">Refresh</button>
           </div>
         </div>
       </header>
@@ -76,18 +76,18 @@ export default function StaffWorkspace({ dashboard, user, children }: { dashboar
           </div>
         )}
         {error && <p role="alert" className="rounded-xl border border-rose-700 bg-rose-950/40 p-3 text-sm text-rose-200">{error}</p>}
-        {loading && !data && <p role="status" className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm text-[#aaa5c0]">Loading your staff dashboard…</p>}
+        {loading && !data && <p role="status" className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6 text-sm text-[#aaa5c0]">Loading your staff dashboard…</p>}
         {data && (
           <>
-            <nav aria-label="Workspace sections" className="mb-4 flex flex-wrap gap-2 border-b border-[#2c2f3d] pb-3">
+            <nav aria-label="Workspace sections" className="mb-4 flex flex-wrap gap-2 border-b border-[#221a36] pb-3">
               {([['overview', 'Overview'], ['work', dashboard === 'moderator' || dashboard === 'supermoderator' ? 'Moderation work' : dashboard === 'editor' || dashboard === 'chief-editor' ? 'Editorial work' : 'Operations'], ['tasks', 'My tasks'], ['notifications', `Notifications (${data.notifications.filter(item => !item.read).length})`]] as const).map(([key, label]) => (
-                <button key={key} type="button" onClick={() => setActive(key)} aria-current={active === key ? 'page' : undefined} className={`rounded-lg border px-3 py-2 text-xs font-extrabold ${active === key ? 'border-[#cfcbe0] bg-[#231d3d] text-white' : 'border-[#2c2f3d] text-[#b9c2d4]'}`}>{label}</button>
+                <button key={key} type="button" onClick={() => setActive(key)} aria-current={active === key ? 'page' : undefined} className={`rounded-lg border px-3 py-2 text-xs font-extrabold ${active === key ? 'border-[#cfcbe0] bg-[#231d3d] text-white' : 'border-[#221a36] text-[#bdb7d2]'}`}>{label}</button>
               ))}
             </nav>
 
             {active === 'overview' && <OverviewPanel dashboard={dashboard} data={data} />}
             {active === 'work' && (
-              dashboard === 'secondary-admin' ? <><SecondaryAdminWork data={data} reload={reload} />{(context?.permissions ?? []).includes('platform.manage_staff') && <div className="mt-6 border-t border-[#2c2f3d] pt-5"><StaffManagementPanel /></div>}</>
+              dashboard === 'secondary-admin' ? <><SecondaryAdminWork data={data} reload={reload} />{(context?.permissions ?? []).includes('platform.manage_staff') && <div className="mt-6 border-t border-[#221a36] pt-5"><StaffManagementPanel /></div>}</>
               : dashboard === 'chief-editor' ? <ChiefEditorWork data={data} reload={reload} />
               : dashboard === 'editor' ? <EditorWork data={data} />
               : dashboard === 'supermoderator' ? <SupermoderatorWork data={data} reload={reload} />
@@ -126,7 +126,7 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
 
       {editorial && dashboard !== 'editor' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+          <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
             <h3 className="text-sm font-black">Editorial queue</h3>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Pending</span><b className="text-xl">{editorial.pendingCount}</b></div>
@@ -136,7 +136,7 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
             </div>
             <p className="mt-2 text-[13px] leading-4 opacity-65">{editorial.explanation}</p>
           </section>
-          <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+          <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
             <h3 className="text-sm font-black">Workload distribution</h3>
             <div className="mt-3 space-y-2.5">
               {editorial.editorialWorkload.filter(item => item.openAssignments > 0 || item.reviewed > 0).map(item => (
@@ -150,7 +150,7 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
 
       {moderation && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+          <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
             <h3 className="text-sm font-black">Moderation queue</h3>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <div className="rounded-xl border border-current/15 p-2.5"><span className="block text-[12px] uppercase opacity-65">Open reports</span><b className="text-xl">{moderation.openReports.length}</b></div>
@@ -167,7 +167,7 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
               </div>
             )}
           </section>
-          <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+          <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
             <h3 className="text-sm font-black">Assigned guild activity</h3>
             {moderation.guildActivity.length ? (
               <ul className="mt-3 space-y-2 text-xs">
@@ -184,7 +184,7 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
       )}
 
       {!data.overview && !data.editorial && !data.moderation && (
-        <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm text-[#aaa5c0]">Your account currently has no dashboard permissions assigned. Contact the platform leadership.</p>
+        <p className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6 text-sm text-[#aaa5c0]">Your account currently has no dashboard permissions assigned. Contact the platform leadership.</p>
       )}
       <p className="text-[13px] opacity-60">Role emphasis: <span style={{ color: tone.accent }}>{tone.label}</span> · generated {new Date(data.generatedAt).toLocaleString()}</p>
     </div>
@@ -197,7 +197,7 @@ function OverviewPanel({ dashboard, data }: { dashboard: StaffDashboardKey; data
 
 function SubmissionCard({ item, data, canFinalize, onDone }: { item: NonNullable<Dashboard['editorial']>['pendingStories'][number]; data: Dashboard; canFinalize: boolean; onDone: () => void }) {
   return (
-    <article className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+    <article className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h4 className="font-black">{item.title}</h4>
@@ -210,7 +210,7 @@ function SubmissionCard({ item, data, canFinalize, onDone }: { item: NonNullable
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <a href={`/story/${item.storyId}`} className="rounded-lg border border-[#343847] px-3 py-1.5 text-xs font-bold">Open story page ↗</a>
+        <a href={`/story/${item.storyId}`} className="rounded-lg border border-[#2a2240] px-3 py-1.5 text-xs font-bold">Open story page ↗</a>
         {data.editorial?.canRecommend && <RecommendButton caseId={item.caseId} onDone={onDone} />}
         {data.editorial?.canRequestRevisions && <RevisionButton caseId={item.caseId} onDone={onDone} />}
         {canFinalize && (
@@ -250,7 +250,7 @@ function RecommendButton({ caseId, onDone }: { caseId: string; onDone: () => voi
         await editorialRecommendApproval({ data: { caseId, notes: notes.trim() } });
         onDone();
       } catch (e) { window.alert(e instanceof Error ? e.message : 'Recommendation failed.'); } finally { setBusy(false); }
-    }} className="rounded-lg bg-[#315da8] px-3 py-1.5 text-xs font-black text-white disabled:opacity-50">{busy ? 'Recording…' : 'Recommend approval'}</button>
+    }} className="rounded-lg bg-[#5b2fc0] px-3 py-1.5 text-xs font-black text-white disabled:opacity-50">{busy ? 'Recording…' : 'Recommend approval'}</button>
   );
 }
 
@@ -290,7 +290,7 @@ function RevisionButton({ caseId, onDone }: { caseId: string; onDone: () => void
 function EditorWork({ data }: { data: Dashboard }) {
   const [reloadKey, setReloadKey] = useState(0);
   const editorial = data.editorial;
-  if (!editorial) return <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm opacity-70">Your account does not include editorial review permissions.</p>;
+  if (!editorial) return <p className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6 text-sm opacity-70">Your account does not include editorial review permissions.</p>;
   const reload = () => setReloadKey(key => key + 1);
   void reloadKey;
   return (
@@ -304,14 +304,14 @@ function EditorWork({ data }: { data: Dashboard }) {
       <section>
         <h3 className="mb-2 text-sm font-black">My assigned submissions</h3>
         {editorial.myAssignments.length ? <div className="space-y-3">{editorial.myAssignments.map(item => <SubmissionCard key={item.caseId} item={item} data={data} canFinalize={false} onDone={reload} />)}</div>
-          : <p className="rounded-2xl border border-dashed border-[#343847] p-6 text-xs opacity-70">No submissions are assigned to you yet. A Chief Editor or the Owner/Co-owner assigns editorial work.</p>}
+          : <p className="rounded-2xl border border-dashed border-[#2a2240] p-6 text-xs opacity-70">No submissions are assigned to you yet. A Chief Editor or the Owner/Co-owner assigns editorial work.</p>}
       </section>
       <section>
         <h3 className="mb-2 text-sm font-black">All submissions awaiting review</h3>
         {editorial.pendingStories.length ? <div className="space-y-3">{editorial.pendingStories.map(item => <SubmissionCard key={item.caseId} item={item} data={data} canFinalize={editorial.canFinalize} onDone={reload} />)}</div>
-          : <p className="rounded-2xl border border-dashed border-[#343847] p-6 text-xs opacity-70">The editorial queue is empty.</p>}
+          : <p className="rounded-2xl border border-dashed border-[#2a2240] p-6 text-xs opacity-70">The editorial queue is empty.</p>}
       </section>
-      <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+      <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
         <h3 className="text-sm font-black">Editorial guidelines</h3>
         <ul className="mt-2 space-y-1 text-[13px] leading-4 opacity-75">
           <li>• Editors review assigned stories and chapters and give structured feedback. Requesting revisions leaves the submission open for resubmission.</li>
@@ -326,7 +326,7 @@ function EditorWork({ data }: { data: Dashboard }) {
 
 function ChiefEditorWork({ data, reload }: { data: Dashboard; reload: () => void }) {
   const editorial = data.editorial;
-  if (!editorial) return <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm opacity-70">Your account does not include editorial review permissions.</p>;
+  if (!editorial) return <p className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6 text-sm opacity-70">Your account does not include editorial review permissions.</p>;
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -352,7 +352,7 @@ function ChiefEditorWork({ data, reload }: { data: Dashboard; reload: () => void
       <ChiefEditorAssignments data={data} reload={reload} />
       <section>
         <h3 className="mb-2 text-sm font-black">Editorial queue — all pending submissions</h3>
-        {editorial.pendingStories.length ? <div className="space-y-3">{editorial.pendingStories.map(item => <SubmissionCard key={item.caseId} item={item} data={data} canFinalize={editorial.canFinalize} onDone={reload} />)}</div> : <p className="rounded-2xl border border-dashed border-[#343847] p-6 text-xs opacity-70">The editorial queue is empty.</p>}
+        {editorial.pendingStories.length ? <div className="space-y-3">{editorial.pendingStories.map(item => <SubmissionCard key={item.caseId} item={item} data={data} canFinalize={editorial.canFinalize} onDone={reload} />)}</div> : <p className="rounded-2xl border border-dashed border-[#2a2240] p-6 text-xs opacity-70">The editorial queue is empty.</p>}
       </section>
     </div>
   );
@@ -365,7 +365,7 @@ function ChiefEditorAssignments({ data, reload }: { data: Dashboard; reload: () 
   const editors = editorial.editorialWorkload.filter(item => item.role === 'Editor' || item.role === 'Chief Editor');
   if (!editorial.canAssignEditors) return null;
   return (
-    <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+    <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
       <h3 className="text-sm font-black">Assign editorial work</h3>
       <p className="mt-1 text-[13px] opacity-65">Choose an editor, then assign from any pending submission card below. Assignments are recorded in the audit trail.</p>
       <label className="mt-3 block text-xs font-bold">Assign to editor
@@ -410,7 +410,7 @@ function ReportCard({ report, data, reload }: { report: NonNullable<Dashboard['m
     } catch (e) { window.alert(e instanceof Error ? e.message : 'Report update failed.'); } finally { setBusy(false); }
   };
   return (
-    <article className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+    <article className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h4 className="font-black">{report.reference} · {report.category}</h4>
@@ -423,11 +423,11 @@ function ReportCard({ report, data, reload }: { report: NonNullable<Dashboard['m
       </div>
       {report.description && <p className="mt-2 whitespace-pre-wrap text-xs leading-5 opacity-85">{report.description}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {moderation.canReviewPosts && <button type="button" disabled={busy} onClick={() => void act('Under Investigation')} className="rounded-lg border border-[#343847] px-3 py-1.5 text-xs font-bold">Start investigation</button>}
+        {moderation.canReviewPosts && <button type="button" disabled={busy} onClick={() => void act('Under Investigation')} className="rounded-lg border border-[#2a2240] px-3 py-1.5 text-xs font-bold">Start investigation</button>}
         {moderation.canEscalate && <button type="button" disabled={busy} onClick={() => void act('Escalated')} className="rounded-lg border border-amber-500/60 px-3 py-1.5 text-xs font-bold text-amber-300">Escalate</button>}
         <button type="button" disabled={busy} onClick={() => void act('Resolved')} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">Mark resolved</button>
-        <button type="button" disabled={busy} onClick={() => void act('Dismissed')} className="rounded-lg border border-[#343847] px-3 py-1.5 text-xs font-bold">Dismiss</button>
-        <input value={note} onChange={e => setNote(e.target.value)} placeholder="Decision note (optional)" className="min-w-[180px] flex-1 rounded-lg border border-[#343847] bg-transparent px-2.5 py-1.5 text-xs" />
+        <button type="button" disabled={busy} onClick={() => void act('Dismissed')} className="rounded-lg border border-[#2a2240] px-3 py-1.5 text-xs font-bold">Dismiss</button>
+        <input value={note} onChange={e => setNote(e.target.value)} placeholder="Decision note (optional)" className="min-w-[180px] flex-1 rounded-lg border border-[#2a2240] bg-transparent px-2.5 py-1.5 text-xs" />
       </div>
     </article>
   );
@@ -443,7 +443,7 @@ function ModeratorWork({ data }: { data: Dashboard }) {
     for (const report of moderation?.openReports ?? []) map.set(report.category || 'Other', (map.get(report.category || 'Other') ?? 0) + 1);
     return [...map.entries()].map(([name, value]) => ({ name, value }));
   }, [moderation]);
-  if (!moderation) return <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm opacity-70">Your account does not include moderation permissions.</p>;
+  if (!moderation) return <p className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6 text-sm opacity-70">Your account does not include moderation permissions.</p>;
   const mine = moderation.openReports.filter(report => report.assignedTo === data.actor.userId);
   const others = moderation.openReports.filter(report => report.assignedTo !== data.actor.userId);
   return (
@@ -456,7 +456,7 @@ function ModeratorWork({ data }: { data: Dashboard }) {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <DonutChart title="Open reports by category" unit="reports" data={byCategory.length ? byCategory.slice(0, 8) : [{ name: 'No open reports', value: 0 }]} />
-        <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+        <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
           <h3 className="text-sm font-black">Your assigned guilds</h3>
           {moderation.guildActivity.length ? <ul className="mt-2 space-y-2 text-xs">{moderation.guildActivity.map(guild => <li key={guild.guildId} className="flex justify-between gap-2 rounded-xl border border-current/15 p-2.5"><b>{guild.name}</b><span className="opacity-75">{guild.posts} posts · {guild.guildReports} reports</span></li>)}</ul> : <p className="mt-2 text-xs opacity-65">No guilds are assigned to your moderator account yet.</p>}
           <p className="mt-3 text-[13px] leading-4 opacity-65">As a Moderator you can warn accounts and suspend for up to 7 days within assigned communities. Escalate anything outside these limits.</p>
@@ -464,11 +464,11 @@ function ModeratorWork({ data }: { data: Dashboard }) {
       </div>
       <section>
         <h3 className="mb-2 text-sm font-black">Assigned to you</h3>
-        {mine.length ? <div className="space-y-3">{mine.map(report => <ReportCard key={`${report.id}-${refresh}`} report={report} data={data} reload={() => setRefresh(v => v + 1)} />)}</div> : <p className="rounded-2xl border border-dashed border-[#343847] p-6 text-xs opacity-70">No reports are assigned to you right now.</p>}
+        {mine.length ? <div className="space-y-3">{mine.map(report => <ReportCard key={`${report.id}-${refresh}`} report={report} data={data} reload={() => setRefresh(v => v + 1)} />)}</div> : <p className="rounded-2xl border border-dashed border-[#2a2240] p-6 text-xs opacity-70">No reports are assigned to you right now.</p>}
       </section>
       <section>
         <h3 className="mb-2 text-sm font-black">New & unassigned reports</h3>
-        {others.length ? <div className="space-y-3">{others.map(report => <ReportCard key={`${report.id}-${refresh}`} report={report} data={data} reload={() => setRefresh(v => v + 1)} />)}</div> : <p className="rounded-2xl border border-dashed border-[#343847] p-6 text-xs opacity-70">No unassigned open reports.</p>}
+        {others.length ? <div className="space-y-3">{others.map(report => <ReportCard key={`${report.id}-${refresh}`} report={report} data={data} reload={() => setRefresh(v => v + 1)} />)}</div> : <p className="rounded-2xl border border-dashed border-[#2a2240] p-6 text-xs opacity-70">No unassigned open reports.</p>}
       </section>
     </div>
   );
@@ -477,7 +477,7 @@ function ModeratorWork({ data }: { data: Dashboard }) {
 function SupermoderatorWork({ data, reload }: { data: Dashboard; reload: () => void }) {
   const moderation = data.moderation;
   const [target, setTarget] = useState('');
-  if (!moderation) return <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm opacity-70">Your account does not include moderation permissions.</p>;
+  if (!moderation) return <p className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6 text-sm opacity-70">Your account does not include moderation permissions.</p>;
   const moderators = moderation.moderationWorkload.filter(item => item.role === 'Moderator' || item.role === 'Supermoderator');
   return (
     <div className="space-y-5">
@@ -502,7 +502,7 @@ function SupermoderatorWork({ data, reload }: { data: Dashboard; reload: () => v
         note="Repeat reports are measured per reported account id; a repeat is two or more reports naming the same account. Average response time is only calculated where both the report creation time and a resolved record’s creation time exist."
       />
       {moderation.canAssignTasks && (
-        <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+        <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
           <h3 className="text-sm font-black">Moderator supervision — assign a report</h3>
           <p className="mt-1 text-[13px] opacity-65">Choose a moderator, then assign any open report below. Escalated reports are those marked for higher authority.</p>
           <label className="mt-3 block text-xs font-bold">Assign to moderator
@@ -528,9 +528,9 @@ function SupermoderatorWork({ data, reload }: { data: Dashboard; reload: () => v
       )}
       <section>
         <h3 className="mb-2 text-sm font-black">Open reports</h3>
-        {moderation.openReports.length ? <div className="space-y-3">{moderation.openReports.map(report => <ReportCard key={report.id} report={report} data={data} reload={reload} />)}</div> : <p className="rounded-2xl border border-dashed border-[#343847] p-6 text-xs opacity-70">No open reports.</p>}
+        {moderation.openReports.length ? <div className="space-y-3">{moderation.openReports.map(report => <ReportCard key={report.id} report={report} data={data} reload={reload} />)}</div> : <p className="rounded-2xl border border-dashed border-[#2a2240] p-6 text-xs opacity-70">No open reports.</p>}
       </section>
-      <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+      <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
         <h3 className="text-sm font-black">Community health</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="Active restrictions" value={moderation.enforcement.active} />
@@ -564,7 +564,7 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
         {assignments.map(item => <StatCard key={item.label} label={item.label} value={item.count} tone={item.tone} />)}
       </div>
       {overview && (
-        <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+        <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
           <h3 className="text-sm font-black">Operations overview</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Published stories" value={overview.publishedStories} />
@@ -574,7 +574,7 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
           </div>
         </section>
       )}
-      <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+      <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
         <h3 className="text-sm font-black">Company-wide announcements</h3>
         <p className="mt-1 text-[13px] opacity-65">Publish an announcement to all members. Scheduling is available in the Announcements section of the Operations panel.</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -590,13 +590,13 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
               setSyncNote(`Announcement published. In-app notifications created: ${result.notified}.`);
               reload();
             } catch (e) { setSyncNote(e instanceof Error ? e.message : 'Announcement could not be published.'); } finally { setSyncing(false); }
-          }} className="rounded-xl bg-[#315da8] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{syncing ? 'Publishing…' : '+ Publish announcement'}</button>
-          <a href="#/admin" className="rounded-xl border border-[#343847] px-4 py-2 text-xs font-bold text-[#c1c8d8]">Announcements manager ↗</a>
+          }} className="rounded-xl bg-[#5b2fc0] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{syncing ? 'Publishing…' : '+ Publish announcement'}</button>
+          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Announcements manager ↗</a>
         </div>
         {syncNote && <p role="status" className="mt-2 text-xs opacity-80">{syncNote}</p>}
       </section>
       {moderation && (
-        <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+        <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
           <h3 className="text-sm font-black">Guild oversight</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <StatCard label="Open guild reports" value={moderation.openReports.filter(report => ['Guild', 'Guild Post', 'Guild Reply'].includes(report.targetType)).length} />
@@ -606,7 +606,7 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
         </section>
       )}
       {data.staff && (
-        <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+        <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
           <h3 className="text-sm font-black">Team workload snapshot</h3>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <div><p className="text-[13px] font-bold uppercase tracking-wider opacity-65">Editorial</p>{data.staff.editorialTeam.length ? data.staff.editorialTeam.map(item => <p key={item.userId} className="mt-1 text-xs">{item.name} · {item.role} — {item.openAssignments} open, {item.reviewed} reviewed</p>) : <p className="mt-1 text-xs opacity-65">No editors appointed.</p>}</div>
@@ -614,13 +614,13 @@ function SecondaryAdminWork({ data, reload }: { data: Dashboard; reload: () => v
           </div>
         </section>
       )}
-      <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+      <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
         <h3 className="text-sm font-black">User management & profile access</h3>
         <p className="mt-1 text-[13px] opacity-65">Users & hierarchy, enforcement, appeals and audit records are available in the operations areas below your overview.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <a href="#/admin" className="rounded-xl border border-[#343847] px-4 py-2 text-xs font-bold text-[#c1c8d8]">Users & hierarchy ↗</a>
-          <a href="#/admin" className="rounded-xl border border-[#343847] px-4 py-2 text-xs font-bold text-[#c1c8d8]">Enforcement ↗</a>
-          <a href="#/admin" className="rounded-xl border border-[#343847] px-4 py-2 text-xs font-bold text-[#c1c8d8]">Audit log ↗</a>
+          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Users & hierarchy ↗</a>
+          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Enforcement ↗</a>
+          <a href="#/admin" className="rounded-xl border border-[#2a2240] px-4 py-2 text-xs font-bold text-[#c6c1d8]">Audit log ↗</a>
         </div>
       </section>
     </div>
@@ -667,8 +667,8 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
           <p className="mt-1 text-[13px] opacity-70">Editorial and moderation tasks are tracked separately from author tasks. Priorities, deadlines, escalation and overdue state are visible only to authorized staff.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(['mine', 'all'] as const).map(option => <button key={option} type="button" onClick={() => setScope(option)} aria-pressed={scope === option} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${scope === option ? 'border-[#cfcbe0] bg-[#231d3d]' : 'border-[#343847]'}`}>{option === 'mine' ? 'Assigned to me' : 'Team tasks'}</button>)}
-          {canAssign && <button type="button" onClick={() => setShowNew(v => !v)} className="rounded-lg bg-[#315da8] px-3 py-1.5 text-xs font-bold text-white">{showNew ? 'Close' : '+ Assign task'}</button>}
+          {(['mine', 'all'] as const).map(option => <button key={option} type="button" onClick={() => setScope(option)} aria-pressed={scope === option} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${scope === option ? 'border-[#cfcbe0] bg-[#231d3d]' : 'border-[#2a2240]'}`}>{option === 'mine' ? 'Assigned to me' : 'Team tasks'}</button>)}
+          {canAssign && <button type="button" onClick={() => setShowNew(v => !v)} className="rounded-lg bg-[#5b2fc0] px-3 py-1.5 text-xs font-bold text-white">{showNew ? 'Close' : '+ Assign task'}</button>}
         </div>
       </div>
       {error && <p role="alert" className="rounded-xl border border-rose-700 bg-rose-950/40 p-3 text-xs text-rose-200">{error}</p>}
@@ -713,17 +713,17 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
           </label>
           <label className="text-xs font-bold">Deadline (optional)<input type="datetime-local" value={form.deadline} onChange={e => setForm(prev => ({ ...prev, deadline: e.target.value }))} className="mt-1 w-full rounded-lg border border-[#3c3260] bg-[#0f0d20] p-2 text-sm" /></label>
           <label className="text-xs font-bold md:col-span-2">Details<textarea rows={2} value={form.details} onChange={e => setForm(prev => ({ ...prev, details: e.target.value }))} className="mt-1 w-full rounded-lg border border-[#3c3260] bg-[#0f0d20] p-2 text-sm" /></label>
-          <button type="submit" className="rounded-lg bg-[#315da8] px-4 py-2 text-xs font-bold text-white md:col-span-2">Assign task</button>
+          <button type="submit" className="rounded-lg bg-[#5b2fc0] px-4 py-2 text-xs font-bold text-white md:col-span-2">Assign task</button>
         </form>
       )}
 
-      {loading && !tasks && <p className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-6 text-sm opacity-70">Loading staff tasks…</p>}
+      {loading && !tasks && <p className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-6 text-sm opacity-70">Loading staff tasks…</p>}
 
       {tasks?.synced && (
         <>
           <div className="grid gap-3 lg:grid-cols-4">
             {board.map(status => (
-              <section key={status} className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-3">
+              <section key={status} className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-3">
                 <h4 className="flex items-center justify-between text-xs font-black uppercase tracking-wider opacity-80">{status}<span className="rounded-full border border-current/25 px-2 py-0.5">{tasks.tasks.filter(task => task.status === status).length}</span></h4>
                 <div className="mt-2 space-y-2">
                   {tasks.tasks.filter(task => task.status === status).map(task => (
@@ -753,7 +753,7 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
             ))}
           </div>
           {tasks.tasks.some(task => task.status === 'Completed' || task.status === 'Cancelled') && (
-            <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-3">
+            <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-3">
               <h4 className="text-xs font-black uppercase tracking-wider opacity-75">Completed & cancelled</h4>
               <ul className="mt-2 space-y-1 text-[13px]">
                 {tasks.tasks.filter(task => task.status === 'Completed' || task.status === 'Cancelled').map(task => <li key={task.id}>{task.status} · {task.title} · {task.assignedToName}</li>)}
@@ -769,7 +769,7 @@ function TaskBoard({ data, reload, user }: { data: Dashboard; reload: () => void
 
 function NotificationsPanel({ data }: { data: Dashboard }) {
   return (
-    <section className="rounded-2xl border border-[#2c2f3d] bg-[#111320] p-4">
+    <section className="rounded-2xl border border-[#221a36] bg-[#0d0a16] p-4">
       <h3 className="text-sm font-black">Staff notifications</h3>
       <p className="mt-1 text-[13px] opacity-65">Role-relevant notices: new editorial assignments, escalated reports, reassigned cases, approaching deadlines, appointments, permission changes and admin announcements.</p>
       <ul className="mt-3 space-y-2 text-xs">

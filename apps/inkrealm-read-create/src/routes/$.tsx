@@ -29,7 +29,7 @@ function NotFoundPage() {
           onChange={e => setQ(e.target.value)}
           placeholder="Search stories…"
           aria-label="Search stories"
-          className="flex-1 rounded-xl border border-[#44356f] bg-[#17132e] px-3 py-2.5 text-sm outline-none focus:border-[#d4af37]"
+          className="flex-1 rounded-xl border border-[#44356f] bg-[#17132e] px-3 py-2.5 text-sm outline-none focus:border-[#c8c5d8]"
         />
         <button type="submit" className="inline-flex items-center gap-1 rounded-xl bg-[#5D3FD3] px-4 py-2.5 text-sm font-extrabold text-white">
           <Search size={16} /> Search
