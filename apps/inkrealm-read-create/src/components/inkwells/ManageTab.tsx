@@ -4,17 +4,21 @@ import { Loader2, Plus, X } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { GUILD_CATEGORIES } from '@project/components/platform/guilds';
 import { adminResolveGuildReport, getInkwell, updateGuildSettings } from '../../lib/guild.functions';
-import { BannerEditor, EmblemPicker, type BannerValue } from './BannerEditor';
+import { EmblemPicker, InkwellBannerLocked, InkwellBannerUploader } from './BannerEditor';
 import { errorText, iw } from './ui';
 
 type GuildCard = Awaited<ReturnType<typeof getInkwell>>['guild'];
 
 type Category = (typeof GUILD_CATEGORIES)[number];
 
-/** Manage an Inkwell — only images that actually changed are sent, and the server re-checks permission and files. */
-export function ManageTab({ guild, onSaved }: { guild: GuildCard; onSaved: () => void }) {
-  const originalBanner: BannerValue = { url: guild.banner, focalX: guild.bannerFocalX, focalY: guild.bannerFocalY };
-  const [banner, setBanner] = useState(originalBanner);
+/**
+ * Manage an Inkwell — emblem and details save together here; the banner is
+ * separate. The banner upload control is rendered only for the platform
+ * Owner/Co-owner (`canManageBanner`, server-verified in `getInkwell`) and
+ * saves through its own Owner/Co-owner-only endpoint; everyone else sees a
+ * read-only banner. The server re-checks both gates on every write.
+ */
+export function ManageTab({ guild, canManageBanner, onSaved }: { guild: GuildCard; canManageBanner: boolean; onSaved: () => void }) {
   const [emblem, setEmblem] = useState(guild.emblem);
   const [name, setName] = useState(guild.name);
   const [category, setCategory] = useState(guild.category as Category);
@@ -22,7 +26,7 @@ export function ManageTab({ guild, onSaved }: { guild: GuildCard; onSaved: () =>
   const [rules, setRules] = useState(guild.rules);
   const [questions, setQuestions] = useState<string[]>(guild.introQuestions);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setBanner({ url: guild.banner, focalX: guild.bannerFocalX, focalY: guild.bannerFocalY }); setEmblem(guild.emblem); }, [guild.id, guild.banner, guild.emblem, guild.bannerFocalX, guild.bannerFocalY]);
+  useEffect(() => { setEmblem(guild.emblem); }, [guild.id, guild.emblem]);
 
   const save = async () => {
     if (name.trim().length < 3) { toast.error('The name needs at least 3 characters.'); return; }
@@ -31,8 +35,7 @@ export function ManageTab({ guild, onSaved }: { guild: GuildCard; onSaved: () =>
       await updateGuildSettings({ data: {
         guildId: guild.id, name: name.trim(), category, description: description.trim(), rules: rules.trim(),
         introQuestions: questions.map(q => q.trim()).filter(q => q.length >= 3),
-        ...(banner.url !== guild.banner ? (banner.url ? { banner: banner.url } : { removeBanner: true }) : {}),
-        ...(banner.focalX !== guild.bannerFocalX || banner.focalY !== guild.bannerFocalY ? { bannerFocalX: banner.focalX, bannerFocalY: banner.focalY } : {}),
+        // No banner fields here: banners save only via the Owner/Co-owner uploader above.
         ...(emblem !== guild.emblem ? (emblem ? { emblem } : { removeEmblem: true }) : {}),
       } });
       toast.success('Inkwell updated.');
@@ -46,7 +49,9 @@ export function ManageTab({ guild, onSaved }: { guild: GuildCard; onSaved: () =>
     <div className="space-y-5">
       <section className={cn('space-y-3 p-4 sm:p-5', iw.panel)}>
         <h3 className="font-serif text-lg font-semibold text-white">Banner</h3>
-        <BannerEditor value={banner} onChange={setBanner} original={originalBanner} name={name} category={category} emblem={emblem} />
+        {canManageBanner
+          ? <InkwellBannerUploader key={`${guild.id}:${guild.banner}:${guild.bannerFocalX}:${guild.bannerFocalY}`} guild={{ ...guild, name, category, emblem }} onSaved={onSaved} />
+          : <InkwellBannerLocked guild={guild} />}
       </section>
       <section className={cn('space-y-3 p-4 sm:p-5', iw.panel)}>
         <h3 className="font-serif text-lg font-semibold text-white">Emblem</h3>

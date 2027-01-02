@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useUpload } from 'zitejs/upload';
 import { ImagePlus, Loader2, Move, RefreshCw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
-import { BannerImage, Emblem, iw } from './ui';
+import { updateInkwellBanner } from '../../lib/guild.functions';
+import { BannerImage, Emblem, errorText, iw } from './ui';
 
 export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp';
 const ALLOWED = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -132,6 +133,69 @@ export function EmblemPicker({ value, onChange, name }: { value: string; onChang
       </div>
       <p className={cn('w-full text-xs', iw.faint)}>Square PNG, JPG or WebP · up to 2 MB</p>
       {error && <p role="alert" className="w-full text-sm text-rose-300">{error}</p>}
+    </div>
+  );
+}
+
+export type InkwellBannerGuild = { id: string; name: string; category: string; banner: string; bannerFocalX: number; bannerFocalY: number; emblem?: string };
+
+/**
+ * Owner/Co-owner-only Inkwell banner upload: pick/replace/remove a banner,
+ * set its focal point, then save through `updateInkwellBanner`, which
+ * re-checks the Owner/Co-owner role server-side, verifies the uploaded file,
+ * writes it and re-reads it back before reporting success. Render this ONLY
+ * when the server-verified viewer flag (`canManageInkwellBanner`) is true —
+ * every other viewer gets `InkwellBannerLocked` instead.
+ */
+export function InkwellBannerUploader({ guild, onSaved }: { guild: InkwellBannerGuild; onSaved?: () => void }) {
+  const original: BannerValue = { url: guild.banner, focalX: guild.bannerFocalX, focalY: guild.bannerFocalY };
+  const [banner, setBanner] = useState(original);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const dirty = banner.url !== guild.banner || banner.focalX !== guild.bannerFocalX || banner.focalY !== guild.bannerFocalY;
+
+  const save = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await updateInkwellBanner({ data: {
+        guildId: guild.id,
+        ...(banner.url !== guild.banner ? (banner.url ? { banner: banner.url } : { removeBanner: true }) : {}),
+        bannerFocalX: banner.focalX, bannerFocalY: banner.focalY,
+      } });
+      if (!result.saved || result.banner !== banner.url) throw new Error('The banner upload completed, but the saved banner could not be confirmed. Please reload and try again.');
+      setMessage('Banner saved and verified.');
+      onSaved?.();
+    } catch (e) {
+      setError(errorText(e, 'The banner was not saved. Your current banner is unchanged.'));
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="space-y-3">
+      <BannerEditor value={banner} onChange={setBanner} original={original} name={guild.name} category={guild.category} emblem={guild.emblem} />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" disabled={busy || !dirty} onClick={() => void save()} className={cn(iw.btn, iw.primary)}>
+          {busy && <Loader2 size={14} className="animate-spin" aria-hidden />}
+          {busy ? 'Saving banner…' : 'Save banner'}
+        </button>
+        <span className={cn('text-xs', iw.faint)}>Platform Owner / Co-owner only. The server verifies the upload before anything changes.</span>
+      </div>
+      {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
+      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+    </div>
+  );
+}
+
+/** Read-only banner view for everyone except the platform Owner/Co-owner: the
+ * banner itself stays visible on the Inkwell, but no upload control is shown. */
+export function InkwellBannerLocked({ guild }: { guild: InkwellBannerGuild }) {
+  return (
+    <div className="space-y-2">
+      <div className="overflow-hidden rounded-xl border border-[#2c2352]">
+        <BannerImage src={guild.banner} focalX={guild.bannerFocalX} focalY={guild.bannerFocalY} category={guild.category} name={guild.name} className="h-28 sm:h-32" />
+      </div>
+      <p className={cn('text-xs', iw.faint)}>Only the platform Owner and Co-owner can change this Inkwell&rsquo;s banner.</p>
     </div>
   );
 }

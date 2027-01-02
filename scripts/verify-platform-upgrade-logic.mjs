@@ -138,6 +138,12 @@ try {
   check('unspecified guild status defaults to Active', guilds.canJoinGuild(null) === true);
   check('owner/co-owner supervise guilds; Admin needs an explicit grant', guilds.isPlatformGuildSupervisor(['Owner']) && guilds.isPlatformGuildSupervisor(['Co-owner']) && !guilds.isPlatformGuildSupervisor(['Admin']));
   check('member does not supervise', guilds.isPlatformGuildSupervisor(['Reader', 'Author']) === false);
+  // Inkwell banner artwork: platform Owner/Co-owner ONLY — not delegated staff
+  // (Admin/Secondary Admin), not guild founders/leaders/moderators (whose
+  // authority comes from memberships, never from `roles` here).
+  check('only Owner/Co-owner can manage an Inkwell banner', guilds.canManageInkwellBanner(['Owner']) === true && guilds.canManageInkwellBanner(['Co-owner']) === true && guilds.canManageInkwellBanner(['Reader', 'Co-owner']) === true);
+  check('delegated staff and members cannot manage an Inkwell banner', guilds.canManageInkwellBanner(['Secondary Admin']) === false && guilds.canManageInkwellBanner(['Admin']) === false && guilds.canManageInkwellBanner(['Chief Editor', 'Editor', 'Supermoderator', 'Moderator']) === false && guilds.canManageInkwellBanner(['Author', 'Reader']) === false && guilds.canManageInkwellBanner([]) === false);
+  check('banner manager roles are exactly Owner + Co-owner', JSON.stringify([...guilds.INKWELL_BANNER_MANAGER_ROLES]) === JSON.stringify(['Owner', 'Co-owner']));
   const actor = (over = {}) => ({ userId: 'u1', roles: [], guildMemberships: [], moderatorGuildIds: [], ...over });
   const creator = actor();
   check('creator is guild admin', guilds.isGuildAdmin(creator, { creatorUserId: 'u1' }, 'g1') === true);

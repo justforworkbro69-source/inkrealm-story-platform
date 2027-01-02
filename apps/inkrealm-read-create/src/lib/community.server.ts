@@ -8,7 +8,7 @@ import { ZiteError } from 'zitejs/start';
 import { APP_URL, findAllRows, parseJson, publicAccountName } from './platform-core.server';
 import { effectiveRoles, resolvePermissions, type Permission } from '@project/components/platform/permissions';
 import { isValidMemberId } from '@project/components/platform/member-id';
-import { isPlatformGuildSupervisor, type GuildPermissionActor } from '@project/components/platform/guilds';
+import { canManageInkwellBanner, isPlatformGuildSupervisor, type GuildPermissionActor } from '@project/components/platform/guilds';
 
 export const nowIso = () => new Date().toISOString();
 export const membershipKey = (guildId: string, userId: string) => `${guildId}:${userId}`;
@@ -83,6 +83,9 @@ export async function communityAccess(userId: string) {
     canAssignModerators: has('guild.assign_moderators'),
     canViewAudit: has('guild.view_audit'),
     canViewInkDrops: leadership,
+    // Banner artwork is Owner/Co-owner only — a `guild.manage_communities`
+    // grant (manageAll) deliberately does NOT include it.
+    canManageInkwellBanner: canManageInkwellBanner(roles),
   };
 }
 export type CommunityAccess = Awaited<ReturnType<typeof communityAccess>>;

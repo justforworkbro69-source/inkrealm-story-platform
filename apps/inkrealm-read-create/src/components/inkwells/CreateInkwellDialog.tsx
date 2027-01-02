@@ -30,6 +30,9 @@ export function CreateInkwellDialog({ open, onOpenChange, onCreated }: { open: b
   const [emblem, setEmblem] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [quote, setQuote] = useState<Awaited<ReturnType<typeof getGuildCreationQuote>> | null>(null);
+  // Banner upload is shown only to the platform Owner/Co-owner (server-verified
+  // via the creation quote); founders create the Inkwell banner-free otherwise.
+  const canManageBanner = quote?.canManageInkwellBanner ?? false;
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   // One key per attempt: a double-click or network retry replays instead of charging twice.
@@ -56,7 +59,8 @@ export function CreateInkwellDialog({ open, onOpenChange, onCreated }: { open: b
     try {
       const result = await createMemberGuild({ data: {
         name: name.trim(), category, description: description.trim(), rules: rules.trim(),
-        banner: banner.url || undefined, bannerFocalX: banner.focalX, bannerFocalY: banner.focalY, emblem: emblem || undefined,
+        ...(canManageBanner ? { banner: banner.url || undefined, bannerFocalX: banner.focalX, bannerFocalY: banner.focalY } : {}),
+        emblem: emblem || undefined,
         introQuestions: questions.map(q => q.trim()).filter(Boolean), requestKey,
       } });
       toast.success(result.idempotentReplay ? 'Your Inkwell was already created.' : `Inkwell founded — ${result.charged} InkDrops spent. Balance: ${result.balance}.`);
@@ -70,14 +74,14 @@ export function CreateInkwellDialog({ open, onOpenChange, onCreated }: { open: b
     }
   };
 
-  const preview = useMemo(() => ({ id: 'preview', name: name || 'Your Inkwell', category, description: description || 'Your description will appear here.', banner: banner.url, bannerFocalX: banner.focalX, bannerFocalY: banner.focalY, emblem, official: false, memberCount: 1, postCount: 0, status: 'Active' }), [name, category, description, banner, emblem]);
+  const preview = useMemo(() => ({ id: 'preview', name: name || 'Your Inkwell', category, description: description || 'Your description will appear here.', banner: canManageBanner ? banner.url : '', bannerFocalX: banner.focalX, bannerFocalY: banner.focalY, emblem, official: false, memberCount: 1, postCount: 0, status: 'Active' }), [name, category, description, banner, emblem, canManageBanner]);
 
   return (
     <Dialog open={open} onOpenChange={v => !submitting && onOpenChange(v)}>
       <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto border-[#2a2150] bg-[#100c22] p-0 text-[#ece7ff] [&>button]:text-[#b9b0dc]">
         <div className="border-b border-[#231b44] px-5 pb-4 pt-5 sm:px-6">
           <DialogTitle className="font-serif text-xl font-semibold text-white">Found an Inkwell</DialogTitle>
-          <DialogDescription className={cn('mt-1 text-sm', iw.muted)}>Step {step + 1} of 3 · {STEPS[step]}</DialogDescription>
+          <DialogDescription className={cn('mt-1 text-sm', iw.muted)}>Step {step + 1} of 3 · {step === 1 && !canManageBanner ? 'Emblem' : STEPS[step]}</DialogDescription>
           <div className="mt-3 flex gap-1.5">{STEPS.map((s, i) => <span key={s} className={cn('h-1 flex-1 rounded-full', i <= step ? 'bg-[#8b6cf0]' : 'bg-[#2a2150]')} />)}</div>
         </div>
 
@@ -104,7 +108,11 @@ export function CreateInkwellDialog({ open, onOpenChange, onCreated }: { open: b
           )}
           {step === 1 && (
             <>
-              <div><p className={cn(iw.label, 'mb-2')}>Banner</p><BannerEditor value={banner} onChange={setBanner} name={name} category={category} emblem={emblem} /></div>
+              {canManageBanner ? (
+                <div><p className={cn(iw.label, 'mb-2')}>Banner</p><BannerEditor value={banner} onChange={setBanner} name={name} category={category} emblem={emblem} /></div>
+              ) : (
+                <p className="rounded-xl border border-[#2c2352] bg-[#0d0a1c] p-3 text-sm text-[#b9b0dc]">Banner artwork is set by the platform Owner or Co-owner after creation — your Inkwell starts with the standard Inkwell banner.</p>
+              )}
               <div><p className={cn(iw.label, 'mb-2')}>Emblem</p><EmblemPicker value={emblem} onChange={setEmblem} name={name} /></div>
             </>
           )}

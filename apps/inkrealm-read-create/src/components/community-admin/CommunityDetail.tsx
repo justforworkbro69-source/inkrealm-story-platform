@@ -53,7 +53,7 @@ export default function CommunityDetail({ guildId, onBack }: { guildId: string; 
       {access.manageAll && (
         <section className={card}>
           <h3 className="mb-3 text-sm font-black">Banner & emblem</h3>
-          <StaffImageEditor key={`${guild.banner}|${guild.emblem}`} guild={guild} busy={busy} onSave={(patch, message) => run(message, () => updateGuildSettings({ data: { guildId, ...patch } as any }))} />
+          <StaffImageEditor key={`${guild.banner}|${guild.emblem}`} guild={guild} busy={busy} canManageBanner={access.canManageInkwellBanner} onBannerSaved={() => { void qc.invalidateQueries({ queryKey: ['guilds'] }); }} onSave={(patch, message) => run(message, () => updateGuildSettings({ data: { guildId, ...patch } as any }))} />
         </section>
       )}
 
