@@ -43,6 +43,9 @@ jobs:
       - name: Verify platform upgrade logic
         if: always()
         run: node scripts/verify-platform-upgrade-logic.mjs
+      - name: Verify Inkwell banner authority (Owner/Co-owner only)
+        if: always()
+        run: node scripts/verify-inkwell-banner-authority.mjs
       - name: Verify server-only import guard
         if: always()
         run: node scripts/verify-server-imports.mjs

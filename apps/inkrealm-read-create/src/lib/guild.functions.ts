@@ -17,7 +17,7 @@ import {
   guildCreationIdempotencyKey,
   readInkDropsBalance,
 } from '@project/components/platform/inkdrops';
-import { GUILD_CATEGORIES, OFFICIAL_GUILDS, canJoinGuild, canTransferGuildLeadership, isGuildAdmin, isGuildModerator, isPlatformGuildSupervisor } from '@project/components/platform/guilds';
+import { GUILD_CATEGORIES, OFFICIAL_GUILDS, canJoinGuild, canManageInkwellBanner, canTransferGuildLeadership, isGuildAdmin, isGuildModerator, isPlatformGuildSupervisor } from '@project/components/platform/guilds';
 import {
   assignedGuildIds,
   auditGuild,
@@ -208,6 +208,8 @@ export const getInkwell = publicFn({
       isModerator: moderator,
       isSupervisor: supervisor,
       isCreator: Boolean(viewerId && guild.creatorUserId === viewerId),
+      // Only the platform Owner/Co-owner may see and use the banner upload control.
+      canManageInkwellBanner: scope ? canManageInkwellBanner(scope.access.roles) : false,
     },
     leadership: [...new Set(leadershipIds)].map(uid => ({ userId: uid, role: roleOf(uid), ...(directory.get(uid) ?? { name: 'INKREALM Member', memberId: null, image: '' }) })),
     memberPreview: memberPreview.records.map(r => ({ userId: String(r.memberUserId), ...(directory.get(String(r.memberUserId)) ?? { name: 'INKREALM Member', memberId: null, image: '' }) })),
@@ -395,9 +397,12 @@ export const getGuildCreationQuote = signedInFn({
   const profile = await profileForEmail(String(context.user.email ?? '').trim());
   const balance = readInkDropsBalance(profile?.inkDropsBalance);
   const spend = checkInkDropsSpend(balance, GUILD_CREATION_COST_INKDROPS);
+  const access = await communityAccess(context.user.id).catch(() => null);
   return {
     cost: GUILD_CREATION_COST_INKDROPS,
     balance: balance ?? 0,
+    // The banner upload control is shown in the create flow only to these roles.
+    canManageInkwellBanner: access ? canManageInkwellBanner(access.roles) : false,
     hasProfile: Boolean(profile),
     canAfford: spend.ok,
     message: !profile ? 'Complete your member profile before creating an Inkwell.' : spend.ok ? `You have ${balance} InkDrops.` : spend.message,
@@ -435,6 +440,12 @@ export const createMemberGuild = signedInFn({
     if (!spendCheck.ok) throw new ZiteError('FORBIDDEN', spendCheck.message);
     const clash = await zite.guilds.findOne({ filters: { guildName: data.name }, fields: ['id'] });
     if (clash) throw new ZiteError('CONFLICT', 'An Inkwell with that name already exists. Choose another name.');
+    // Only the platform Owner/Co-owner may set an Inkwell banner — checked
+    // before charging so a rejected banner never deducts InkDrops.
+    if (data.banner) {
+      const access = await communityAccess(userId);
+      requireAccess(access.canManageInkwellBanner, 'Only the platform Owner and Co-owner can upload an Inkwell banner. Your Inkwell can be created without one.');
+    }
     // Verify images BEFORE charging: an invalid upload fails with nothing deducted.
     const banner = data.banner ? await verifyImageAsset(data.banner, 'banner', 'new') : null;
     const emblem = data.emblem ? await verifyImageAsset(data.emblem, 'emblem', 'new') : null;
@@ -732,7 +743,7 @@ export const reportGuildContent = signedInFn({
 // ---------------------------------------------------------------------------
 export const updateGuildSettings = signedInFn({
   method: 'POST',
-  description: 'Updates an Inkwell’s name, category, description, rules, banner (with focal point) and emblem (Inkwell admins or platform staff)',
+  description: 'Updates an Inkwell’s name, category, description, rules and emblem (Inkwell admins or platform staff); banner fields are accepted only from the platform Owner/Co-owner (see updateInkwellBanner)',
 }).validator(z.object({
   guildId: z.string().min(1),
   name: z.string().trim().min(3).max(80).optional(),
@@ -750,8 +761,19 @@ export const updateGuildSettings = signedInFn({
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
   const guild = await loadGuild(data.guildId);
-  const { actor } = await guildActor(context.user.id, guild.id);
+  const { actor, access } = await guildActor(context.user.id, guild.id);
   if (!isGuildAdmin(actor, guild, guild.id)) throw new ZiteError('FORBIDDEN', 'Only this Inkwell’s leaders, moderators or platform staff can change its settings.');
+  // Banner artwork is Owner/Co-owner only. Guild founders/leaders, moderators
+  // and staff holding `guild.manage_communities` may edit everything else here,
+  // but any banner change (new image, removal, or a focal-point move) from
+  // anyone else rejects the whole request before anything is written. A focal
+  // value equal to the stored one is a no-op (older clients resend it with
+  // emblem-only saves) and does not count as a banner change.
+  const clampPct = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 50; };
+  const touchesBanner = Boolean(data.banner) || data.removeBanner === true
+    || (data.bannerFocalX !== undefined && data.bannerFocalX !== clampPct(guild.bannerFocalX))
+    || (data.bannerFocalY !== undefined && data.bannerFocalY !== clampPct(guild.bannerFocalY));
+  if (touchesBanner) requireAccess(access.canManageInkwellBanner, 'Only the platform Owner and Co-owner can change an Inkwell banner.');
   if (data.name && data.name.toLowerCase() !== String(guild.guildName ?? '').toLowerCase()) {
     const clash = await zite.guilds.findOne({ filters: { guildName: data.name }, fields: ['id'] });
     if (clash && clash.id !== guild.id) throw new ZiteError('CONFLICT', 'Another Inkwell already uses that name.');
@@ -775,6 +797,55 @@ export const updateGuildSettings = signedInFn({
     await auditGuild(guild.id, 'Inkwell images changed', [data.banner && 'banner replaced', data.removeBanner && 'banner removed', data.emblem && 'emblem replaced', data.removeEmblem && 'emblem removed'].filter(Boolean).join(', '), context.user.id);
   }
   return { saved: true };
+});
+
+/**
+ * Uploads, replaces, removes or repositions ONE Inkwell's banner.
+ *
+ * Platform Owner / Co-owner ONLY: not guild founders or Leaders, not scoped
+ * moderators, and not staff holding `guild.manage_communities`. The uploaded
+ * file is verified (Zite upload host, real image type, 5 MB limit) before
+ * anything is written, the write is re-read and confirmed before success is
+ * reported, and every change lands in the community audit trail. The banner
+ * fields inside `updateGuildSettings` carry the same gate for older clients.
+ */
+export const updateInkwellBanner = signedInFn({
+  method: 'POST',
+  description: 'Uploads/replaces/removes an Inkwell banner with its focal point (platform Owner/Co-owner only)',
+}).validator(z.object({
+  guildId: z.string().min(1),
+  banner: z.string().max(2000).optional(),
+  removeBanner: z.boolean().optional(),
+  bannerFocalX: focal.default(50),
+  bannerFocalY: focal.default(50),
+}))
+.handler(async ({ data, context }) => {
+  await requireNotRestricted(context.user.id);
+  const access = await communityAccess(context.user.id);
+  requireAccess(access.canManageInkwellBanner, 'Only the platform Owner and Co-owner can change an Inkwell banner.');
+  const guild = await loadGuild(data.guildId);
+  const record: Record<string, unknown> = { bannerFocalX: data.bannerFocalX, bannerFocalY: data.bannerFocalY };
+  // Verified first; the current banner is only replaced once the new one passes.
+  let expectedBannerUrl: string | null = null;
+  if (data.banner) {
+    const verified = await verifyImageAsset(data.banner, 'banner', guild.id);
+    record.guildBanner = verified;
+    expectedBannerUrl = verified[0]?.url ?? null;
+  } else if (data.removeBanner) {
+    record.guildBanner = [];
+  }
+  await zite.guilds.update({ id: guild.id, record: record as any });
+  // Re-read and confirm what was actually saved before reporting success.
+  const saved = guildShape(await loadGuild(guild.id));
+  if (expectedBannerUrl !== null && saved.banner !== expectedBannerUrl) {
+    throw new ZiteError('CONFLICT', 'The banner upload completed, but the saved Inkwell banner could not be confirmed. Please try again.');
+  }
+  if (data.removeBanner && !data.banner && saved.banner) {
+    throw new ZiteError('CONFLICT', 'The banner could not be removed. Please try again.');
+  }
+  const action = data.banner ? 'Inkwell banner replaced' : data.removeBanner ? 'Inkwell banner removed' : 'Inkwell banner focal point changed';
+  await auditGuild(guild.id, action, [data.banner && 'banner replaced', data.removeBanner && 'banner removed', `focal ${saved.bannerFocalX}%/${saved.bannerFocalY}%`].filter(Boolean).join(', '), context.user.id);
+  return { saved: true, removed: Boolean(data.removeBanner && !data.banner), banner: saved.banner, bannerFocalX: saved.bannerFocalX, bannerFocalY: saved.bannerFocalY };
 });
 
 export const manageGuildMember = signedInFn({
@@ -860,7 +931,7 @@ export const listGuildsForSupervision = signedInFn({
   const directory = await directoryFor([...rows.map(g => g.creatorUserId ?? ''), ...moderators.map(m => String(m.moderatorUserId))]);
   return {
     synced: true,
-    access: { manageAll: access.manageAll, moderateAll: access.moderateAll, canAssignModerators: access.canAssignModerators, leadership: access.leadership },
+    access: { manageAll: access.manageAll, moderateAll: access.moderateAll, canAssignModerators: access.canAssignModerators, leadership: access.leadership, canManageInkwellBanner: access.canManageInkwellBanner },
     message: '',
     guilds: rows.map(g => {
       const shape = guildShape(g);
@@ -890,7 +961,9 @@ export const adminCreateOfficialGuild = signedInFn({
 }).validator(officialGuildInput)
 .handler(async ({ data, context }) => {
   await requireNotRestricted(context.user.id);
-  requireAccess((await communityAccess(context.user.id)).manageAll, 'Creating official Inkwells requires community management permission.');
+  const access = await communityAccess(context.user.id);
+  requireAccess(access.manageAll, 'Creating official Inkwells requires community management permission.');
+  if (data.banner) requireAccess(access.canManageInkwellBanner, 'Only the platform Owner and Co-owner can upload an Inkwell banner.');
   const clash = await zite.guilds.findOne({ filters: { guildName: data.name }, fields: ['id'] });
   if (clash) throw new ZiteError('CONFLICT', 'An Inkwell with that name already exists.');
   const banner = data.banner ? await verifyImageAsset(data.banner, 'banner', 'official') : [];

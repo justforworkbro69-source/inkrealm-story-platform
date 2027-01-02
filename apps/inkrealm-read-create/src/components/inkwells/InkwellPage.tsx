@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, BookOpen, CalendarDays, Crown, Flag, LogOut, Megaphone, MessagesSquare, ScrollText, Settings, ShieldAlert, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Crown, Flag, ImagePlus, LogOut, Megaphone, MessagesSquare, ScrollText, Settings, ShieldAlert, Users } from 'lucide-react';
 import { loginWithRedirect } from 'zitejs/auth';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { Switch } from '@project/components/ui/switch';
@@ -51,6 +51,12 @@ export function InkwellPage({ guildId, viewerId, onBack, onOpenProfile }: { guil
         <div className="relative">
           <BannerImage src={guild.banner} focalX={guild.bannerFocalX} focalY={guild.bannerFocalY} category={guild.category} name={guild.name} className="h-40 sm:h-56 lg:h-64" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#120e26] to-transparent" />
+          {/* Banner upload entry point — rendered only for the platform Owner/Co-owner. */}
+          {viewer.canManageInkwellBanner && (
+            <button type="button" onClick={() => setTab('manage')} className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/75">
+              <ImagePlus size={14} aria-hidden /> Change banner
+            </button>
+          )}
         </div>
         <div className="relative flex flex-col gap-4 px-4 pb-5 sm:flex-row sm:items-end sm:px-6">
           <Emblem src={guild.emblem} name={guild.name} className="-mt-12 h-20 w-20 text-2xl sm:-mt-14 sm:h-24 sm:w-24" />
@@ -89,7 +95,7 @@ export function InkwellPage({ guildId, viewerId, onBack, onOpenProfile }: { guil
           {tab === 'members' && <MembersTab guildId={guildId} viewerId={viewerId} onOpenProfile={onOpenProfile} onChanged={() => void reload()} />}
           {tab === 'stories' && <StoriesTab stories={data.featuredStories} />}
           {tab === 'about' && <AboutPanel data={data} onOpenProfile={onOpenProfile} onSaved={() => void reload()} full />}
-          {tab === 'manage' && viewer.isAdmin && <ManageTab guild={guild} onSaved={() => void reload()} />}
+          {tab === 'manage' && viewer.isAdmin && <ManageTab guild={guild} canManageBanner={viewer.canManageInkwellBanner} onSaved={() => void reload()} />}
           {tab === 'reports' && viewer.isModerator && <ReportsTab guildId={guildId} reports={data.reports} onChanged={() => void reload()} />}
         </main>
         <aside className="hidden space-y-4 lg:block"><AboutPanel data={data} onOpenProfile={onOpenProfile} onSaved={() => void reload()} /></aside>

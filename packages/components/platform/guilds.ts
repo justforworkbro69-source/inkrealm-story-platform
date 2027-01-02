@@ -126,6 +126,25 @@ export function isPlatformGuildSupervisor(roles: readonly string[]): boolean {
   return roles.some(r => ['Owner', 'Co-owner'].includes(r));
 }
 
+/** The only platform roles that may upload or change an Inkwell's banner. */
+export const INKWELL_BANNER_MANAGER_ROLES: readonly string[] = ['Owner', 'Co-owner'];
+
+/**
+ * Whether a signed-in account may see the Inkwell banner upload control and
+ * change an Inkwell banner (upload, replace, remove, or move its focal point).
+ *
+ * Deliberately narrower than general Inkwell administration: a
+ * `guild.manage_communities` grant, a platform-supervisor flag, the guild's
+ * founder/Leader role and a scoped moderator assignment do NOT qualify.
+ * Only the platform Owner and Co-owner hold this permission, and the server
+ * re-checks it on every banner write (see `updateInkwellBanner` in
+ * `guild.functions.ts`), so hiding the control in the UI is defence in depth,
+ * never the actual enforcement.
+ */
+export function canManageInkwellBanner(roles: readonly string[]): boolean {
+  return roles.some(r => INKWELL_BANNER_MANAGER_ROLES.includes(r));
+}
+
 /** A guild's own leadership: creator, leader, or a moderator assigned to THIS guild. */
 export function isGuildAdmin(actor: GuildPermissionActor, guild: { creatorUserId?: string | null }, guildId: string): boolean {
   if (supervises(actor)) return true;

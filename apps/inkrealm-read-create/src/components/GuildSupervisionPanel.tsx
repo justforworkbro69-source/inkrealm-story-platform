@@ -12,11 +12,11 @@ import {
 import { MemberIdChip } from './MemberProfilePanel';
 import { GUILD_CATEGORIES } from '@project/components/platform/guilds';
 import { BannerImage } from './inkwells/ui';
-import { BannerEditor, EmblemPicker, type BannerValue } from './inkwells/BannerEditor';
+import { EmblemPicker, InkwellBannerLocked, InkwellBannerUploader } from './inkwells/BannerEditor';
 
 type SupervisionRaw = Awaited<ReturnType<typeof listGuildsForSupervision>>;
 type Row = SupervisionRaw['guilds'][number];
-type Supervision = { synced: boolean; message?: string; guilds: Row[] };
+type Supervision = { synced: boolean; message?: string; guilds: Row[]; access: SupervisionRaw['access'] };
 
 const CATEGORIES = GUILD_CATEGORIES;
 
@@ -162,7 +162,7 @@ export default function GuildSupervisionPanel() {
             </div>
           </div>
 
-          <StaffImageEditor key={selected.id} guild={selected} busy={busy} onSave={(patch, msg) => void run(() => updateGuildSettings({ data: { guildId: selected.id, ...patch } }), msg)} />
+          <StaffImageEditor key={selected.id} guild={selected} busy={busy} canManageBanner={data?.access.canManageInkwellBanner ?? false} onBannerSaved={() => void load()} onSave={(patch, msg) => void run(() => updateGuildSettings({ data: { guildId: selected.id, ...patch } }), msg)} />
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-[#1b1529] p-3"><div className="text-[13px] font-black uppercase text-[#a39cb6]">Members</div><div className="text-2xl font-black">{selected.memberCount}</div></div>
@@ -207,22 +207,28 @@ export default function GuildSupervisionPanel() {
   );
 }
 
-/** Banner + emblem management for one community, writing to that community's own record. */
-export function StaffImageEditor({ guild, busy, onSave }: { guild: { name: string; category: string; banner: string; bannerFocalX: number; bannerFocalY: number; emblem: string }; busy: boolean; onSave: (patch: Record<string, unknown>, message: string) => void }) {
-  const original: BannerValue = { url: guild.banner, focalX: guild.bannerFocalX, focalY: guild.bannerFocalY };
-  const [banner, setBanner] = useState(original);
+/**
+ * Banner + emblem management for one community, writing to that community's own record.
+ * The banner column is Owner/Co-owner only: it renders the upload uploader solely
+ * when `canManageBanner` (server-verified leadership) is true and a read-only
+ * banner otherwise. The emblem column keeps the existing staff behaviour and
+ * saves through the caller's `onSave` patch.
+ */
+export function StaffImageEditor({ guild, busy, canManageBanner = false, onBannerSaved, onSave }: { guild: { id: string; name: string; category: string; banner: string; bannerFocalX: number; bannerFocalY: number; emblem: string }; busy: boolean; canManageBanner?: boolean; onBannerSaved?: () => void; onSave: (patch: Record<string, unknown>, message: string) => void }) {
   const [emblem, setEmblem] = useState(guild.emblem);
-  const dirty = banner.url !== guild.banner || banner.focalX !== guild.bannerFocalX || banner.focalY !== guild.bannerFocalY || emblem !== guild.emblem;
+  const dirty = emblem !== guild.emblem;
   const save = () => onSave({
-    ...(banner.url !== guild.banner ? (banner.url ? { banner: banner.url } : { removeBanner: true }) : {}),
-    bannerFocalX: banner.focalX, bannerFocalY: banner.focalY,
     ...(emblem !== guild.emblem ? (emblem ? { emblem } : { removeEmblem: true }) : {}),
-  }, 'Banner and emblem saved.');
+  }, 'Emblem saved.');
   return (
     <div className="grid gap-4 rounded-lg border border-[#2a2240] p-4 lg:grid-cols-[2fr_1fr]">
-      <div><h4 className="mb-2 text-sm font-black">Banner</h4><BannerEditor value={banner} onChange={setBanner} original={original} name={guild.name} category={guild.category} emblem={emblem} /></div>
+      <div><h4 className="mb-2 text-sm font-black">Banner</h4>
+        {canManageBanner
+          ? <InkwellBannerUploader key={`${guild.banner}:${guild.bannerFocalX}:${guild.bannerFocalY}:${emblem}`} guild={{ ...guild, emblem }} onSaved={onBannerSaved} />
+          : <InkwellBannerLocked guild={guild} />}
+      </div>
       <div className="space-y-3"><h4 className="text-sm font-black">Emblem</h4><EmblemPicker value={emblem} onChange={setEmblem} name={guild.name} />
-        <button disabled={busy || !dirty} onClick={save} className="rounded-xl bg-[#5b2fc0] px-4 py-2.5 text-sm font-extrabold text-white disabled:opacity-40">Save images</button></div>
+        <button disabled={busy || !dirty} onClick={save} className="rounded-xl bg-[#5b2fc0] px-4 py-2.5 text-sm font-extrabold text-white disabled:opacity-40">Save emblem</button></div>
     </div>
   );
 }

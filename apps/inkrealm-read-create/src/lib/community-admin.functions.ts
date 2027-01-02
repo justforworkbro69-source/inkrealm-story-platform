@@ -58,6 +58,7 @@ const accessView = (a: CommunityAccess) => ({
   canAssignModerators: a.canAssignModerators,
   canViewAudit: a.canViewAudit,
   canViewInkDrops: a.canViewInkDrops,
+  canManageInkwellBanner: a.canManageInkwellBanner,
 });
 
 export const getCommunityAdminAccess = signedInFn({
