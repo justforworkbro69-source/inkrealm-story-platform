@@ -37,7 +37,7 @@ const TAB_LABELS: { key: TabKey; label: string }[] = [
 /** Copyable Member ID chip. Purely a handle — never used for authentication. */
 export function MemberIdChip({ memberId, size = 'md' }: { memberId: string | null | undefined; size?: 'sm' | 'md' }) {
   const [copied, setCopied] = useState(false);
-  if (!memberId) return <span className="rounded-full border border-dashed px-2.5 py-0.5 text-[13px] font-bold opacity-70">Member ID pending sync</span>;
+  if (!memberId) return <span className="rounded-full border border-dashed px-2.5 py-0.5 text-sm font-bold opacity-70">Member ID pending sync</span>;
   const copy = async () => {
     const result = await copyText(memberId);
     if (result === 'copied') {
@@ -46,7 +46,7 @@ export function MemberIdChip({ memberId, size = 'md' }: { memberId: string | nul
     }
   };
   return (
-    <button type="button" onClick={copy} title="Copy Member ID" aria-label={`Copy Member ID ${memberId}`} className={`inline-flex items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-500/15 px-2.5 ${size === 'sm' ? 'py-0.5 text-[13px]' : 'py-1 text-xs'} font-black tracking-wide text-[#d9c9ff]`}>
+    <button type="button" onClick={copy} title="Copy Member ID" aria-label={`Copy Member ID ${memberId}`} className={`inline-flex items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-500/15 px-3.5 ${size === 'sm' ? 'py-1' : 'py-1.5'} text-sm font-black tracking-wide text-[#d9c9ff]`}>
       <span className="select-all font-mono">{memberId}</span>
       {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
     </button>
@@ -56,14 +56,14 @@ export function MemberIdChip({ memberId, size = 'md' }: { memberId: string | nul
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[13px] font-black uppercase tracking-wider opacity-60">{label}</div>
-      <div className="mt-0.5 text-sm font-semibold">{children}</div>
+      <div className="text-sm font-black uppercase tracking-wider opacity-60">{label}</div>
+      <div className="mt-0.5 text-base font-semibold">{children}</div>
     </div>
   );
 }
 
 function PrivacyGate({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
-  if (hidden) return <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[13px] font-bold opacity-80"><ShieldCheck size={12} aria-hidden /> Private</span>;
+  if (hidden) return <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-sm font-bold opacity-80"><ShieldCheck size={12} aria-hidden /> Private</span>;
   return <>{children}</>;
 }
 
@@ -214,7 +214,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
     return <section className="rounded-2xl border border-[#3a3255] p-8 text-center"><Loader2 className="mx-auto animate-spin" aria-label="Loading profile" /></section>;
   }
   if (error || (!isSelfView && profile && (profile as any).found === false)) {
-    return <section className="rounded-2xl border border-[#3a3255] p-8 text-center"><h2 className="text-xl font-black">Profile not available</h2><p className="mt-2 text-sm opacity-80">{error || (profile as any)?.message || 'This member profile could not be found.'}</p>{onBack && <button onClick={onBack} className="mt-4 rounded-xl border px-4 py-2 text-sm font-bold">Back</button>}</section>;
+    return <section className="rounded-2xl border border-[#3a3255] p-8 text-center"><h2 className="text-xl font-black">Profile not available</h2><p className="mt-2 text-base opacity-80">{error || (profile as any)?.message || 'This member profile could not be found.'}</p>{onBack && <button onClick={onBack} className="mt-4 rounded-xl border px-4 py-2 text-base font-bold">Back</button>}</section>;
   }
 
   const achievements = tabs?.achievements ?? [];
@@ -238,19 +238,18 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
   ];
 
   return (
-    <section className={`overflow-hidden rounded-3xl border bg-[#131127] text-[#ece9f4] ${tier==='owner'?'border-amber-400/50':tier==='coowner'?'border-fuchsia-400/45':tier==='staff'?'border-sky-400/40':'border-[#3a3255]'}`}>
+    <section className={`inkrealm-profile-surface overflow-hidden rounded-3xl border bg-[#131127] text-[#ece9f4] ${tier==='owner'?'border-amber-400/50':tier==='coowner'?'border-fuchsia-400/45':tier==='staff'?'border-sky-400/40':'border-[#3a3255]'}`}>
       {/* Role-tier banner */}
       <div className="relative h-40 w-full overflow-hidden sm:h-52" style={{ background: tierStyle.banner }}>
         <div className="absolute inset-0 opacity-25" style={{ backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,.35) 0, transparent 32%), radial-gradient(circle at 82% 70%, rgba(0,0,0,.28) 0, transparent 40%)' }} />
         {header.cover && <img src={header.cover} alt="Profile cover" className="h-full w-full object-cover opacity-90" />}
         {tier==='owner'||tier==='coowner' ? (
-          <div className={`absolute left-0 top-6 flex items-center gap-1.5 rounded-r-full py-1.5 pl-3 pr-5 text-[13px] font-black uppercase tracking-[.22em] text-white shadow-xl ${tier==='owner'?'bg-gradient-to-r from-amber-600 to-amber-400 text-[#3b2c00]':'bg-gradient-to-r from-fuchsia-600 to-violet-500'}`}>
+          <div className={`absolute left-0 top-6 flex items-center gap-1.5 rounded-r-full py-1.5 pl-3 pr-5 text-sm font-black uppercase tracking-[.22em] text-white shadow-xl ${tier==='owner'?'bg-gradient-to-r from-amber-600 to-amber-400 text-[#3b2c00]':'bg-gradient-to-r from-fuchsia-600 to-violet-500'}`}>
             <TierIcon size={13} aria-hidden /> Platform Leadership
           </div>
         ) : null}
-        <div className={`pointer-events-none absolute -bottom-2 right-4 select-none text-[64px] font-black leading-none opacity-20 sm:text-[86px] ${tierStyle.line}`}>{tierStyle.label}</div>
         {ownerView && (
-          <label className="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/50 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+          <label className="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/50 px-3 py-1.5 text-sm font-bold text-white backdrop-blur">
             {busy && isUploading ? 'Uploading\u2026' : 'Change cover'}
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || isUploading} onChange={e => uploadCover(e.target.files?.[0])} />
           </label>
@@ -267,7 +266,7 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
                 <TierIcon size={17} aria-hidden />
               </div>
               {ownerView && (
-                <label className="absolute inset-x-0 bottom-0 cursor-pointer rounded-b-full bg-black/55 py-1 text-center text-[12px] font-bold text-white">
+                <label className="absolute inset-x-0 bottom-0 cursor-pointer rounded-b-full bg-black/55 py-1 text-center text-sm font-bold text-white">
                   {busy && isUploading ? '\u2026' : 'Change'}
                   <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || isUploading} onChange={e => uploadAvatar(e.target.files?.[0])} />
                 </label>
@@ -275,16 +274,16 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
             </div>
             <div className="min-w-0 pb-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-3xl font-black sm:text-4xl">{header.displayName}</h1>
+                <h1 className="truncate text-4xl font-black sm:text-5xl">{header.displayName}</h1>
                 {roleList.length > 0 ? roleList.slice(0, 4).map(r => {
                   const RIcon = r === 'Owner' ? Crown : r === 'Co-owner' ? Users : r === 'Author' ? PenLine : ShieldCheck;
                   const rStyle = r === 'Owner' ? 'bg-gradient-to-r from-amber-300 to-yellow-500 text-[#3b2c00] ring-2 ring-amber-100/80' : r === 'Co-owner' ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white ring-2 ring-fuchsia-100/70' : ['Admin','Moderator','Editor'].includes(r) ? 'border border-sky-400/50 bg-sky-500/20 text-sky-200' : r === 'Author' ? 'border border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border border-white/20 bg-white/10 text-white/85';
-                  return <span key={r} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-black uppercase tracking-wider ${rStyle}`} title={`${r} on INKREALM`}><RIcon size={12} aria-hidden />{r === 'Owner' ? 'Platform Owner' : r === 'Co-owner' ? 'Platform Co-Owner' : r}</span>;
-                }) : <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-black uppercase tracking-wider ${tierStyle.chip} ${tierStyle.chipRing}`}><TierIcon size={12} aria-hidden />{tierStyle.label}</span>}
+                  return <span key={r} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-black uppercase tracking-wider ${rStyle}`} title={`${r} on INKREALM`}><RIcon size={12} aria-hidden />{r === 'Owner' ? 'Platform Owner' : r === 'Co-owner' ? 'Platform Co-Owner' : r}</span>;
+                }) : <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-black uppercase tracking-wider ${tierStyle.chip} ${tierStyle.chipRing}`}><TierIcon size={12} aria-hidden />{tierStyle.label}</span>}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {tabs?.overview?.online !== null && tabs?.overview?.online !== undefined && (
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold ${tabs.overview.online ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/70'}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-bold ${tabs.overview.online ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-white/70'}`}>
                     <span className={`h-1.5 w-1.5 rounded-full ${tabs.overview.online ? 'bg-emerald-400' : 'bg-gray-500'}`} />{tabs.overview.online ? 'Online now' : tabs.overview.recentlyActive || 'Offline'}
                   </span>
                 )}
@@ -301,9 +300,9 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-1">
             {ownerView ? (
-              <button type="button" onClick={() => setEditing(v => !v)} className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-extrabold text-white shadow-lg ${tier==='owner'?'bg-gradient-to-r from-amber-500 to-yellow-500':tier==='coowner'?'bg-gradient-to-r from-violet-600 to-fuchsia-600':'bg-gradient-to-r from-violet-600 to-indigo-600'}`}><Edit3 size={15} aria-hidden /> {editing ? 'Close editor' : 'Edit profile'}</button>
+              <button type="button" onClick={() => setEditing(v => !v)} className={`inline-flex items-center gap-1.5 rounded-xl px-6 py-3 text-base font-extrabold text-white shadow-lg ${tier==='owner'?'bg-gradient-to-r from-amber-500 to-yellow-500':tier==='coowner'?'bg-gradient-to-r from-violet-600 to-fuchsia-600':'bg-gradient-to-r from-violet-600 to-indigo-600'}`}><Edit3 size={15} aria-hidden /> {editing ? 'Close editor' : 'Edit profile'}</button>
             ) : (
-              <button type="button" disabled={busy} onClick={() => void follow()} className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-extrabold ${(profile as any)?.isFollowing ? 'border border-white/25 text-white/90' : 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg'} disabled:opacity-50`}>
+              <button type="button" disabled={busy} onClick={() => void follow()} className={`inline-flex items-center gap-1.5 rounded-xl px-6 py-3 text-base font-extrabold ${(profile as any)?.isFollowing ? 'border border-white/25 text-white/90' : 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg'} disabled:opacity-50`}>
                 {(profile as any)?.isFollowing ? <><UserMinus size={15} aria-hidden /> Unfollow</> : <><UserPlus size={15} aria-hidden /> Follow</>}
               </button>
             )}
@@ -312,53 +311,53 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map(s => (
-            <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3">
-              <div className="text-2xl font-black">{Number(s.value).toLocaleString()}</div>
-              <div className="mt-0.5 text-[13px] font-bold uppercase tracking-wider opacity-65">{s.label}</div>
+            <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[.04] px-5 py-4">
+              <div className="text-4xl font-black">{Number(s.value).toLocaleString()}</div>
+              <div className="mt-0.5 text-sm font-bold uppercase tracking-wider opacity-65">{s.label}</div>
             </div>
           ))}
         </div>
 
-        <p className="mt-5 max-w-4xl whitespace-pre-wrap text-sm leading-7">{header.bio || 'This member has not written a bio yet.'}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-semibold opacity-75">
+        <section className="mt-6 rounded-2xl border border-white/10 bg-white/[.04] p-5 sm:p-6"><h2 className="text-lg font-black uppercase tracking-wider opacity-75">About {header.displayName.split(' ')[0]}</h2><p className="mt-3 max-w-4xl whitespace-pre-wrap text-base leading-8 sm:text-lg">{header.bio || 'This member has not written a bio yet. Use Edit profile to tell the INKREALM community what you write and read.'}</p></section>
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm font-semibold opacity-75">
           <span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden /> {header.joinDate}</span>
           <span className="inline-flex items-center gap-1"><Users size={13} aria-hidden /> {tabs?.overview?.followers ?? 0} followers · {tabs?.overview?.following ?? 0} following</span>
         </div>
 
-        {message && <p role="status" className="mt-3 rounded-xl bg-violet-500/15 px-3 py-2 text-sm font-bold text-[#d9c9ff]">{message}</p>}
+        {message && <p role="status" className="mt-3 rounded-xl bg-violet-500/15 px-3 py-2 text-base font-bold text-[#d9c9ff]">{message}</p>}
 
         {ownerView && editing && (
           <form onSubmit={saveProfile} className="mt-5 space-y-4 rounded-2xl border border-[#3a3255] p-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block"><span className="mb-1 block text-xs font-black uppercase tracking-wider opacity-60">Display name</span>
-                <input value={displayName} onChange={e => setDisplayName(e.target.value)} minLength={2} maxLength={120} className="w-full rounded-xl border border-[#3a3255] bg-transparent px-3 py-2.5 text-sm" /></label>
-              <label className="block"><span className="mb-1 block text-xs font-black uppercase tracking-wider opacity-60">Account email</span>
-                <input readOnly value={selfProfile?.accountEmail ?? ''} className="w-full rounded-xl border border-[#3a3255] bg-white/5 px-3 py-2.5 text-sm" /></label>
+              <label className="block"><span className="mb-1 block text-sm font-black uppercase tracking-wider opacity-60">Display name</span>
+                <input value={displayName} onChange={e => setDisplayName(e.target.value)} minLength={2} maxLength={120} className="w-full rounded-xl border border-[#3a3255] bg-transparent px-3 py-2.5 text-base" /></label>
+              <label className="block"><span className="mb-1 block text-sm font-black uppercase tracking-wider opacity-60">Account email</span>
+                <input readOnly value={selfProfile?.accountEmail ?? ''} className="w-full rounded-xl border border-[#3a3255] bg-white/5 px-3 py-2.5 text-base" /></label>
             </div>
-            <label className="block"><span className="mb-1 block text-xs font-black uppercase tracking-wider opacity-60">Short bio</span>
-              <textarea value={bio} onChange={e => setBio(e.target.value)} rows={3} maxLength={2000} className="w-full rounded-xl border border-[#3a3255] bg-transparent px-3 py-2.5 text-sm" /></label>
-            <fieldset className="rounded-xl border border-[#3a3255] p-3">
-              <legend className="px-1 text-xs font-black uppercase tracking-wider opacity-60">Per-field privacy</legend>
-              {!privacySynced && <p className="mb-2 text-xs font-bold text-amber-300">Privacy settings need the schema sync to persist. They are stored with the profile once the database is updated.</p>}
+            <label className="block"><span className="mb-1 block text-sm font-black uppercase tracking-wider opacity-60">Short bio</span>
+              <textarea value={bio} onChange={e => setBio(e.target.value)} rows={3} maxLength={2000} className="w-full rounded-xl border border-[#3a3255] bg-transparent px-3 py-2.5 text-base" /></label>
+            <fieldset className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5">
+              <legend className="px-1 text-sm font-black uppercase tracking-wider opacity-60">Per-field privacy</legend>
+              {!privacySynced && <p className="mb-2 text-sm font-bold text-amber-300">Privacy settings need the schema sync to persist. They are stored with the profile once the database is updated.</p>}
               <div className="grid gap-2 sm:grid-cols-2">
                 {(Object.keys(PRIVACY_LABELS) as (keyof ProfilePrivacy)[]).map(field => (
-                  <label key={field} className="flex items-center justify-between gap-2 text-sm font-semibold">
+                  <label key={field} className="flex items-center justify-between gap-2 text-base font-semibold">
                     <span>{PRIVACY_LABELS[field]}</span>
-                    <select value={privacy[field]} onChange={e => setPrivacy(p => ({ ...p, [field]: e.target.value as PrivacyLevel }))} className="rounded-lg border border-[#3a3255] bg-transparent px-2 py-1.5 text-xs font-bold">
+                    <select value={privacy[field]} onChange={e => setPrivacy(p => ({ ...p, [field]: e.target.value as PrivacyLevel }))} className="rounded-lg border border-[#3a3255] bg-transparent px-2 py-1.5 text-sm font-bold">
                       {PRIVACY_LEVELS.map(level => <option key={level} value={level}>{level}</option>)}
                     </select>
                   </label>
                 ))}
               </div>
             </fieldset>
-            <button disabled={busy || isUploading} className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-extrabold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Save profile'}</button>
+            <button disabled={busy || isUploading} className="rounded-xl bg-violet-600 px-5 py-2.5 text-base font-extrabold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Save profile'}</button>
           </form>
         )}
 
         {/* Tabs */}
         <div className="mt-7 flex gap-1.5 overflow-x-auto border-b border-[#3a3255] pb-px" role="tablist" aria-label="Profile sections">
           {TAB_LABELS.map(t => (
-            <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`shrink-0 rounded-t-lg px-3 py-2 text-xs font-extrabold sm:text-sm ${tab === t.key ? 'border-b-2 border-violet-400 text-[#d9c9ff]' : 'opacity-70 hover:opacity-100'}`}>{t.label}</button>
+            <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`shrink-0 rounded-t-lg px-3 py-2 text-sm font-extrabold sm:text-base ${tab === t.key ? 'border-b-2 border-violet-400 text-[#d9c9ff]' : 'opacity-70 hover:opacity-100'}`}>{t.label}</button>
           ))}
         </div>
 
@@ -368,13 +367,13 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
               {ownerView && (
                 <div className="rounded-2xl border border-[#3a3255] p-4 lg:col-span-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-black uppercase tracking-wider opacity-70">InkDrops</h3>
-                    <span className="text-2xl font-black">{inkDrops ? inkDrops.balance.toLocaleString() : '—'}</span>
+                    <h3 className="text-lg font-black uppercase tracking-wider opacity-75">InkDrops</h3>
+                    <span className="text-4xl font-black">{inkDrops ? inkDrops.balance.toLocaleString() : '—'}</span>
                   </div>
-                  {inkDrops && !inkDrops.hasBalance && <p className="mt-1 text-xs opacity-70">No InkDrops balance is recorded for your account yet. InkDrops are only ever added by a verified platform transaction — nothing is granted automatically.</p>}
+                  {inkDrops && !inkDrops.hasBalance && <p className="mt-1 text-sm opacity-70">No InkDrops balance is recorded for your account yet. InkDrops are only ever added by a verified platform transaction — nothing is granted automatically.</p>}
                   {inkDrops?.transactions?.length ? (
                     <div className="mt-3 overflow-x-auto">
-                      <table className="w-full min-w-[520px] text-left text-xs">
+                      <table className="w-full min-w-[520px] text-left text-sm">
                         <thead className="opacity-70"><tr><th className="pb-1 pr-3">When</th><th className="pb-1 pr-3">Type</th><th className="pb-1 pr-3">Reason</th><th className="pb-1 pr-3 text-right">Amount</th><th className="pb-1 text-right">Balance after</th></tr></thead>
                         <tbody>
                           {inkDrops.transactions.map(t => (
@@ -390,22 +389,22 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
                       </table>
                     </div>
                   ) : inkDrops?.ledgerSynced === false
-                    ? <p className="mt-2 text-xs opacity-70">The InkDrops transaction ledger table is not synced yet, so no transaction history can be shown. Your recorded balance above comes from your existing profile row.</p>
-                    : inkDrops && <p className="mt-2 text-xs opacity-70">No InkDrops transactions yet.</p>}
+                    ? <p className="mt-2 text-sm opacity-70">The InkDrops transaction ledger table is not synced yet, so no transaction history can be shown. Your recorded balance above comes from your existing profile row.</p>
+                    : inkDrops && <p className="mt-2 text-sm opacity-70">No InkDrops transactions yet.</p>}
                 </div>
               )}
-              <div className="rounded-2xl border border-[#3a3255] p-4">
-                <h3 className="text-sm font-black uppercase tracking-wider opacity-70">Personal information</h3>
+              <div className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5">
+                <h3 className="text-lg font-black uppercase tracking-wider opacity-75">Personal information</h3>
                 <div className="mt-3 space-y-3">
                   <Field label="Username">{header.displayName}</Field>
                   <Field label="Member ID">{header.memberId ? <MemberIdChip memberId={header.memberId} size="sm" /> : <span className="opacity-70">Pending sync</span>}</Field>
                   <Field label="Member since">{header.joinDate}</Field>
                   <Field label="Bio">{header.bio || '—'}</Field>
-                  {tabs?.guilds?.length ? <Field label="Guilds"><div className="flex flex-wrap gap-1.5">{tabs.guilds.map(g => <span key={g.id} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[13px] font-bold text-violet-700">{g.name}{g.role !== 'Member' ? ` · ${g.role}` : ''}</span>)}</div></Field> : null}
+                  {tabs?.guilds?.length ? <Field label="Guilds"><div className="flex flex-wrap gap-1.5">{tabs.guilds.map(g => <span key={g.id} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-sm font-bold text-violet-300">{g.name}{g.role !== 'Member' ? ` · ${g.role}` : ''}</span>)}</div></Field> : null}
                 </div>
               </div>
-              <div className="rounded-2xl border border-[#3a3255] p-4">
-                <h3 className="text-sm font-black uppercase tracking-wider opacity-70">Activity</h3>
+              <div className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5">
+                <h3 className="text-lg font-black uppercase tracking-wider opacity-75">Activity</h3>
                 <div className="mt-3 space-y-3">
                   <Field label="Online status"><PrivacyGate hidden={tabs?.overview?.online === null && !ownerView}>{tabs?.overview?.online === true ? 'Online now' : tabs?.overview?.recentlyActive || 'Offline'}</PrivacyGate></Field>
                   <Field label="Recently active"><PrivacyGate hidden={!tabs?.overview?.recentlyActive && !ownerView}>{tabs?.overview?.recentlyActive || '—'}</PrivacyGate></Field>
@@ -413,9 +412,9 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
                   <Field label="Social">{tabs?.overview?.followers ?? 0} followers · {tabs?.overview?.following ?? 0} following</Field>
                 </div>
               </div>
-              <div className="rounded-2xl border border-[#3a3255] p-4">
-                <h3 className="text-sm font-black uppercase tracking-wider opacity-70">Author information</h3>
-                {tabs?.fictionVisible === false ? <p className="mt-3 text-sm opacity-70">This member keeps author details private.</p> : (
+              <div className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5">
+                <h3 className="text-lg font-black uppercase tracking-wider opacity-75">Author information</h3>
+                {tabs?.fictionVisible === false ? <p className="mt-3 text-base opacity-70">This member keeps author details private.</p> : (
                   <div className="mt-3 space-y-3">
                     <Field label="Published stories">{tabs?.fiction?.length ?? 0}</Field>
                     <Field label="Reputation">{tabs?.reputation?.score ?? 0} · ★ {tabs?.reputation?.averageRating ?? 0}</Field>
@@ -428,43 +427,43 @@ export default function MemberProfilePanel({ userId, memberId, onBack }: { userI
           )}
 
           {tab === 'fiction' && (tabs?.fictionVisible === false
-            ? <p className="text-sm opacity-70">Fiction is private.</p>
+            ? <p className="text-base opacity-70">Fiction is private.</p>
             : tabs?.fiction?.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{tabs.fiction.map(s => (
               <article key={s.id} className="overflow-hidden rounded-xl border border-[#3a3255]">
                 <div className="h-28 bg-violet-500/10">{s.cover && <img src={s.cover} alt={`${s.title} cover`} className="h-full w-full object-cover" />}</div>
-                <div className="p-3"><h3 className="truncate text-sm font-black">{s.title}</h3><p className="mt-1 line-clamp-2 text-xs opacity-70">{s.synopsis || 'No synopsis yet.'}</p><p className="mt-2 text-xs font-bold opacity-70">{s.chapterCount} chapters · ★ {s.rating} · {s.opens} opens</p></div>
+                <div className="p-3"><h3 className="truncate text-base font-black">{s.title}</h3><p className="mt-1 line-clamp-2 text-sm opacity-70">{s.synopsis || 'No synopsis yet.'}</p><p className="mt-2 text-sm font-bold opacity-70">{s.chapterCount} chapters · ★ {s.rating} · {s.opens} opens</p></div>
               </article>
-            ))}</div> : <p className="text-sm opacity-70">No published stories yet.</p>)}
+            ))}</div> : <p className="text-base opacity-70">No published stories yet.</p>)}
 
           {tab === 'reviews' && (tabs?.reviews?.length ? <div className="space-y-3">{tabs.reviews.map(r => (
-            <article key={r.id} className="rounded-xl border border-[#3a3255] p-3"><div className="flex items-center justify-between gap-2"><span className="text-sm font-black">{r.targetTitle}</span><span className="text-xs font-bold text-amber-600">{r.rating ? '★'.repeat(Math.round(r.rating)) : ''}</span></div><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{r.content}</p></article>
-          ))}</div> : <p className="text-sm opacity-70">No public reviews yet.</p>)}
+            <article key={r.id} className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5"><div className="flex items-center justify-between gap-2"><span className="text-base font-black">{r.targetTitle}</span><span className="text-sm font-bold text-amber-600">{r.rating ? '★'.repeat(Math.round(r.rating)) : ''}</span></div><p className="mt-1 whitespace-pre-wrap text-base leading-6">{r.content}</p></article>
+          ))}</div> : <p className="text-base opacity-70">No public reviews yet.</p>)}
 
-          {tab === 'favorites' && (tabs?.favoritesVisible === false ? <p className="text-sm opacity-70">Favorites are private.</p> : tabs?.favorites?.length ? (
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{tabs.favorites.map(f => <article key={f.id} className="rounded-xl border border-[#3a3255] p-3"><div className="h-24 rounded-lg bg-violet-500/10">{f.cover && <img src={f.cover} alt="" className="h-full w-full rounded-lg object-cover" />}</div><h3 className="mt-2 truncate text-sm font-black">{f.title}</h3><p className="text-xs opacity-70">{f.author}</p></article>)}</div>
-          ) : <p className="text-sm opacity-70">No public favorites yet.</p>)}
+          {tab === 'favorites' && (tabs?.favoritesVisible === false ? <p className="text-base opacity-70">Favorites are private.</p> : tabs?.favorites?.length ? (
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{tabs.favorites.map(f => <article key={f.id} className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5"><div className="h-24 rounded-lg bg-violet-500/10">{f.cover && <img src={f.cover} alt="" className="h-full w-full rounded-lg object-cover" />}</div><h3 className="mt-2 truncate text-base font-black">{f.title}</h3><p className="text-sm opacity-70">{f.author}</p></article>)}</div>
+          ) : <p className="text-base opacity-70">No public favorites yet.</p>)}
 
-          {tab === 'collections' && (tabs?.collectionsVisible === false ? <p className="text-sm opacity-70">Collections are private.</p> : tabs?.collections?.length ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{tabs.collections.map(c => <article key={c.id} className="rounded-xl border border-[#3a3255] p-4"><h3 className="text-sm font-black">{c.title}</h3><p className="mt-1 text-xs opacity-70">{c.description || 'No description.'}</p><span className="mt-2 inline-block rounded-full bg-violet-500/10 px-2 py-0.5 text-[13px] font-bold text-violet-700">{c.visibility}</span></article>)}</div>
-          ) : <p className="text-sm opacity-70">No collections visible.</p>)}
+          {tab === 'collections' && (tabs?.collectionsVisible === false ? <p className="text-base opacity-70">Collections are private.</p> : tabs?.collections?.length ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{tabs.collections.map(c => <article key={c.id} className="rounded-xl border border-[#3a3255] p-4"><h3 className="text-base font-black">{c.title}</h3><p className="mt-1 text-sm opacity-70">{c.description || 'No description.'}</p><span className="mt-2 inline-block rounded-full bg-violet-500/10 px-2 py-0.5 text-sm font-bold text-violet-300">{c.visibility}</span></article>)}</div>
+          ) : <p className="text-base opacity-70">No collections visible.</p>)}
 
-          {tab === 'threads' && (tabs?.threads?.length ? <div className="space-y-3">{tabs.threads.map(t => <article key={t.id} className="rounded-xl border border-[#3a3255] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black">{t.title}</h3><span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[13px] font-bold text-violet-700">{t.guild} · {t.category}</span></div><p className="mt-1 text-xs opacity-70">{new Date(t.createdAt).toLocaleDateString()} · {t.replies} replies</p></article>)}</div> : <p className="text-sm opacity-70">No guild threads yet.</p>)}
+          {tab === 'threads' && (tabs?.threads?.length ? <div className="space-y-3">{tabs.threads.map(t => <article key={t.id} className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-black">{t.title}</h3><span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-sm font-bold text-violet-300">{t.guild} · {t.category}</span></div><p className="mt-1 text-sm opacity-70">{new Date(t.createdAt).toLocaleDateString()} · {t.replies} replies</p></article>)}</div> : <p className="text-base opacity-70">No guild threads yet.</p>)}
 
-          {tab === 'posts' && (tabs?.posts?.length ? <div className="space-y-3">{tabs.posts.map(p => <article key={p.id} className="rounded-xl border border-[#3a3255] p-3"><p className="whitespace-pre-wrap text-sm leading-6">{p.content}</p><p className="mt-1 text-xs opacity-70">{new Date(p.createdAt).toLocaleDateString()}</p></article>)}</div> : <p className="text-sm opacity-70">No public replies yet.</p>)}
+          {tab === 'posts' && (tabs?.posts?.length ? <div className="space-y-3">{tabs.posts.map(p => <article key={p.id} className="rounded-2xl border border-[#3a3255] bg-white/[.03] p-5"><p className="whitespace-pre-wrap text-base leading-6">{p.content}</p><p className="mt-1 text-sm opacity-70">{new Date(p.createdAt).toLocaleDateString()}</p></article>)}</div> : <p className="text-base opacity-70">No public replies yet.</p>)}
 
           {tab === 'achievements' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{achievements.map(a => (
-              <article key={a.key} className={`rounded-xl border p-4 ${a.earned ? 'border-violet-500 bg-violet-500/10' : 'border-[#3a3255] opacity-60'}`}><div className="flex items-center justify-between"><h3 className="text-sm font-black">{a.label}</h3><span className={`h-2.5 w-2.5 rounded-full ${a.earned ? 'bg-violet-600' : 'bg-gray-400'}`} /></div><p className="mt-1 text-xs font-semibold opacity-75">{a.detail}</p></article>
+              <article key={a.key} className={`rounded-xl border p-4 ${a.earned ? 'border-violet-500 bg-violet-500/10' : 'border-[#3a3255] opacity-60'}`}><div className="flex items-center justify-between"><h3 className="text-base font-black">{a.label}</h3><span className={`h-2.5 w-2.5 rounded-full ${a.earned ? 'bg-violet-600' : 'bg-gray-400'}`} /></div><p className="mt-1 text-sm font-semibold opacity-75">{a.detail}</p></article>
             ))}</div>
           )}
 
           {tab === 'reputation' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-xs font-black uppercase opacity-60">Score</div><div className="mt-1 text-3xl font-black">{reputation?.score ?? 0}</div></div>
-              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-xs font-black uppercase opacity-60">Avg rating</div><div className="mt-1 text-3xl font-black">{reputation?.averageRating ?? 0}</div></div>
-              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-xs font-black uppercase opacity-60">Chapter opens</div><div className="mt-1 text-3xl font-black">{reputation?.totalChapterOpens ?? 0}</div></div>
-              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-xs font-black uppercase opacity-60">Followers</div><div className="mt-1 text-3xl font-black">{reputation?.followers ?? 0}</div></div>
-              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-xs font-black uppercase opacity-60">Stories</div><div className="mt-1 text-3xl font-black">{reputation?.publishedStories ?? 0}</div></div>
+              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-sm font-black uppercase opacity-60">Score</div><div className="mt-1 text-3xl font-black">{reputation?.score ?? 0}</div></div>
+              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-sm font-black uppercase opacity-60">Avg rating</div><div className="mt-1 text-3xl font-black">{reputation?.averageRating ?? 0}</div></div>
+              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-sm font-black uppercase opacity-60">Chapter opens</div><div className="mt-1 text-3xl font-black">{reputation?.totalChapterOpens ?? 0}</div></div>
+              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-sm font-black uppercase opacity-60">Followers</div><div className="mt-1 text-3xl font-black">{reputation?.followers ?? 0}</div></div>
+              <div className="rounded-xl border border-[#3a3255] p-4"><div className="text-sm font-black uppercase opacity-60">Stories</div><div className="mt-1 text-3xl font-black">{reputation?.publishedStories ?? 0}</div></div>
             </div>
           )}
         </div>

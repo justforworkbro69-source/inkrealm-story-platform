@@ -26,6 +26,35 @@
 }
 .reader-copy { font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
 
+/* Professional INKREALM reading surface: calm, generous spacing, high-contrast
+   controls and a soft book-paper feel that works with every reader palette. */
+.inkrealm-reader-shell {
+  background-image:
+    radial-gradient(ellipse at 10% 0%, rgba(124, 90, 43, .07), transparent 46%),
+    radial-gradient(ellipse at 90% 100%, rgba(93, 63, 211, .05), transparent 46%);
+  box-shadow: 0 24px 70px rgba(28, 20, 12, .08);
+}
+.inkrealm-reader-paper {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 140px);
+  box-shadow: 0 12px 38px rgba(28, 20, 12, .06);
+}
+.inkrealm-reader-control {
+  min-height: 42px;
+  transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.inkrealm-reader-control:hover:not(:disabled) { transform: translateY(-1px); }
+
+/* Profile and author surfaces stay readable in every app appearance, including light mode. */
+:is(html[data-theme="light"], html[data-theme="system"]:not(.dark)) .inkrealm-app .inkrealm-profile-surface :is([class*="text-[#c"], [class*="text-[#d"], [class*="text-[#e"], [class*="text-[#f"], [class*="text-[#a"], [class*="text-[#b"]) {
+  color: hsl(var(--foreground)) !important;
+}
+@media (max-width: 640px) {
+  /* Reclaim horizontal space on phones so the 20px book text keeps a comfortable line length. */
+  .inkrealm-app #reader-chapter-text { padding: 1.125rem !important; border-radius: 1rem !important; }
+  .inkrealm-reader-shell { padding: 0.75rem !important; border-radius: 1.25rem !important; }
+  .inkrealm-profile-surface { padding-left: 1.125rem !important; padding-right: 1.125rem !important; }
+}
+
 /* Match Writer's Studio Markdown preview: preserve clear paragraph boundaries and spacing. */
 .reader-copy .prose p {
   margin-top: 1.25em !important;
