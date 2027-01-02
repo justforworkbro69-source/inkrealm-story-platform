@@ -46,6 +46,8 @@ before pushing changes to server functions, permissions or shared platform logic
 node scripts/verify-owner-dashboard-pages.mjs       # Owner/Co-owner dashboard wiring
 node scripts/verify-platform-authority.mjs          # role hierarchy, invites, staff-directory privacy
 node scripts/verify-phase-2-author-workflow.mjs      # author submission workflow
+node scripts/verify-publish-review-controls.mjs      # publish/schedule buttons + submit-before-publish notice
+node scripts/verify-reader-and-profiles.mjs          # professional reader shell + readable profile pages
 node scripts/verify-platform-upgrade-logic.mjs       # pure-logic suite (permissions, guilds, InkDrops, member IDs, genres, announcements) — run this after changing packages/components/platform
 node scripts/verify-server-imports.mjs               # guards *.functions.ts against server-only imports leaking into client bundles
 node scripts/verify-critical-handlers.mjs             # regression locks for the security/scaling fixes (URL safety, pagination, claim races, invite handling)

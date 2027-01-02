@@ -40,6 +40,12 @@ jobs:
       - name: Verify Phase 2 author workflow
         if: always()
         run: node scripts/verify-phase-2-author-workflow.mjs
+      - name: Verify publish/schedule and submit-for-review controls
+        if: always()
+        run: node scripts/verify-publish-review-controls.mjs
+      - name: Verify reader, profile and mobile layout controls
+        if: always()
+        run: node scripts/verify-reader-and-profiles.mjs
       - name: Verify platform upgrade logic
         if: always()
         run: node scripts/verify-platform-upgrade-logic.mjs

@@ -92,7 +92,7 @@ export function CopyableId({
         title={`Copy ${label}`}
         aria-label={`Copy ${label} ${text || placeholder}`}
         data-copyable-id
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-black tracking-wide disabled:opacity-60 ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-black tracking-wide disabled:opacity-60 ${
           tone === 'night'
             ? 'border-violet-400/50 bg-violet-500/15 text-[#d9c9ff]'
             : 'border-violet-400/60 bg-violet-500/10 text-violet-800'
@@ -111,7 +111,7 @@ export function CopyableId({
         tone === 'night' ? 'border-[#4a3f79] bg-[#1b1738]' : 'border-[#cdbf9d] bg-[#f4ecd9]'
       }`}
     >
-      <div className={`text-[13px] font-black uppercase tracking-[0.22em] ${tone === 'night' ? 'text-[#bca8e8]' : 'text-[#8a6d2f]'}`}>
+      <div className={`text-sm font-black uppercase tracking-[0.18em] ${tone === 'night' ? 'text-[#bca8e8]' : 'text-[#8a6d2f]'}`}>
         {label}
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -137,11 +137,11 @@ export function CopyableId({
         </button>
       </div>
       {state === 'fallback' ? (
-        <p role="status" className={`mt-2 text-xs font-bold ${tone === 'night' ? 'text-amber-300' : 'text-amber-800'}`}>
+        <p role="status" className={`mt-2 text-sm font-bold ${tone === 'night' ? 'text-amber-300' : 'text-amber-800'}`}>
           Copy was blocked by the browser — the ID is selected now, press Ctrl+C (or Cmd+C).
         </p>
       ) : hint ? (
-        <p className={`mt-2 text-xs font-semibold ${tone === 'night' ? 'text-[#9d92c4]' : 'text-[#7d6b45]'}`}>{hint}</p>
+        <p className={`mt-2 text-sm font-semibold ${tone === 'night' ? 'text-[#9d92c4]' : 'text-[#7d6b45]'}`}>{hint}</p>
       ) : null}
     </div>
   );

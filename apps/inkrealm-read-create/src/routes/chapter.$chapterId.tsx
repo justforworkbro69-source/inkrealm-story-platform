@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate, useRouteContext } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { Markdown } from '@project/components/markdown';
+import { ArrowLeft, SlidersHorizontal, Volume2 } from 'lucide-react';
 import ChapterPoll from '../components/ChapterPoll';
 import { getPublishedChapterPage, listPublishedChapters, listMyReadingHistory, recordPublishedChapterOpen, saveReaderProgress, getMyReaderPreferences, saveMyReaderPreferences } from '../lib/stories.functions';
 import { READER_PALETTES, DEFAULT_READER_SETTINGS, SPEECH_TONES, type ReaderSettings, type ReaderTheme, type ReaderTypeface, loadLocalReaderSettings, saveLocalReaderSettings, readerFontFamily } from '../lib/reader-preferences';
@@ -39,6 +40,7 @@ function PublicChapterPage() {
   // the account when signed in (same shape and ranges as the in-app reader).
   const [settings, setSettings] = useState<ReaderSettings>(DEFAULT_READER_SETTINGS);
   useEffect(() => { setSettings(loadLocalReaderSettings()); }, []);
+  const [showSettings,setShowSettings]=useState(false);
   const [speechActive,setSpeechActive]=useState(false);
   const [speechPaused,setSpeechPaused]=useState(false);
   const [speechNotice,setSpeechNotice]=useState('');
@@ -149,61 +151,49 @@ function PublicChapterPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [previous?.id, next?.id, navigate]);
-  return <main className="min-h-screen bg-[#100e22] px-4 py-8 text-[#f4eee3]">
-    <article className="mx-auto max-w-4xl rounded-2xl border border-[#49356f] bg-[#17132e] p-5 md:p-9">
-      <Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="text-sm font-bold text-[#dedbea]">← {chapter.storyTitle}</Link>
-      <p className="mt-6 text-xs font-bold uppercase tracking-[.18em] text-[#b9adcf]">Chapter {chapter.number} of {chapters.length}</p>
-      <h1 className="mt-2 text-3xl font-black">{chapter.title}</h1>
-      <p className="mt-3 text-xs font-bold text-[#dedbea]">{chapter.audienceRating}{chapter.contentWarnings.length ? ' · Content notices: ' + chapter.contentWarnings.join(', ') : ''}</p>
-      <div aria-label="Reading settings" className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-[#49356f] bg-[#211b3b] p-3 text-xs font-bold text-[#b9adcf]">
-        <span className="uppercase tracking-wider">Aa Reading settings</span>
-        <label className="ml-2 flex items-center gap-1">Theme
-          <select value={settings.theme} onChange={e=>updateSettings({theme:e.target.value as ReaderTheme})} className="rounded-lg border border-[#6b51b7] bg-[#17132e] px-2 py-1.5 text-[#f4eee3]">
-            {Object.keys(READER_PALETTES).map(key => <option key={key} value={key}>{key}</option>)}
-          </select>
-        </label>
-        <label className="flex items-center gap-1">Text
-          <select value={settings.typeface} onChange={e=>updateSettings({typeface:e.target.value as ReaderTypeface})} className="rounded-lg border border-[#6b51b7] bg-[#17132e] px-2 py-1.5 text-[#f4eee3]">
-            <option value="sans">Sans</option><option value="serif">Serif</option><option value="atkinson">Atkinson</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-1">Size
-          <input type="range" min={15} max={30} value={settings.fontSize} onChange={e=>updateSettings({fontSize:Number(e.target.value)})} className="w-24" aria-label="Font size" />
-        </label>
-        <label className="flex items-center gap-1">Spacing
-          <input type="range" min={13} max={26} value={Math.round(settings.lineSpacing*10)} onChange={e=>updateSettings({lineSpacing:Number(e.target.value)/10})} className="w-24" aria-label="Line spacing" />
-        </label>
-        <label className="flex items-center gap-1">Width
-          <input type="range" min={480} max={1100} step={20} value={settings.width} onChange={e=>updateSettings({width:Number(e.target.value)})} className="w-24" aria-label="Reading width" />
-        </label>
-        <label className="flex items-center gap-1">Scroll speed
-          <input type="range" min={1} max={5} value={settings.scrollSpeed} onChange={e=>updateSettings({scrollSpeed:Number(e.target.value)})} className="w-20" aria-label="Auto-scroll speed" />
-        </label>
-        {!speechActive?<button onClick={startSpeech} className="rounded-lg border border-[#c8c5d8] px-2.5 py-1.5 text-[#e3dff0]">Listen to Chapter</button>:<><button onClick={toggleSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{speechPaused?'Resume Audio':'Pause Audio'}</button><button onClick={stopSpeech} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">Stop Audio</button></>}
-        <button onClick={()=>updateSettings({widePage:!settings.widePage})} aria-pressed={settings.widePage} className="rounded-lg border border-[#6b51b7] px-2.5 py-1.5">{settings.widePage?'Standard margins':'Wider page'}</button>
-        <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className={`rounded-lg border px-2.5 py-1.5 ${autoScroll?'border-[#c8c5d8] bg-[#2b2052] text-[#e3dff0]':'border-[#6b51b7]'}`}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
+  return <main className="min-h-screen px-3 py-6 sm:px-6 sm:py-10" style={{background:'linear-gradient(180deg,'+palette.shell+' 0%,'+palette.panel+' 100%)',color:palette.ink}}>
+    <article className="inkrealm-reader-shell mx-auto max-w-5xl rounded-3xl border p-5 sm:p-8 lg:p-10" style={{background:palette.shell,borderColor:palette.border}}>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-5" style={{borderColor:palette.border}}>
+        <Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="inkrealm-reader-control inline-flex items-center gap-2 rounded-xl border px-4 text-sm font-extrabold shadow-sm" style={{borderColor:palette.border,background:palette.panel,color:palette.ink}}><ArrowLeft size={18}/> <span className="max-w-[240px] truncate">{chapter.storyTitle}</span></Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={()=>setShowSettings(v=>!v)} aria-expanded={showSettings} className="inkrealm-reader-control inline-flex items-center gap-2 rounded-xl border px-4 text-sm font-extrabold shadow-sm" style={{borderColor:palette.accent,background:palette.panel,color:palette.accent}}><SlidersHorizontal size={16}/> Aa Reading Settings</button>
+          {!speechActive?<button onClick={startSpeech} className="inkrealm-reader-control inline-flex items-center gap-2 rounded-xl border px-4 text-sm font-extrabold" style={{borderColor:palette.border,background:palette.panel,color:palette.ink}}><Volume2 size={16}/> Listen to Chapter</button>:<><button onClick={toggleSpeech} className="inkrealm-reader-control rounded-xl border px-4 text-sm font-extrabold" style={{borderColor:palette.accent,background:palette.panel,color:palette.accent}}>{speechPaused?'Resume Audio':'Pause Audio'}</button><button onClick={stopSpeech} className="inkrealm-reader-control rounded-xl border px-4 text-sm font-extrabold" style={{borderColor:palette.border,background:palette.panel,color:palette.ink}}>Stop Audio</button></>}
+          <button onClick={()=>updateSettings({widePage:!settings.widePage})} aria-pressed={settings.widePage} className="inkrealm-reader-control rounded-xl border px-4 text-sm font-extrabold" style={{borderColor:palette.border,background:palette.panel,color:palette.ink}}>{settings.widePage?'Standard margins':'Wider page'}</button>
+          <button onClick={()=>setAutoScroll(v=>!v)} aria-pressed={autoScroll} className="inkrealm-reader-control rounded-xl border px-4 text-sm font-extrabold" style={{borderColor:autoScroll?palette.accent:palette.border,background:autoScroll?palette.panel:'transparent',color:autoScroll?palette.accent:palette.ink}}>{autoScroll?'Stop auto-scroll':'Auto-scroll'}</button>
+        </div>
       </div>
-      {speechNotice&&<p role="status" className="mt-3 rounded-xl bg-[#2b2052] p-3 text-sm font-bold text-[#e3dff0]">{speechNotice}</p>}
-      {chapter.preNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#dedbea]">Author note</b>{chapter.preNote}</aside>}
+      {showSettings&&<div aria-label="Reading settings" className="mt-5 rounded-2xl border p-5 sm:p-6" style={{background:palette.panel,borderColor:palette.border}}>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black">Make this chapter comfortable to read</h2><span className="text-sm font-bold opacity-70">Saved automatically</span></div>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <div><p className="text-sm font-extrabold">Reading theme</p><div className="mt-2 grid grid-cols-2 gap-2">{(Object.keys(READER_PALETTES) as ReaderTheme[]).map(key=><button key={key} onClick={()=>updateSettings({theme:key})} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold ${settings.theme===key?'ring-2':'opacity-80'}`} style={{borderColor:settings.theme===key?palette.accent:palette.border,color:palette.ink}}><span className="h-4 w-4 shrink-0 rounded-full border" style={{background:READER_PALETTES[key].background,borderColor:READER_PALETTES[key].border}}/>{key==='warm-gray'?'Warm Grey':key==='soft-green'?'Soft Green':key.charAt(0).toUpperCase()+key.slice(1)}</button>)}</div></div>
+          <div className="space-y-3">
+            <label className="block text-sm font-extrabold">Text style<select value={settings.typeface} onChange={e=>updateSettings({typeface:e.target.value as ReaderTypeface})} className="mt-1 w-full rounded-xl border px-3 py-2.5 text-sm font-bold" style={{borderColor:palette.border,background:palette.background,color:palette.ink}}><option value="serif">Serif · classic book</option><option value="atkinson">Atkinson Hyperlegible · accessibility</option><option value="sans">Sans · clean modern</option></select></label>
+            <label className="block text-sm font-extrabold">Text size · {settings.fontSize}px<input type="range" min={15} max={30} value={settings.fontSize} onChange={e=>updateSettings({fontSize:Number(e.target.value)})} className="mt-1 w-full" aria-label="Font size"/></label>
+            <label className="block text-sm font-extrabold">Line spacing · {settings.lineSpacing.toFixed(1)}×<input type="range" min={13} max={26} value={Math.round(settings.lineSpacing*10)} onChange={e=>updateSettings({lineSpacing:Number(e.target.value)/10})} className="mt-1 w-full" aria-label="Line spacing"/></label>
+            <label className="block text-sm font-extrabold">Reading width · {settings.width}px<input type="range" min={480} max={1100} step={20} value={settings.width} onChange={e=>updateSettings({width:Number(e.target.value)})} className="mt-1 w-full" aria-label="Reading width"/></label>
+            <label className="block text-sm font-extrabold">Auto-scroll speed · {settings.scrollSpeed}/5<input type="range" min={1} max={5} value={settings.scrollSpeed} onChange={e=>updateSettings({scrollSpeed:Number(e.target.value)})} className="mt-1 w-full" aria-label="Auto-scroll speed"/></label>
+          </div>
+        </div>
+      </div>}
+      {speechNotice&&<p role="status" className="mt-4 rounded-xl border p-4 text-base font-bold" style={{borderColor:palette.border,background:palette.panel,color:palette.accent}}>{speechNotice}</p>}
+      <header className="mx-auto max-w-4xl pb-6 pt-8 text-center">
+        <p className="text-sm font-black uppercase tracking-[.22em]" style={{color:palette.accent}}>{chapter.storyTitle}</p>
+        <p className="mt-4 text-sm font-extrabold uppercase tracking-[.22em] opacity-65">Chapter {chapter.number} of {chapters.length}</p>
+        <h1 className="mt-3 font-serif text-4xl font-black leading-tight tracking-tight sm:text-5xl">{chapter.title}</h1>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <span className="rounded-full border px-4 py-1.5 text-sm font-extrabold" style={{borderColor:palette.border,background:palette.panel,color:palette.accent}}>{chapter.audienceRating}</span>
+          {chapter.contentWarnings.map(w=><span key={w} className="rounded-full border border-amber-500/50 bg-amber-500/10 px-3.5 py-1.5 text-sm font-bold text-amber-700">{w}</span>)}
+        </div>
+        <div className="mx-auto mt-7 h-px w-24" style={{background:palette.accent,opacity:.45}}/>
+      </header>
+      {chapter.preNote&&<aside className="mx-auto mt-6 max-w-3xl rounded-2xl border p-5 text-base leading-8" style={{background:palette.panel,borderColor:palette.border}}><b className="mb-2 block text-sm font-black uppercase tracking-widest" style={{color:palette.accent}}>Author note</b>{chapter.preNote}</aside>}
       {chapter.pollPosition==='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
-      <div
-        className="reader-copy mx-auto mt-8 rounded-xl border p-[clamp(1.25rem,4vw,2.25rem)]"
-        style={{
-          fontSize: settings.fontSize,
-          fontFamily: readerFontFamily(settings.typeface),
-          lineHeight: settings.lineSpacing,
-          maxWidth: settings.widePage ? Math.min(1300, settings.width + 260) : settings.width,
-          width: '100%',
-          background: palette.background,
-          color: palette.ink,
-          borderColor: palette.border,
-        }}
-      ><Markdown>{chapter.body || 'This chapter has no manuscript text yet.'}</Markdown></div>
-      {chapter.postNote&&<aside className="mx-auto mt-7 max-w-3xl rounded-xl border border-[#49356f] bg-[#211b3b] p-4 text-sm leading-7"><b className="mb-2 block text-xs uppercase tracking-wider text-[#dedbea]">Author note</b>{chapter.postNote}</aside>}
+      <div className="reader-copy inkrealm-reader-paper mx-auto mt-6 rounded-[1.25rem] border p-[clamp(1.5rem,5vw,3rem)]" style={{fontSize:settings.fontSize,fontFamily:readerFontFamily(settings.typeface),lineHeight:settings.lineSpacing,maxWidth:settings.widePage?Math.min(1300,settings.width+260):settings.width,width:'100%',background:palette.background,color:palette.ink,borderColor:palette.border}}><Markdown>{chapter.body || 'This chapter has no manuscript text yet.'}</Markdown></div>
+      {chapter.postNote&&<aside className="mx-auto mt-6 max-w-3xl rounded-2xl border p-5 text-base leading-8" style={{background:palette.panel,borderColor:palette.border}}><b className="mb-2 block text-sm font-black uppercase tracking-widest" style={{color:palette.accent}}>Author note</b>{chapter.postNote}</aside>}
       {chapter.pollPosition!=='Above chapter'&&<ChapterPoll chapterId={chapter.id} user={user}/>}
-      <nav aria-label="Chapter navigation" className="mt-10 flex items-center justify-between gap-3 border-t border-[#49356f] pt-5">
-        {previous?<Link to="/chapter/$chapterId" params={{chapterId:previous.id}} title="Previous chapter (← arrow key)" className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">← Previous</Link>:<span/>}
-        {next?<Link to="/chapter/$chapterId" params={{chapterId:next.id}} title="Next chapter (→ arrow key)" className="rounded-xl bg-[#5D3FD3] px-4 py-3 text-sm font-bold text-white">Next chapter →</Link>:<Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="rounded-xl border border-[#6b51b7] px-4 py-3 text-sm font-bold">Story details</Link>}
+      <nav aria-label="Chapter navigation" className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-between gap-3 border-t pt-6" style={{borderColor:palette.border}}>
+        {previous?<Link to="/chapter/$chapterId" params={{chapterId:previous.id}} title="Previous chapter (← arrow key)" className="inkrealm-reader-control rounded-xl border px-6 text-base font-extrabold" style={{borderColor:palette.border,background:palette.panel,color:palette.ink}}>← Previous Chapter</Link>:<span/>}
+        {next?<Link to="/chapter/$chapterId" params={{chapterId:next.id}} title="Next chapter (→ arrow key)" className="inkrealm-reader-control rounded-xl bg-[#5D3FD3] px-6 text-base font-extrabold text-white">Next Chapter →</Link>:<Link to="/story/$storyId" params={{storyId:chapter.storyId}} className="inkrealm-reader-control rounded-xl border px-6 text-base font-extrabold" style={{borderColor:palette.border,background:palette.panel,color:palette.ink}}>Story details →</Link>}
       </nav>
     </article>
   </main>;

@@ -5,13 +5,13 @@
  * both persist settings under the same localStorage key.
  */
 export const READER_PALETTES = {
- parchment:{background:'#F7F0E3',ink:'#342D27',shell:'#EDE3D2',panel:'#F8F2E8',border:'#D8CBB6',accent:'#8A6735'},
- white:{background:'#F1F0EC',ink:'#292A2D',shell:'#E8E7E2',panel:'#F6F5F1',border:'#D3D2CC',accent:'#6256C7'},
+ parchment:{background:'#FBF7F0',ink:'#2C2620',shell:'#F2EADF',panel:'#FFFDF9',border:'#E3D7C4',accent:'#7C5A2B'},
+ white:{background:'#FFFFFF',ink:'#23252A',shell:'#F3F3EF',panel:'#FFFFFF',border:'#DEDED8',accent:'#5D3FD3'},
  'warm-gray':{background:'#E9E8E4',ink:'#303238',shell:'#DEDED9',panel:'#F1F0EC',border:'#C9C9C2',accent:'#6256C7'},
  'soft-green':{background:'#E7EEE8',ink:'#29382F',shell:'#DCE7DE',panel:'#F0F5F0',border:'#C7D6C9',accent:'#47785D'},
  sepia:{background:'#F0E2C8',ink:'#493A27',shell:'#E5D4B6',panel:'#F7EBD5',border:'#D3BE99',accent:'#8B6533'},
  slate:{background:'#26313D',ink:'#E8EDF3',shell:'#202A35',panel:'#2D3946',border:'#465462',accent:'#8D9FEA'},
- night:{background:'#171B24',ink:'#EEF0F4',shell:'#1D2430',panel:'#232B38',border:'#394454',accent:'#9C8BEA'},
+ night:{background:'#151A24',ink:'#EEF0F6',shell:'#10141D',panel:'#1B2230',border:'#303A4A',accent:'#B6A2F5'},
  lavender:{background:'#F0ECF6',ink:'#342D3E',shell:'#E5DDEC',panel:'#F7F3FA',border:'#D3C7DE',accent:'#7651B8'},
  inkstone:{background:'#E7F0F3',ink:'#20343D',shell:'#DCE9ED',panel:'#F1F7F8',border:'#C2D7DE',accent:'#176783'}
 } as const;
@@ -60,12 +60,12 @@ export interface ReaderSettings {
 export const READER_SETTINGS_STORAGE_KEY = 'inkrealm-reader-settings';
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
-  fontSize: 18,
-  typeface: 'atkinson',
-  lineSpacing: 1.9,
-  width: 980,
-  widePage: true,
-  theme: 'night',
+  fontSize: 20,
+  typeface: 'serif',
+  lineSpacing: 1.85,
+  width: 760,
+  widePage: false,
+  theme: 'parchment',
   scrollSpeed: 2,
   speechTone: 'balanced',
   speechVoice: '',
